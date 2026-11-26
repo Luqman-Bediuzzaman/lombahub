@@ -179,10 +179,10 @@ export function StoryHome({stories = getPublicStories().slice(0, 5)}: {stories?:
     <section className="kj-home kj-showcase" aria-labelledby="kj-home-heading">
       <div className="kj-showcase-heading">
         <div className="kj-showcase-title">
-          <h2 id="kj-home-heading">Kisah Juara<span>.</span></h2>
-          <p className="kj-showcase-subtitle">Kumpulan kisah inspiratif dari para pemenang lomba</p>
+          <h2 id="kj-home-heading">Kisah Juara</h2>
+          <p className="kj-showcase-subtitle">Pengalaman mahasiswa mengikuti lomba</p>
         </div>
-        <Link href="/kisah-juara" className="section-link">Jelajahi semua kisah <Icon name="arrow" size={15}/></Link>
+        <Link href="/kisah-juara" className="section-link">Lihat semua kisah <Icon name="arrow" size={15}/></Link>
       </div>
 
       <div
@@ -218,7 +218,7 @@ export function StoryHome({stories = getPublicStories().slice(0, 5)}: {stories?:
                     <StoryCover story={story} size="feature"/>
                   </Link>
                   <div className="kj-carousel-copy">
-                    <span className="kj-carousel-meta">KISAH JUARA <span aria-hidden="true">/</span> {story.category.toUpperCase()}</span>
+                    <span className="kj-carousel-meta">{story.category}</span>
                     <h3><Link href={`/kisah-juara/${story.slug}`} tabIndex={clone ? -1 : undefined}>{story.title}</Link></h3>
                     <div className="kj-carousel-bottom">
                       <span className="kj-carousel-person">{story.participants} · {story.year}</span>
@@ -245,7 +245,7 @@ export function StoryHome({stories = getPublicStories().slice(0, 5)}: {stories?:
           ))}
         </div>
         {loop && <div className="kj-carousel-play-controls">
-          <span className="kj-carousel-count">{String(active + 1).padStart(2, "0")} / {String(length).padStart(2, "0")}</span>
+          <span className="kj-carousel-count">{active + 1} dari {length}</span>
           <button type="button" className="kj-carousel-pause" onClick={() => setAutoplay((playing) => !playing)} aria-label={autoplay ? "Jeda rotasi otomatis" : "Aktifkan rotasi otomatis"}>{autoplay ? "Jeda" : "Putar"}</button>
         </div>}
       </div>

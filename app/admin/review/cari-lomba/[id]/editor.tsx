@@ -28,7 +28,7 @@ const optionLabels:Record<string,string>={
   levels:"Ikuti daftar jenjang",all:"Semua program studi",programs:"Daftar prodi persis",team:"Batas jumlah tim",
   individual:"Pendaftaran individu",free:"Gratis",paid:"Berbayar",
   educationLevel:"Jenjang pendidikan",studyProgram:"Program studi",teamSize:"Ukuran tim",fee:"Biaya",
-  region:"Wilayah / kampus",submission:"Ketentuan karya / pengumpulan",
+  region:"Wilayah atau kampus",submission:"Ketentuan karya dan pengumpulan",
   unverified:"Belum diperiksa",ambiguous:"Perlu klarifikasi",verified:"Sudah diperiksa",
 };
 function Select({title,value,onChange,options,labels}: {title:string;value:string;onChange:(v:string)=>void;options:readonly string[];labels?:Record<string,string>}) {
@@ -166,9 +166,9 @@ export function OpportunityEditor({row,publicEnabled}:{row:OpportunityRow;public
       <h3 className="red-mini-heading">Identitas dan deskripsi</h3>
       <div className="red-fields">
         <Input title="Nama resmi lomba" value={draft.title} onChange={v=>set("title",v)} required/>
-        <Input title="Edisi / tahun" value={draft.edition} onChange={v=>set("edition",v)} placeholder="2026 / Gelombang II"/>
+        <Input title="Edisi dan tahun" value={draft.edition} onChange={v=>set("edition",v)} placeholder="2026, Gelombang II"/>
         <Input title="Penyelenggara yang tercantum pada pengumuman" value={draft.organizer} onChange={v=>set("organizer",v)} required/>
-        <Input title="Pengirim informasi / mitra (bukan otomatis penyelenggara)" value={draft.submitter} onChange={v=>set("submitter",v)}/>
+        <Input title="Pengirim informasi atau mitra (belum tentu penyelenggara)" value={draft.submitter} onChange={v=>set("submitter",v)}/>
         <Input title="Kategori" value={draft.category} onChange={v=>set("category",v)} placeholder="Riset & Karya Tulis"/>
         <Input title="Disiplin utama" value={draft.discipline} onChange={v=>set("discipline",v)} placeholder="Riset"/>
         <div className="red-span"><Multi title="Ringkasan kartu (maksimal 800 karakter)" value={draft.summary} onChange={v=>set("summary",v)} rows={2} placeholder="Jelaskan dengan spesifik karya dan kegiatannya, bukan slogan umum."/></div>
@@ -187,15 +187,15 @@ export function OpportunityEditor({row,publicEnabled}:{row:OpportunityRow;public
           </details>
         </div>
         <Input title="Tema (jika diumumkan)" value={draft.theme} onChange={v=>set("theme",v)}/>
-        <Input title="Hadiah / keluaran (jika diumumkan)" value={draft.prize} onChange={v=>set("prize",v)}/>
+        <Input title="Hadiah atau keluaran (jika diumumkan)" value={draft.prize} onChange={v=>set("prize",v)}/>
       </div>
       <h3 className="red-mini-heading">Peserta dan jangkauan</h3>
       <div className="red-fields">
         <Select title="Lingkup perlombaan" value={draft.scope} onChange={v=>set("scope",v as OpportunityDraft["scope"])} options={scopes}/>
         <Select title="Mahasiswa Indonesia boleh ikut?" value={draft.eligibilityIndonesia} onChange={v=>set("eligibilityIndonesia",v as OpportunityDraft["eligibilityIndonesia"])} options={["Belum dipastikan","Ya","Tidak"]}/>
         <div className="red-span"><fieldset className="red-fieldset"><legend>Jenjang yang disebut menerima peserta</legend><div className="red-options">{educationLevels.map(level=><label key={level} className="red-check"><input type="checkbox" checked={draft.level.includes(level)} onChange={e=>set("level",e.target.checked?[...draft.level,level]:draft.level.filter(x=>x!==level))}/>{level}</label>)}</div></fieldset></div>
-        <Multi title="Pembatasan kampus / asal institusi" value={draft.institutionRules} onChange={v=>set("institutionRules",v)} rows={2} placeholder="Misal: seluruh anggota satu perguruan tinggi"/>
-        <Multi title="Pembatasan wilayah / kewarganegaraan" value={draft.regionRules} onChange={v=>set("regionRules",v)} rows={2}/>
+        <Multi title="Ketentuan asal institusi" value={draft.institutionRules} onChange={v=>set("institutionRules",v)} rows={2} placeholder="Misal: seluruh anggota satu perguruan tinggi"/>
+        <Multi title="Ketentuan wilayah atau kewarganegaraan" value={draft.regionRules} onChange={v=>set("regionRules",v)} rows={2}/>
         <Select title="Bentuk partisipasi" value={draft.participation} onChange={v=>set("participation",v as OpportunityDraft["participation"])} options={["Individu","Tim","Individu atau Tim"]}/>
         <Input title="Minimum orang dalam tim" type="number" value={integerInput(draft.minTeamSize)} onChange={v=>set("minTeamSize",interpretInteger(v))} disabled={draft.participation==="Individu"} hint="Kosongkan jika belum disebut"/>
         <Input title="Maksimum orang dalam tim" type="number" disabled={draft.participation==="Individu"} value={integerInput(draft.maxTeamSize)} onChange={v=>set("maxTeamSize",interpretInteger(v))}/>
@@ -235,7 +235,7 @@ export function OpportunityEditor({row,publicEnabled}:{row:OpportunityRow;public
         <div className="red-repeat-header"><button type="button" className="red-row-toggle" onClick={()=>setOpenRule(openRule===r.id?null:r.id)}><strong>{i+1}. {r.label||"Persyaratan baru"} · {resolvedRuleValue(r,draft)||"Belum diisi"}</strong><small>{sourceName(r.sourceId)} · {r.review==="verified"?"Sudah diperiksa":r.review==="ambiguous"?"Perlu klarifikasi":"Belum diperiksa"}</small></button><button type="button" className="red-danger" onClick={()=>set("requirements",draft.requirements.filter(x=>x.id!==r.id))}>Hapus</button></div>
         {openRule===r.id&&<div className="red-fields">
           <Input title="Apa yang diperiksa?" value={r.label} onChange={v=>editRule(r.id,"label",v)} placeholder="Jumlah anggota tim"/>
-          <Select title="Bidang profil / pemeriksaan" value={r.field} onChange={v=>editRule(r.id,"field",v)} options={ruleFields.map(f=>f.value)}/>
+          <Select title="Aspek profil yang diperiksa" value={r.field} onChange={v=>editRule(r.id,"field",v)} options={ruleFields.map(f=>f.value)}/>
           <Input title="Nilai ketentuan (untuk aturan manual)" value={r.rule==="manual"||r.rule==="unknown"?r.value:resolvedRuleValue(r,draft)} onChange={v=>editRule(r.id,"value",v)} placeholder="2–4 orang" disabled={r.rule!=="manual"&&r.rule!=="unknown"} hint={r.rule==="manual"||r.rule==="unknown"?"Tulis sesuai isi panduan.":"Nilai publik dihitung otomatis dari data di bagian Informasi lomba."}/>
           <Select title="Aturan pemeriksaan" value={r.rule} onChange={v=>editRule(r.id,"rule",v)} options={ruleKinds.filter(kind=>kind==="manual" || kind==="unknown" || ({educationLevel:["levels"],studyProgram:["all","programs"],teamSize:["team","individual"],fee:["paid","free"],region:[],submission:[]} as Record<string,string[]>)[r.field].includes(kind))}/>
           {r.rule==="programs"&&<div className="red-span"><Multi title="Daftar program studi persis yang diterima (satu per baris)" value={r.allowedPrograms} onChange={v=>editRule(r.id,"allowedPrograms",v)} placeholder="Teknik Elektro\nTeknik Informatika" hint="Salin ejaan nama prodi dari panduan."/></div>}
@@ -243,7 +243,7 @@ export function OpportunityEditor({row,publicEnabled}:{row:OpportunityRow;public
           <Input title="Lokasi dalam sumber" value={r.location} onChange={v=>editRule(r.id,"location",v)} placeholder="Halaman 3 · bagian Peserta"/>
           <Select title="Pemeriksaan redaksi" value={r.review} onChange={v=>editRule(r.id,"review",v)} options={["unverified","ambiguous","verified"]}/>
           <div className="red-span"><Multi title="Kutipan asli (jangan diganti parafrasa AI)" value={r.quote} onChange={v=>editRule(r.id,"quote",v)} rows={3}/></div>
-          <div className="red-span"><Multi title="Catatan verifikasi / klarifikasi" value={r.note} onChange={v=>editRule(r.id,"note",v)} rows={2}/></div>
+          <div className="red-span"><Multi title="Catatan verifikasi atau klarifikasi" value={r.note} onChange={v=>editRule(r.id,"note",v)} rows={2}/></div>
           <div className="red-span red-split-actions"><button type="button" onClick={()=>addRule(r)}>+ Tambah syarat dari kutipan yang sama</button><span>Kondisi yang belum bisa diperiksa otomatis pilih aturan <b>manual</b>.</span></div>
         </div>}
       </div>)}</div>
@@ -263,8 +263,8 @@ export function OpportunityEditor({row,publicEnabled}:{row:OpportunityRow;public
     </section>
 
     <section className="red-panel" id="publication"><div className="red-section-heading"><div><h2>Pratinjau & publikasi</h2><p>Pratinjau ini memakai draf yang sedang Anda tulis. Katalog publik hanya berubah setelah diterbitkan.</p></div></div>
-      <div className="red-preview-columns"><div className="red-preview-opportunity"><span className="red-kicker">KARTU / CARI LOMBA</span><strong>{preview.title||"Nama lomba belum diisi"}</strong><span>{preview.organizer||"Penyelenggara"}</span><p>{preview.summary||"Ringkasan kartu akan terlihat di sini."}</p><div><span>DAFTAR {preview.deadline||"Belum diisi"}</span><span>{preview.feeStatus==="Gratis"?"Gratis":preview.feeStatus==="Berbayar"?preview.feeAmount===null?"Berbayar · nominal belum diumumkan":preview.feeCurrency==="IDR"?formatCurrency(preview.feeAmount):`${preview.feeCurrency} ${preview.feeAmount}`:"Belum diketahui"}</span><span>{preview.participation}</span></div></div>
-        <div className="red-preview-opportunity"><span className="red-kicker">DETAIL & BANDINGKAN</span><dl><dt>Jenjang</dt><dd>{preview.level.join(", ")||"Belum disebutkan"}</dd><dt>Jumlah anggota</dt><dd>{preview.minTeamSize===null?preview.participation:`${preview.minTeamSize}–${preview.maxTeamSize??"?"} orang`}</dd><dt>Tema</dt><dd>{preview.theme||"Belum diumumkan"}</dd><dt>Persyaratan</dt><dd>{preview.requirements.length} butir · {preview.requirements.filter(r=>r.evidence.status!=="verified").length} perlu perhatian</dd><dt>Persiapan</dt><dd>{preview.checklistItems?.length||0} langkah</dd></dl></div></div>
+      <div className="red-preview-columns"><div className="red-preview-opportunity"><span className="red-kicker">Pratinjau kartu lomba</span><strong>{preview.title||"Nama lomba belum diisi"}</strong><span>{preview.organizer||"Penyelenggara"}</span><p>{preview.summary||"Ringkasan kartu akan terlihat di sini."}</p><div><span>DAFTAR {preview.deadline||"Belum diisi"}</span><span>{preview.feeStatus==="Gratis"?"Gratis":preview.feeStatus==="Berbayar"?preview.feeAmount===null?"Berbayar · nominal belum diumumkan":preview.feeCurrency==="IDR"?formatCurrency(preview.feeAmount):`${preview.feeCurrency} ${preview.feeAmount}`:"Belum diketahui"}</span><span>{preview.participation}</span></div></div>
+        <div className="red-preview-opportunity"><span className="red-kicker">Detail dan perbandingan</span><dl><dt>Jenjang</dt><dd>{preview.level.join(", ")||"Belum disebutkan"}</dd><dt>Jumlah anggota</dt><dd>{preview.minTeamSize===null?preview.participation:`${preview.minTeamSize}–${preview.maxTeamSize??"?"} orang`}</dd><dt>Tema</dt><dd>{preview.theme||"Belum diumumkan"}</dd><dt>Persyaratan</dt><dd>{preview.requirements.length} butir · {preview.requirements.filter(r=>r.evidence.status!=="verified").length} perlu perhatian</dd><dt>Persiapan</dt><dd>{preview.checklistItems?.length||0} langkah</dd></dl></div></div>
       {draft.description && <details className="red-preview-opportunity"><summary>Baca pratinjau deskripsi</summary><OpportunityDescription text={draft.description}/></details>}
       <div className="red-publication-status"><h3>Pemeriksaan sebelum terbit</h3><div className="red-check-results">
         {issues.blocking.length>0&&<div><strong>Harus dilengkapi ({issues.blocking.length})</strong>{issues.blocking.map((s,i)=><p key={i}>• {s}</p>)}</div>}

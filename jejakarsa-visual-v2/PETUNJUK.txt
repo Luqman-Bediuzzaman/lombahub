@@ -1,0 +1,30 @@
+JEJAKARSA - VISUAL V2
+
+1. Ekstrak ZIP di root proyek, sejajar package.json. Hasilnya folder
+   jejakarsa-visual-v2 (jangan salin folder patch/app secara terpisah).
+2. Hentikan npm run dev bila sedang berjalan. Di terminal root proyek:
+   node jejakarsa-visual-v2/pasang.mjs
+3. Jalankan npm run dev. Cek detail lomba dan cerita, lalu halaman publik lain.
+   Sebelum deploy, jalankan npm run build di proyek lengkap.
+
+Installer mengganti dua CSS detail dari revisi lama, menambah blok CSS yang
+berpenanda di akhir globals.css, dan memastikan import CSS di layout detail.
+Tidak mengganti komponen, database, data, API, jadwal cron, atau fungsi tombol.
+Admin/redaksi dikecualikan dari perubahan margin. Padding vertikal global
+serta margin pada <=900px tetap mengikuti CSS asli. Label "LANGKAH BERIKUTNYA"
+hanya disembunyikan pada panel simpan, bukan di seluruh website.
+
+Maksimum lebar isi publik 65rem (1040px pada root font 16px), gutter desktop
+28-60px. Judul detail 26-34px, heading 19-22px, paragraf panjang 16px,
+ringkasan 14-15px, metadata 12-13px, label sekunder 11px.
+Sampul foto tidak dimodifikasi; sampul tipografis detail menggunakan skala sama.
+
+Backup otomatis di .jejakarsa-visual-backup/<timestamp>. Jangan commit folder
+backup atau folder installer ke repo bila tidak diperlukan. Untuk pulih:
+  node jejakarsa-visual-v2/pulihkan.mjs .jejakarsa-visual-backup/<timestamp>
+Gunakan folder backup yang benar; pulihkan akan mengganti file dengan versi
+sebelum pemasangan, termasuk menghapus file yang baru ditambahkan oleh patch.
+
+Batas verifikasi: sumber yang tersedia tidak memuat root components/ lengkap,
+package.json maupun lib/ lengkap. Pengujian menggunakan HTML fixture berdasarkan
+kelas sumber dan screenshot, bukan build Next.js aplikasi asli.

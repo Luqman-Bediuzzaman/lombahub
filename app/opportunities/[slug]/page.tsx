@@ -18,12 +18,12 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
   return (
     <div className="page-stack page-compact opportunity-detail-page">
       <div className="detail-entrybar">
-        <div className="back-link-row"><Link href="/explore"><Icon name="arrow" size={14}/> Kembali ke katalog</Link></div>
+        <div className="back-link-row"><Link href="/explore"><Icon name="arrow" size={14}/> Kembali ke Cari Lomba</Link></div>
         <div className="detail-official-info-access">
-        <span>INFORMASI DARI PENYELENGGARA</span>
+        <span>Informasi penyelenggara</span>
         {officialSourceUrl ? (
           <a href={officialSourceUrl} target="_blank" rel="noopener noreferrer">
-            Buka pengumuman / unggahan penyelenggara <Icon name="arrowUpRight" size={14}/>
+            Buka pengumuman penyelenggara <Icon name="arrowUpRight" size={14}/>
           </a>
         ) : (
           <span className="detail-official-info-unavailable">Tautan pengumuman belum tersedia</span>

@@ -33,13 +33,13 @@ export default function BagikanPrestasiPage() {
     <div className={`page-stack page-compact ${styles.page}`}>
       <PageHeading
         title="Bagikan Prestasi"
-        description="Usulkan prestasi mahasiswa yang bisa kami angkat di Kisah Juara."
+        description="Kirim prestasi mahasiswa untuk Kisah Juara."
       />
 
       <div className={styles.options}>
         <section className={`panel ${styles.option}`} aria-labelledby="prestasi-perorangan">
           <div className={styles.marker}><Icon name="user" size={21}/></div>
-          <h2 id="prestasi-perorangan">Ajukan satu prestasi</h2>
+          <h2 id="prestasi-perorangan">Kirim prestasi perorangan atau tim</h2>
           <p>Untuk prestasi sendiri, tim, atau teman. Siapkan nama peserta, nama lomba, capaian, tahun, dan kontak pengirim. Tautan bukti boleh menyusul.</p>
           <div className={styles.optionAction}>
             {individual ? (

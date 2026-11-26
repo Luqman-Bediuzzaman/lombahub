@@ -1,9 +1,12 @@
-node_modules
-.next
-out
+
+node_modules/
+.next/
+out/
 .DS_Store
 *.log
 .env
 .env.local
 
 .jejakarsa-local/
+.jejakarsa-local*.zip
+.jejakarsa-visual-backup/

@@ -25,7 +25,7 @@ export function OpportunityCardActions({ competitionId }: { competitionId: strin
 
   return (
     <div className="opportunity-card-actions">
-      <button type="button" aria-pressed={saved} className={`mini-icon-button ${saved ? "is-active" : ""}`} onClick={() => toggleSaved(competitionId)} aria-label={saved ? "Hapus dari Tersimpan" : "Simpan lomba"}><Icon name="bookmark" size={18} fill={saved ? "currentColor" : "none"}/></button>
+      <button type="button" aria-pressed={saved} className={`mini-icon-button ${saved ? "is-active" : ""}`} onClick={() => toggleSaved(competitionId)} aria-label={saved ? "Hapus dari daftar tersimpan" : "Simpan lomba"}><Icon name="bookmark" size={18} fill={saved ? "currentColor" : "none"}/></button>
       <button type="button" aria-pressed={compared} className={`mini-icon-button ${compared ? "is-active" : ""}`} onClick={() => toggleCompare(competitionId)} aria-label={compared ? "Hapus dari perbandingan" : "Bandingkan lomba"}><Icon name="scale" size={18}/>{compared && <span className="card-action-check" aria-hidden="true"><Icon name="check" size={8}/></span>}</button>
     </div>
   );
@@ -50,10 +50,10 @@ export function OpportunityCard({ competition, compact = false, posterGrid = fal
         <Link href={`/opportunities/${competition.slug}`} className="opportunity-title-link"><h3>{competition.title}</h3></Link>
         <p className="opportunity-organizer">{competition.organizer}</p>
         {!compact && <p className="opportunity-summary">{competition.summary}</p>}
-        {hasRecommendationContext(profile) && (fit.reasons.length > 0 || fit.tradeoffs.length > 0) && <div className="fit-signal-row"><Icon name={fit.reasons.length > 0 ? "sparkles" : "alert"} size={12}/><span>{fit.reasons[0] ?? fit.tradeoffs[0]}</span></div>}
+        {hasRecommendationContext(profile) && (fit.reasons.length > 0 || fit.tradeoffs.length > 0) && <div className="fit-signal-row"><Icon name={fit.reasons.length > 0 ? "check" : "alert"} size={12}/><span>{fit.reasons[0] ?? fit.tradeoffs[0]}</span></div>}
       </div>
       <div className="opportunity-facts">
-        <div aria-label={posterGrid ? `Batas pendaftaran ${formatDate(competition.deadline)}` : undefined}><Icon name="calendar" size={14}/><span>{posterGrid ? formatDate(competition.deadline) : `Daftar s/d ${formatDate(competition.deadline)}`}</span></div>
+        <div aria-label={posterGrid ? `Batas pendaftaran ${formatDate(competition.deadline)}` : undefined}><Icon name="calendar" size={14}/><span>{posterGrid ? formatDate(competition.deadline) : `Daftar sampai ${formatDate(competition.deadline)}`}</span></div>
         <div><Icon name="wallet" size={14}/><span>{formatCompetitionFee(competition)}</span></div>
         <div><Icon name="users" size={14}/><span>{competition.participation === "Tim" ? `${competition.minTeamSize}–${competition.maxTeamSize} orang` : competition.participation}</span></div>
       </div>

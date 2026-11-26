@@ -44,7 +44,7 @@ export function OpportunityQueue({rows,mode="regular"}:{rows:OpportunitySummary[
           <small>{r.expiredAt?`Ditarik otomatis ${new Date(r.expiredAt).toLocaleString("id-ID",{timeZone:"Asia/Jakarta",day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"})} WIB`:
             "Penyaringan tanggal WIB sudah berlaku; penarikan arsip permanen menunggu penjadwal."}</small></div>
         <div className="red-expired-actions"><span className="red-warn">Tenggat terlewati</span>
-          <Link href={`/admin/review/cari-lomba/${r.id}`}>Sunting / Terbitkan ulang</Link>
+          <Link href={`/admin/review/cari-lomba/${r.id}`}>Sunting atau terbitkan ulang</Link>
           <button type="button" className="red-danger" onClick={()=>deleteExpired(r)} disabled={deleting!==null}>{deleting===r.id?"Menghapus…":"Hapus permanen"}</button>
         </div>
       </div>

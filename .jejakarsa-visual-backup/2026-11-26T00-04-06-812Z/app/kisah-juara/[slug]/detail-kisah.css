@@ -1,0 +1,68 @@
+/* Hanya halaman baca publik. Tidak mengubah kartu arsip atau isi cerita. */
+.kj-detail-page.page-compact {
+  --kj-detail-label: 0.75rem;
+  --kj-detail-secondary: #566458;
+  --kj-detail-value: #394b36;
+
+  .kj-article-category {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    color: var(--kj-detail-secondary);
+    font-size: clamp(0.75rem, 0.725rem + 0.1vw, 0.8125rem);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .kj-article-category .badge {
+    font-size: var(--kj-detail-label);
+    line-height: 1.4;
+    white-space: normal;
+    max-inline-size: 100%;
+  }
+  .kj-article-byline {
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.5rem;
+    color: var(--kj-detail-secondary);
+    font: 500 clamp(0.8125rem, 0.78rem + 0.1vw, 0.875rem)/1.5 'DM Sans', sans-serif;
+    letter-spacing: normal;
+  }
+  /* Masing-masing potongan pindah baris utuh selama masih muat.
+     Nama yang panjang tetap dapat membungkus, tanpa overflow. */
+  .kj-article-byline > * {
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .kj-article-byline :is(a, time) {
+    font: inherit;
+    color: inherit;
+    letter-spacing: inherit;
+  }
+  .kj-profile-panel > .eyebrow {
+    color: var(--kj-detail-secondary);
+    font-size: var(--kj-detail-label);
+    line-height: 1.45;
+    letter-spacing: 0.045em;
+  }
+  .kj-profile-panel h3 {
+    font-size: clamp(1.125rem, 1.075rem + 0.2vw, 1.25rem);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  .kj-article-aside, .kj-profile-panel, .kj-profile-panel dl > div {
+    min-width: 0;
+  }
+  .kj-profile-panel dt {
+    color: var(--kj-detail-secondary);
+    font: 500 var(--kj-detail-label)/1.45 'DM Sans', sans-serif;
+    letter-spacing: 0.025em;
+    overflow-wrap: anywhere;
+  }
+  .kj-profile-panel dd {
+    color: var(--kj-detail-value);
+    font-size: 0.875rem;
+    font-weight: 650;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+}

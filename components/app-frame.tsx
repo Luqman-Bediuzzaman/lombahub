@@ -37,9 +37,9 @@ export function AppFrame({ children }: { children: ReactNode }) {
     <>
       <div className="brand-lockup">
         <Link href="/" className="brand-mark" aria-label="Beranda Jejakarsa"><span>j.</span></Link>
-        <div><div className="brand-name">jejakarsa<span>.</span></div><div className="brand-caption">INFORMASI & KELAYAKAN LOMBA</div></div>
+        <div><div className="brand-name">jejakarsa<span>.</span></div><div className="brand-caption">Informasi lomba mahasiswa</div></div>
       </div>
-      <div className="sidebar-section-label">MENU UTAMA</div>
+      <div className="sidebar-section-label">Menu utama</div>
       <nav className="nav-group" aria-label="Navigasi utama">
         {navigation.map((item) => (
           <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={`nav-link ${active(item.href) ? "active" : ""}`} aria-current={pathname === item.href ? "page" : undefined}>
@@ -49,13 +49,13 @@ export function AppFrame({ children }: { children: ReactNode }) {
           </Link>
         ))}
       </nav>
-      <div className="sidebar-section-label second-label">PANDUAN & PROFIL</div>
+      <div className="sidebar-section-label second-label">Panduan dan profil</div>
       <nav className="nav-group" aria-label="Navigasi panduan dan profil">
         {knowledge.map((item) => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={`nav-link ${active(item.href) ? "active" : ""}`}><Icon name={item.icon} size={17}/><span>{item.label}</span></Link>)}
       </nav>
       <div className="sidebar-bottom">
         <Link href="/about" className="sidebar-about" onClick={() => setMobileOpen(false)}>Tentang Jejakarsa <Icon name="arrowUpRight" size={13}/></Link>
-        <div className="sidebar-foot"><span className="live-dot"/> {catalogMode === "live" ? "DATA EDITORIAL" : catalogMode==="unavailable"?"KATALOG OFFLINE":"MODE DEMO"} <span>v1.0</span></div>
+        <div className="sidebar-foot">{catalogMode === "live" ? "Katalog terbit" : catalogMode==="unavailable"?"Katalog tidak tersedia":"Data contoh"}</div>
       </div>
     </>
   );
@@ -69,19 +69,19 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <header className="topbar">
           <div className="topbar-left">
             <button className="icon-button mobile-menu-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Buka atau tutup navigasi"><Icon name={mobileOpen ? "close" : "menu"}/></button>
-            <div className="breadcrumb"><span>Jejakarsa</span><span className="breadcrumb-separator">/</span><strong>{getPageLabel(pathname)}</strong></div>
+            <div className="breadcrumb"><strong>{getPageLabel(pathname)}</strong></div>
           </div>
           <div className="topbar-actions">
             <form className="global-search" onSubmit={submitSearch}>
-              <Icon name="search" size={16}/><input aria-label="Cari lomba" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari lomba..."/><kbd>↵</kbd>
+              <Icon name="search" size={16}/><input aria-label="Cari lomba" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari lomba"/>
             </form>
-            <Link href="/profile" className="profile-shortcut" title="Atur profil"><span className="avatar">A</span><span className="profile-shortcut-label">Profil</span></Link>
+            <Link href="/profile" className="profile-shortcut" title="Atur profil"><span className="avatar"><Icon name="user" size={15}/></span><span className="profile-shortcut-label">Profil</span></Link>
           </div>
         </header>
         <main className="main-content">
-          {catalogMode !== "live" && <div className="demo-ribbon"><span><Icon name="info" size={13}/>{catalogMode === "unavailable" ? " DATA EDITORIAL TIDAK TERSEDIA" : " MODE DEMO"}</span><p>{catalogMode === "unavailable" ? "Katalog lomba sementara tidak dapat dimuat. Coba muat ulang halaman." : "Data lomba yang ditampilkan masih berupa contoh."}</p><Link href="/about">Tentang</Link></div>}
+          {catalogMode !== "live" && <div className="demo-ribbon"><span><Icon name="info" size={13}/>{catalogMode === "unavailable" ? " Katalog tidak tersedia" : " Data contoh"}</span><p>{catalogMode === "unavailable" ? "Katalog lomba sementara tidak dapat dimuat. Coba muat ulang halaman." : "Data lomba yang ditampilkan masih berupa contoh."}</p><Link href="/about">Tentang</Link></div>}
           {children}
-          <footer className="site-footer"><span>© 2026 Jejakarsa · Prototipe</span><span>Informasi lomba dan persiapan peserta.</span><Link href="/about">Tentang prototipe</Link></footer>
+          <footer className="site-footer"><span>© 2026 Jejakarsa</span><Link href="/about">Tentang Jejakarsa</Link></footer>
         </main>
       </div>
     </div>

@@ -1,0 +1,131 @@
+/* JEJAKARSA — Kisah Juara, penyelarasan setelah Visual V2.
+   Hanya carousel Beranda, feature arsip, dan sampul artikel publik.
+   Tidak mengubah kartu arsip kecil, data, foto asli pada detail, atau logika carousel. */
+:is(.kj-home.kj-showcase, .kj-page.page-compact, .kj-detail-page.page-compact) {
+  --kj-visual-title: clamp(1.5rem, 1.38rem + .35vw, 1.875rem);
+  --kj-visual-card-title: clamp(1.125rem, 1.02rem + .32vw, 1.5rem);
+  --kj-visual-meta: .75rem;
+  --kj-visual-label: .625rem;
+  --kj-visual-pad: clamp(.875rem, 1.5vw, 1.25rem);
+  --kj-visual-height: 13.75rem;
+}
+/* Kedua kartu unggulan memiliki konstruksi sama. Carousel jamak tetap mengintip
+   slide tetangga; jika hanya satu cerita, tidak perlu ruang untuk tetangga. */
+.kj-home.kj-showcase .kj-carousel { container-type: inline-size; }
+.kj-home.kj-showcase .kj-carousel-viewport {
+  --kj-slide-width: min(55rem, 86cqw);
+  --kj-slide-gap: 14px;
+  padding-inline: max(0px, calc((100cqw - var(--kj-slide-width)) / 2));
+  scroll-padding-inline: max(0px, calc((100cqw - var(--kj-slide-width)) / 2));
+}
+.kj-home.kj-showcase .kj-carousel-viewport:has(> .kj-carousel-slide:only-child) {
+  --kj-slide-width: 100cqw;
+  padding-inline: 0;
+  scroll-padding-inline: 0;
+}
+.kj-home.kj-showcase .kj-carousel-viewport:has(> .kj-carousel-slide:only-child) .kj-carousel-slide {
+  opacity: 1; transform: none;
+}
+.kj-home.kj-showcase .kj-carousel-story,
+.kj-page.page-compact .kj-feature {
+  grid-template-columns: minmax(0, 44%) minmax(0, 56%);
+  min-height: var(--kj-visual-height);
+  border-radius: 12px;
+  align-items: stretch;
+}
+.kj-home.kj-showcase .kj-carousel-visual,
+.kj-page.page-compact .kj-feature-image {
+  display: flex; flex-direction: column;
+  min-width: 0; min-height: var(--kj-visual-height); height: auto;
+}
+/* Sampul otomatis ikut alur layout: nama panjang dapat menambah tinggi kartu,
+   tidak dipotong oleh tinggi tetap. Foto tetap fill/cover seperti sebelumnya. */
+.kj-home.kj-showcase .kj-carousel-visual .kj-cover-feature.kj-cover-typographic,
+.kj-page.page-compact .kj-feature-image .kj-cover-feature.kj-cover-typographic {
+  position: relative; inset: auto; width: 100%; height: auto; flex: 1 0 auto;
+  min-height: var(--kj-visual-height); aspect-ratio: auto;
+}
+.kj-home.kj-showcase .kj-carousel-visual .kj-cover-photo,
+.kj-page.page-compact .kj-feature-image .kj-cover-photo { padding: 0; }
+/* Satu skala untuk sampul utama; specificity menyamai detail-kisah.css V2.
+   !important hanya pada judul sampul karena CSS mobile lama sudah memakainya. */
+.kj-home.kj-showcase .kj-carousel-visual .kj-cover-feature.kj-cover-typographic,
+.kj-page.page-compact .kj-feature-image .kj-cover-feature.kj-cover-typographic,
+.kj-detail-page.page-compact .kj-article-figure .kj-cover-detail.kj-cover-typographic {
+  padding: var(--kj-visual-pad);
+  gap: 12px;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+  .kj-cover-top, .kj-cover-bottom {
+    font: 500 var(--kj-visual-label)/1.45 'DM Mono', monospace;
+    letter-spacing: .035em; opacity: .95; flex-wrap: wrap; gap: 4px 8px;
+  }
+  .kj-cover-top span:last-child { font-size: 1.125rem; letter-spacing: -.08em; }
+  .kj-cover-middle { margin: auto 0; gap: 5px; min-width: 0; }
+  /* KISAH JUARA sudah ada di baris atas; tidak perlu label arsip kedua. */
+  .kj-cover-middle small { display: none; }
+  .kj-cover-middle strong {
+    font-size: var(--kj-visual-title) !important;
+    line-height: 1.16; letter-spacing: -.035em; max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .kj-cover-middle em {
+    display: block; font: 400 var(--kj-visual-meta)/1.45 'DM Sans', sans-serif;
+    opacity: .95; letter-spacing: normal;
+  }
+}
+/* Area baca ringkasan di kanan: tidak ada footer yang jatuh jauh dari judul. */
+.kj-home.kj-showcase .kj-carousel-copy,
+.kj-page.page-compact .kj-feature-copy {
+  align-self: stretch; display: flex; flex-direction: column;
+  justify-content: center; align-items: flex-start;
+  padding: clamp(1rem, 2vw, 1.5rem); gap: 10px; min-width: 0; min-height: 0;
+  overflow-wrap: anywhere;
+}
+.kj-home.kj-showcase .kj-carousel-meta,
+.kj-page.page-compact .kj-feature-copy > .eyebrow {
+  font: 600 .75rem/1.5 'DM Sans', sans-serif; color: #61735a;
+  letter-spacing: 0; text-transform: none;
+}
+.kj-home.kj-showcase .kj-carousel-copy h3,
+.kj-page.page-compact .kj-feature-copy h2 {
+  margin: 0; font-size: var(--kj-visual-card-title); line-height: 1.3;
+  letter-spacing: -.035em; font-weight: 750; overflow-wrap: anywhere;
+}
+.kj-home.kj-showcase .kj-carousel-bottom {
+  margin-top: 3px; padding-top: 9px; flex-wrap: wrap; gap: 6px 12px;
+}
+.kj-home.kj-showcase .kj-carousel-person,
+.kj-page.page-compact .kj-feature-facts {
+  font: 400 var(--kj-visual-meta)/1.5 'DM Sans', sans-serif;
+  color: #60705b; margin: 0; white-space: normal; overflow-wrap: anywhere;
+}
+.kj-home.kj-showcase .kj-carousel-read {
+  font-size: .8125rem; min-height: 32px;
+}
+.kj-page.page-compact .kj-feature-copy .button { font-size: .8125rem; }
+/* Hanya sampul otomatis pada detail yang dipersempit. Foto asli dan grid artikel
+   tetap mengikuti V2. Header dan sampul memiliki sumbu tengah yang sama. */
+.kj-detail-page.page-compact .kj-article-figure:has(> .kj-cover-detail.kj-cover-typographic) {
+  width: 100%; max-width: 47.5rem; margin-inline: auto;
+}
+.kj-detail-page.page-compact .kj-article-figure .kj-cover-detail.kj-cover-typographic {
+  min-height: var(--kj-visual-height); aspect-ratio: auto;
+}
+.kj-detail-page.page-compact .kj-article-header { margin-bottom: 16px; }
+@media (max-width: 750px) {
+  :is(.kj-home.kj-showcase, .kj-page.page-compact, .kj-detail-page.page-compact) {
+    --kj-visual-title: 1.5rem;
+    --kj-visual-card-title: 1.125rem;
+    --kj-visual-height: 10rem;
+  }
+  .kj-home.kj-showcase .kj-carousel-viewport {
+    --kj-slide-width: calc(100cqw - 32px); --kj-slide-gap: 10px;
+  }
+  .kj-home.kj-showcase .kj-carousel-story,
+  .kj-page.page-compact .kj-feature { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .kj-home.kj-showcase .kj-carousel-copy,
+  .kj-page.page-compact .kj-feature-copy { padding: 13px 15px; gap: 8px; }
+  .kj-home.kj-showcase .kj-carousel-read { min-height: 44px; }
+  .kj-home.kj-showcase .kj-carousel-arrow { top: min(80px, 30%); }
+}

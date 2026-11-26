@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./kisah-juara/visual-kisah.css";
 import { AppProvider } from "@/components/app-provider";
 import { AppFrame } from "@/components/app-frame";
 import { publicCatalog } from "@/lib/editorial/opportunity-store";

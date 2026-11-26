@@ -46,13 +46,13 @@ export function OpportunityGridPoster({ competition }: { competition: Competitio
         ) : (
           <div className={`explore-grid-generated ${lengthClass}`} aria-hidden="true">
             <div className="explore-grid-generated-decor"/>
-            <div className="explore-grid-generated-head"><span>J.</span><span>JEJAKARSA / KATALOG</span></div>
+            <div className="explore-grid-generated-head"><span>J.</span><span>Jejakarsa</span></div>
             <div className="explore-grid-generated-center">
               <span className="explore-grid-generated-category">{competition.category}</span>
               <strong>{competition.title}</strong>
               <span className="explore-grid-generated-organizer">{competition.organizer}</span>
             </div>
-            <div className="explore-grid-generated-foot"><span>SAMPUL KATALOG</span><span>BUKAN POSTER RESMI</span></div>
+            <div className="explore-grid-generated-foot"><span>Bukan poster resmi</span></div>
           </div>
         )}
       </div>

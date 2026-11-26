@@ -44,8 +44,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .brand-mark { width: 39px; height: 39px; border-radius: 12px 12px 12px 4px; background: #44563b; color: #f4f4ec; display: grid; place-items: center; font: 800 25px/1 'Manrope', sans-serif; letter-spacing: -3px; padding: 0 3px 4px 0; box-shadow: 0 5px 12px rgba(45, 61, 40, .14); }
 .brand-name { font: 800 21px/1 'Manrope', sans-serif; letter-spacing: -1.1px; }
 .brand-name span { color: var(--olive); }
-.brand-caption { font: 500 8px/1.4 'DM Mono', monospace; letter-spacing: 1px; color: #8c9586; margin-top: 5px; }
-.sidebar-section-label { color: #92998f; font: 500 9px/1 'DM Mono', monospace; letter-spacing: 1.3px; padding: 0 12px var(--sidebar-label-gap); }
+.brand-caption { font: 500 10px/1.4 'DM Sans', sans-serif; letter-spacing: 0; color: #626e5e; margin-top: 5px; }
+.sidebar-section-label { color: #626e5e; font: 600 10px/1.3 'DM Sans', sans-serif; letter-spacing: 0; padding: 0 12px var(--sidebar-label-gap); }
 .second-label { margin-top: var(--sidebar-group-gap); }
 .nav-group { display: grid; gap: 2px; }
 .nav-link { min-height: var(--nav-row-height); border-radius: 8px; color: #697267; display: flex; align-items: center; gap: 12px; padding: 0 12px; font-size: 12px; font-weight: 600; transition: background .18s, color .18s; }
@@ -57,14 +57,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .sidebar-bottom { margin-top: auto; padding-top: 10px; }
 .desktop-sidebar > *, .mobile-sidebar > * { flex-shrink: 0; }
 .sidebar-about { min-height: var(--nav-row-height); display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border-top: 1px solid #dfe5d8; color: #536849; font-size: 10px; font-weight: 700; }
-.sidebar-foot { display: flex; align-items: center; gap: 7px; padding: 8px 12px 0; font: 500 8px 'DM Mono', monospace; letter-spacing: .55px; color: #92998e; }
+.sidebar-foot { display: flex; align-items: center; gap: 7px; padding: 8px 12px 0; font: 500 10px 'DM Sans', sans-serif; letter-spacing: 0; color: #626e5e; }
 .sidebar-foot span:last-child { margin-left: auto; color: #a7ada3; }
 .live-dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; background: #87a46d; box-shadow: 0 0 0 3px rgba(135,164,109,.14); flex: 0 0 auto; }
 .main-column { margin-left: var(--sidebar); min-height: 100vh; }
 .topbar { height: 68px; position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; padding: 0 44px; background: rgba(247,248,244,.88); border-bottom: 1px solid rgba(224,228,220,.82); backdrop-filter: blur(16px); }
 .topbar-left, .topbar-actions { display: flex; align-items: center; }
 .breadcrumb { display: flex; align-items: center; gap: 10px; color: #a0a69e; font-size: 11px; }
-.breadcrumb strong { color: #4a5448; font-weight: 600; }
+.breadcrumb strong { color: #4a5448; font-size: 13px; font-weight: 600; }
 .breadcrumb-separator { color: #c2c7be; }
 .topbar-actions { gap: 20px; }
 .global-search { height: 34px; min-width: 235px; padding: 0 9px; display: flex; gap: 8px; align-items: center; border: 1px solid #e1e5dc; background: #fff; border-radius: 6px; color: #92998e; }
@@ -241,7 +241,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .filter-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
 .filter-grid label, .form-grid label, .team-size-field { display: flex; flex-direction: column; gap: 6px; color: #6e786a; font-size: 10px; font-weight: 600; }
 .filter-grid select, .form-grid select, .form-grid input, .team-size-field select, .sort-control select, .workspace-item-controls select { width: 100%; min-height: 37px; padding: 0 10px; border: 1px solid #e1e6dd; border-radius: 5px; outline: 0; color: #485345; background: #fbfcfa; font-size: 10px; }
-.filter-drawer-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf0ea; color: #a0a79d; font-size: 9px; }
+.filter-drawer-footer { display: flex; justify-content: flex-end; align-items: center; margin-top: 12px; padding-top: 10px; border-top: 1px solid #edf0ea; color: #a0a79d; font-size: 9px; }
 .text-button { display: inline-flex; align-items: center; gap: 4px; padding: 4px 0; border: 0; color: #75856a; background: none; font-size: 10px; font-weight: 700; }
 .explore-toolbar { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 1px 0 3px; }
 .result-count { color: #9aa197; font-size: 10px; }
@@ -866,7 +866,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   line-height: 1.4;
   opacity: .75;
 }
-.explore-grid-with-posters .explore-grid-generated-foot { font-size: clamp(6px, .55vw, 8px); }
+.explore-grid-with-posters .explore-grid-generated-foot { font-family: 'DM Sans', sans-serif; font-size: 10px; letter-spacing: 0; opacity: 1; }
 
 /* Tautan sumber langsung di room. Ditampilkan hanya bila URL resmi valid, bukan placeholder #. */
 .detail-official-info-access {
@@ -1203,7 +1203,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .kj-carousel-visual .kj-cover-middle strong { font-size: clamp(24px,3.3vw,43px); line-height: 1.02; letter-spacing: -1.6px; }
 .kj-carousel-visual .kj-cover-photo img { object-fit: cover; }
 .kj-carousel-copy { min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 0; padding: clamp(20px,3vw,34px); overflow-wrap: anywhere; }
-.kj-carousel-meta { color: #849379; font: 500 8px/1.6 'DM Mono',monospace; letter-spacing: .65px; }
+.kj-carousel-meta { color: #61735a; font: 600 11px/1.5 'DM Sans',sans-serif; letter-spacing: 0; }
 .kj-carousel-meta span { padding-inline: 6px; opacity: .5; }
 .kj-carousel-copy h3 { margin: 12px 0 9px; font: 800 clamp(18px,2.05vw,25px)/1.28 'Manrope',sans-serif; letter-spacing: -.8px; color: #283a29; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .kj-carousel-copy h3 a:hover { color: #5f7d53; }
@@ -1266,7 +1266,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .kj-carousel-visual .kj-cover { padding: 16px; }
   .kj-carousel-visual .kj-cover-middle strong { font-size: clamp(25px,8vw,33px) !important; letter-spacing: -1px; }
   .kj-carousel-copy { min-height: 176px; }
-  .kj-carousel-meta { font-size: 7px; }
+  .kj-carousel-meta { font-size: 10px; }
   .kj-carousel-footer { justify-content: flex-start; padding-left: 5px; }
   .kj-showcase .kj-demo-note { justify-content: flex-start; }
 }
@@ -1558,7 +1558,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .dashboard-page .home-guide-book-content strong { font: 800 16px/.99 'Manrope', sans-serif; letter-spacing: -.9px; }
 .dashboard-page .home-guide-book-foot { border-top: 1px solid #bfcabb; padding-top: 7px; letter-spacing: 0; }
 .dashboard-page .home-guide-content { position: relative; z-index: 1; max-width: 620px; min-width: 0; }
-.dashboard-page .home-guide-kicker { display: flex; align-items: center; gap: 8px; color: #c5d6ba; font: 500 9px/1.3 'DM Mono', monospace; letter-spacing: 1px; }
+.dashboard-page .home-guide-kicker { display: flex; align-items: center; gap: 8px; color: #dce8d5; font: 600 12px/1.3 'DM Sans', sans-serif; letter-spacing: 0; }
 .dashboard-page .home-guide-kicker-dot { flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: #a1bd8c; }
 .dashboard-page .home-guide-kicker-index { color: #93a893; margin-left: 11px; letter-spacing: .5px; }
 .dashboard-page .home-guide-content h2 { max-width: 540px; margin: 12px 0 16px; color: #f1f4ed; font: 700 clamp(18px, 2.2vw, 24px)/1.3 'Manrope', sans-serif; letter-spacing: -.7px; overflow-wrap: anywhere; }
@@ -1595,7 +1595,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .dashboard-page .home-guide-book-head > span:first-child { font-size: 13px; }
   .dashboard-page .home-guide-book-mark { font-size: 7px; }
   .dashboard-page .home-guide-book-foot { font-size: 4px; }
-  .dashboard-page .home-guide-kicker { font-size: 7px; gap: 6px; letter-spacing: .65px; }
+  .dashboard-page .home-guide-kicker { font-size: 11px; gap: 6px; letter-spacing: 0; }
   .dashboard-page .home-guide-kicker-index { display: none; }
   .dashboard-page .home-guide-content h2 { font-size: 14px; line-height: 1.35; letter-spacing: -.35px; margin: 7px 0 10px; }
   .dashboard-page .home-guide-action { min-height: 32px; padding: 0 9px; font-size: 9px; }
@@ -1821,7 +1821,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
     flex-direction: column;
     align-items: flex-start;
     gap: 1px;
-    font-size: 5px;
+    font-size: 8px;
     line-height: 1.3;
     letter-spacing: 0;
   }
@@ -2219,3 +2219,62 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .kj-page .kj-feature-copy { padding: 14px 16px; }
   .kj-page .kj-feature-copy h2 { font-size: 22px; line-height: 1.3; }
 }
+
+/* JEJAKARSA_VISUAL_V2_START */
+/* Ukuran dibatasi relatif terhadap ruang setelah sidebar, bukan layar penuh.
+   Admin/redaksi dikecualikan. Padding vertikal dan layout HP tetap asli. */
+@media (min-width: 901px) {
+  .app-layout .main-column:not(:has(> .main-content .redaksi)) {
+    --public-gutter: clamp(1.75rem, 4vw, 3.75rem);
+    --public-content-max: 65rem;
+  }
+  .app-layout .main-column:not(:has(> .main-content .redaksi)) > .main-content {
+    width: 100%;
+    min-width: 0;
+    max-width: calc(var(--public-content-max) + 2 * var(--public-gutter));
+    padding-inline: var(--public-gutter);
+    margin-inline: auto;
+  }
+  .app-layout .main-column:not(:has(> .main-content .redaksi)) > .topbar {
+    padding-inline: max(var(--public-gutter), calc((100% - var(--public-content-max)) / 2));
+  }
+  /* Tabel tetap bisa digeser secara lokal jika banyak kolom. */
+  .app-layout .main-content .compare-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
+}
+/* Skala bersama khusus dua halaman detail. Tidak mengubah body/root font. */
+:is(.opportunity-detail-page, .kj-detail-page).page-compact {
+  --reading-title: clamp(1.625rem, 1.46rem + .58vw, 2.125rem);
+  --reading-heading: clamp(1.1875rem, 1.12rem + .25vw, 1.375rem);
+  --reading-body: 1rem;
+  --reading-summary: clamp(.875rem, .84rem + .13vw, .9375rem);
+  --reading-value: clamp(.875rem, .84rem + .13vw, .9375rem);
+  --reading-meta: clamp(.75rem, .72rem + .11vw, .8125rem);
+  --reading-label: .6875rem;
+}
+/* Bentuk tombol kembali identik, tautan dan tujuan tidak berubah. */
+:is(.opportunity-detail-page, .kj-detail-page).page-compact .back-link-row a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 7px 11px;
+  border: 1px solid #dce3d7;
+  border-radius: 7px;
+  background: var(--surface, #fff);
+  color: #536849;
+  font: 600 .8125rem/1.4 'DM Sans', Arial, sans-serif;
+  letter-spacing: 0;
+  transition: background-color .16s, border-color .16s, color .16s;
+}
+:is(.opportunity-detail-page, .kj-detail-page).page-compact .back-link-row a svg { flex: 0 0 auto; }
+:is(.opportunity-detail-page, .kj-detail-page).page-compact .back-link-row a:hover { background: #e9eee3; border-color: #b8c7ad; color: #344b30; }
+:is(.opportunity-detail-page, .kj-detail-page).page-compact .back-link-row a:focus-visible { outline: 2px solid #557348; outline-offset: 3px; }
+@media (max-width: 680px) {
+  :is(.opportunity-detail-page, .kj-detail-page).page-compact .back-link-row a { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.opportunity-detail-page, .kj-detail-page).page-compact .back-link-row a { transition: none; }
+}
+/* JEJAKARSA_VISUAL_V2_END */
