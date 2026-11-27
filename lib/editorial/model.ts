@@ -50,17 +50,25 @@ export function makeStory(d: Draft, id: string, previous: WinnerStory | null): W
 export function mediaIds(d: Draft) {
   return [d.photo,...d.body.flatMap(b=>b.kind==="photo"?[b.src]:[])].filter(Boolean).map(src=>src.split("/").pop()!);
 }
-export function publicationIssue(d: Draft) {
-  if (!d.title.trim() || d.title.trim() === "Kisah tanpa judul") return "Beri judul kisah sebelum menerbitkan.";
-  if (unresolvedField(d.category)) return "Tentukan bidang kisah sebelum menerbitkan.";
+export type StoryEditorSection = "story-cover" | "story-achievement" | "story-body" | "story-credits" | "story-publication";
+export type StoryEditorIssue = { message:string; sections:StoryEditorSection[] };
+export function publicationIssues(d: Draft):StoryEditorIssue[] {
+  const issues:StoryEditorIssue[]=[];
+  const add=(message:string,section:StoryEditorSection)=>issues.push({message,sections:[section]});
+  if (!d.title.trim() || d.title.trim() === "Kisah tanpa judul") add("Beri judul kisah sebelum menerbitkan.","story-cover");
+  if (unresolvedField(d.category)) add("Tentukan bidang kisah sebelum menerbitkan.","story-cover");
   if (!d.participants.trim() || !d.competition.trim() || !d.achievement.trim() || !/^\d{4}$/.test(d.year))
-    return "Lengkapi nama peserta atau tim, lomba, pencapaian, dan tahun.";
+    add("Lengkapi nama peserta atau tim, lomba, pencapaian, dan tahun.","story-achievement");
   const year = Number(d.year);
   const currentYear = new Date().getUTCFullYear();
-  if (year < 1900 || year > currentYear) return "Tahun pencapaian harus masuk akal dan tidak berada di masa depan.";
-  if (!d.level.trim()) return "Isi tingkat lomba atau tulis Belum diketahui jika belum dapat dipastikan.";
-  if (!d.body.some(b=>b.kind!=="photo" && blockText(b).trim())) return "Tambahkan isi wawancara.";
-  if (d.credits.some(c=>!c.name.trim() || c.profiles?.some(p=>!/^https?:\/\//i.test(p.url)))) return "Lengkapi nama kredit dan tautan akun, atau hapus baris kosong.";
-  if (!d.achievementChecked || !d.publicationApproved) return "Periksa pencapaian dan catat izin publikasi terlebih dahulu.";
-  return "";
+  if (/^\d{4}$/.test(d.year) && (year < 1900 || year > currentYear)) add("Tahun pencapaian harus masuk akal dan tidak berada di masa depan.","story-achievement");
+  if (!d.level.trim()) add("Isi tingkat lomba atau tulis Belum diketahui jika belum dapat dipastikan.","story-achievement");
+  if (!d.body.some(b=>b.kind!=="photo" && blockText(b).trim())) add("Tambahkan isi wawancara.","story-body");
+  if (d.credits.some(c=>!c.name.trim() || c.profiles?.some(p=>!/^https?:\/\//i.test(p.url)))) add("Lengkapi nama kredit dan tautan akun, atau hapus baris kosong.","story-credits");
+  if (!d.achievementChecked || !d.publicationApproved) add("Periksa pencapaian dan catat izin publikasi terlebih dahulu.","story-publication");
+  return issues;
+}
+// The server still rejects publication using the first existing validation message.
+export function publicationIssue(d: Draft) {
+  return publicationIssues(d)[0]?.message ?? "";
 }

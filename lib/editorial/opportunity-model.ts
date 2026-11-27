@@ -86,41 +86,53 @@ export function resolvedRuleValue(r:OpportunityRule,d:OpportunityDraft):string {
   }
 }
 
-export function editorialIssues(d: OpportunityDraft):{blocking:string[];warnings:string[]} {
-  const blocking:string[]=[];const warnings:string[]=[];
-  if(d.sources.some(s=>!s.title.trim()||!s.url)) blocking.push("Lengkapi nama dan tautan setiap sumber atau hapus baris kosong.");
-  if(d.preparation.some(p=>!p.title.trim())) blocking.push("Isi judul tiap langkah persiapan.");
-  if(d.stages.some(s=>!s.title.trim())) blocking.push("Beri nama pada setiap tahap acara.");
-  if(d.requirements.some(r=>!r.label.trim())) blocking.push("Beri nama pada setiap persyaratan.");
-  if (!d.title.trim()) blocking.push("Nama resmi lomba belum diisi.");
-  if (!d.organizer.trim()) blocking.push("Penyelenggara belum diisi.");
-  if (unresolvedField(d.category) || !d.discipline.trim()) blocking.push("Bidang dan disiplin belum lengkap.");
-  if (!d.summary.trim() || !d.description.trim()) blocking.push("Ringkasan kartu dan tentang lomba belum lengkap.");
-  if (!d.deadline || !/^\d{4}-\d{2}-\d{2}$/.test(d.deadline)) blocking.push("Tanggal penutupan pendaftaran belum ditetapkan.");
-  if (!d.sources.some(s=>s.title.trim() && s.url && (s.kind==="Pengumuman resmi" || s.kind==="Panduan" || s.kind==="Poster resmi"))) blocking.push("Tambahkan setidaknya satu tautan sumber resmi.");
-  if (d.requirements.some(r=>r.review==="verified" && reviewedEvidence(r,d).status!=="verified")) blocking.push("Lengkapi tanggal periksa, tautan, letak, dan kutipan sebelum menandai syarat sudah diperiksa.");
-  if(d.sources.some(s=>isPlaceholderSource(s.url)) || isPlaceholderSource(d.guideUrl) || isPlaceholderSource(d.registrationUrl)) blocking.push("Ganti tautan beranda Jejakarsa dengan sumber atau pendaftaran resmi yang sebenarnya.");
-  if(d.requirements.some(r=>r.rule==="levels" && hasUnrepresentedD4(d.level,r.quote))) blocking.push("Kutipan jenjang menyebut D4, tetapi D4 belum dipilih. Cocokkan daftar jenjang atau gunakan aturan manual jika ada pengecualian.");
-  if(d.requirements.some(r=>r.rule==="levels" && !d.level.length)) blocking.push("Isi daftar jenjang yang diterima sebelum menggunakan pemeriksaan otomatis jenjang.");
-  if(d.requirements.some(r=>r.rule==="manual" && !r.value.trim())) blocking.push("Isi nilai setiap ketentuan manual.");
-  if(d.institutionRules && d.requirements.some(r=>r.field==="teamSize"&&r.rule==="team")) warnings.push("Jumlah tim tidak memeriksa asal kampus. Catat pembatasan kampus sebagai ketentuan manual tersendiri.");
-  if (!d.level.length) warnings.push("Jenjang peserta belum dinyatakan; pemeriksaan profil akan terbatas.");
-  if (!d.requirements.length) warnings.push("Belum ada persyaratan beserta bukti yang diperiksa.");
+export type OpportunityEditorSection = "sources" | "identity" | "rules" | "steps" | "publication";
+export type OpportunityEditorIssue = { message:string; sections:OpportunityEditorSection[] };
+export function editorialIssueDetails(d: OpportunityDraft):{blocking:OpportunityEditorIssue[];warnings:OpportunityEditorIssue[]} {
+  const blocking:OpportunityEditorIssue[]=[];const warnings:OpportunityEditorIssue[]=[];
+  const block=(message:string,...sections:OpportunityEditorSection[])=>blocking.push({message,sections});
+  const warn=(message:string,...sections:OpportunityEditorSection[])=>warnings.push({message,sections});
+  if(d.sources.some(s=>!s.title.trim()||!s.url)) block("Lengkapi nama dan tautan setiap sumber atau hapus baris kosong.","sources");
+  if(d.preparation.some(p=>!p.title.trim())) block("Isi judul tiap langkah persiapan.","steps");
+  if(d.stages.some(s=>!s.title.trim())) block("Beri nama pada setiap tahap acara.","identity");
+  if(d.requirements.some(r=>!r.label.trim())) block("Beri nama pada setiap persyaratan.","rules");
+  if (!d.title.trim()) block("Nama resmi lomba belum diisi.","identity");
+  if (!d.organizer.trim()) block("Penyelenggara belum diisi.","identity");
+  if (unresolvedField(d.category) || !d.discipline.trim()) block("Bidang dan disiplin belum lengkap.","identity");
+  if (!d.summary.trim() || !d.description.trim()) block("Ringkasan kartu dan tentang lomba belum lengkap.","identity");
+  if (!d.deadline || !/^\d{4}-\d{2}-\d{2}$/.test(d.deadline)) block("Tanggal penutupan pendaftaran belum ditetapkan.","identity");
+  if (!d.sources.some(s=>s.title.trim() && s.url && (s.kind==="Pengumuman resmi" || s.kind==="Panduan" || s.kind==="Poster resmi"))) block("Tambahkan setidaknya satu tautan sumber resmi.","sources");
+  if (d.requirements.some(r=>r.review==="verified" && reviewedEvidence(r,d).status!=="verified")) block("Lengkapi tanggal periksa, tautan, letak, dan kutipan sebelum menandai syarat sudah diperiksa.","rules","sources");
+  const placeholderSections:OpportunityEditorSection[]=[];
+  if(d.sources.some(s=>isPlaceholderSource(s.url))) placeholderSections.push("sources");
+  if(isPlaceholderSource(d.guideUrl)||isPlaceholderSource(d.registrationUrl)) placeholderSections.push("identity");
+  if(placeholderSections.length) block("Ganti tautan beranda Jejakarsa dengan sumber atau pendaftaran resmi yang sebenarnya.",...placeholderSections);
+  if(d.requirements.some(r=>r.rule==="levels" && hasUnrepresentedD4(d.level,r.quote))) block("Kutipan jenjang menyebut D4, tetapi D4 belum dipilih. Cocokkan daftar jenjang atau gunakan aturan manual jika ada pengecualian.","identity","rules");
+  if(d.requirements.some(r=>r.rule==="levels" && !d.level.length)) block("Isi daftar jenjang yang diterima sebelum menggunakan pemeriksaan otomatis jenjang.","identity","rules");
+  if(d.requirements.some(r=>r.rule==="manual" && !r.value.trim())) block("Isi nilai setiap ketentuan manual.","rules");
+  if(d.institutionRules && d.requirements.some(r=>r.field==="teamSize"&&r.rule==="team")) warn("Jumlah tim tidak memeriksa asal kampus. Catat pembatasan kampus sebagai ketentuan manual tersendiri.","rules","identity");
+  if (!d.level.length) warn("Jenjang peserta belum dinyatakan; pemeriksaan profil akan terbatas.","identity");
+  if (!d.requirements.length) warn("Belum ada persyaratan beserta bukti yang diperiksa.","rules");
   const missing=unrepresentedFields(d);
-  if (missing.length) warnings.push("Data yang belum mempunyai butir pemeriksaan: "+missing.map(x=>x.label).join(", ")+". Kelayakannya akan ditandai perlu pemeriksaan.");
+  if (missing.length) warn("Data yang belum mempunyai butir pemeriksaan: "+missing.map(x=>x.label).join(", ")+". Kelayakannya akan ditandai perlu pemeriksaan.","rules");
   const unreviewed=d.requirements.filter(r=>reviewedEvidence(r,d).status!=="verified");
   const ungrounded=d.preparation.filter(p=>p.mandatory && !d.sources.some(s=>s.id===p.sourceId && s.title.trim() && s.url && s.checkedAt && s.kind!=="Lainnya"));
-  if(ungrounded.length) blocking.push(`${ungrounded.length} langkah wajib belum ditautkan ke sumber resmi yang sudah diperiksa. Simpan sebagai draf, atau ubah menjadi Saran redaksi.`);
-  if (unreviewed.length) warnings.push(`${unreviewed.length} persyaratan masih perlu diperiksa atau diklarifikasi.`);
-  if (d.feeStatus==="Berbayar" && d.feeAmount===null) warnings.push("Biaya berbayar: nominal belum diumumkan.");
-  if (d.feeStatus==="Belum diketahui") warnings.push("Status biaya pendaftaran belum diketahui.");
-  if (d.participation!=="Individu" && (!d.minTeamSize || !d.maxTeamSize)) warnings.push("Salah satu atau kedua batas anggota tim belum tercatat. Jangan mengisi angka yang tidak disebutkan sumber.");
-  if (d.scope==="Internasional" && d.eligibilityIndonesia==="Belum dipastikan") warnings.push("Keikutsertaan mahasiswa Indonesia belum dipastikan.");
-  if ((d.institutionRules || d.regionRules || d.scope==="Internasional") && !d.requirements.some(r=>r.field==="region")) warnings.push("Pembatasan asal kampus / wilayah belum memiliki butir persyaratan manual beserta sumber.");
-  if (!d.registrationUrl) warnings.push("Tautan pendaftaran belum tersedia.");
-  if (!d.preparation.length) warnings.push("Daftar persiapan belum dibuat.");
-  if (!d.deadlineTime || d.timezone==="Belum disebutkan") warnings.push("Jam atau zona waktu tenggat belum diumumkan.");
+  if(ungrounded.length) block(`${ungrounded.length} langkah wajib belum ditautkan ke sumber resmi yang sudah diperiksa. Simpan sebagai draf, atau ubah menjadi Saran redaksi.`,"steps","sources");
+  if (unreviewed.length) warn(`${unreviewed.length} persyaratan masih perlu diperiksa atau diklarifikasi.`,"rules");
+  if (d.feeStatus==="Berbayar" && d.feeAmount===null) warn("Biaya berbayar: nominal belum diumumkan.","identity");
+  if (d.feeStatus==="Belum diketahui") warn("Status biaya pendaftaran belum diketahui.","identity");
+  if (d.participation!=="Individu" && (!d.minTeamSize || !d.maxTeamSize)) warn("Salah satu atau kedua batas anggota tim belum tercatat. Jangan mengisi angka yang tidak disebutkan sumber.","identity");
+  if (d.scope==="Internasional" && d.eligibilityIndonesia==="Belum dipastikan") warn("Keikutsertaan mahasiswa Indonesia belum dipastikan.","identity");
+  if ((d.institutionRules || d.regionRules || d.scope==="Internasional") && !d.requirements.some(r=>r.field==="region")) warn("Pembatasan asal kampus / wilayah belum memiliki butir persyaratan manual beserta sumber.","rules","identity");
+  if (!d.registrationUrl) warn("Tautan pendaftaran belum tersedia.","identity");
+  if (!d.preparation.length) warn("Daftar persiapan belum dibuat.","steps");
+  if (!d.deadlineTime || d.timezone==="Belum disebutkan") warn("Jam atau zona waktu tenggat belum diumumkan.","identity");
   return {blocking,warnings};
+}
+// Existing server/store callers retain the same messages, ordering and publication rules.
+export function editorialIssues(d: OpportunityDraft):{blocking:string[];warnings:string[]} {
+  const issues=editorialIssueDetails(d);
+  return {blocking:issues.blocking.map(i=>i.message),warnings:issues.warnings.map(i=>i.message)};
 }
 
 export function unrepresentedFields(d:OpportunityDraft):{id:string;field:RequirementField;label:string;value:string}[] {

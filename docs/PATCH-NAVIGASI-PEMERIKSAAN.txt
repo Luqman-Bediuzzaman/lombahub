@@ -1,0 +1,41 @@
+JEJAKARSA V3 — NAVIGASI PEMERIKSAAN REDAKSI
+27 November 2026
+
+Tujuan
+Mempermudah admin menemukan blok yang harus dilengkapi. Tidak mengubah isi publik, basis data, aturan editorial, pemeriksaan kecocokan, persetujuan, impor, maupun autentikasi.
+
+Basis dan pemasangan
+Patch ini memakai V3 dengan Patch Filter dan Tim, Impor JSON Filter, Pemeriksaan Cari Lomba, dan Kisah Juara yang sudah diberikan. Jika belum memasang semua, pasang dahulu sesuai urutan tersebut. Pasang patch Navigasi Pemeriksaan paling akhir, karena file editor, model, CSS redaksi, dan skrip pengujian berisi perubahan kumulatif.
+Hentikan server dan cadangkan proyek. Ekstrak isi ZIP ke root lombahub v3 dan timpa file yang sama. Jangan hapus folder program. Tidak ada SQL baru atau dependensi baru.
+
+Perilaku
+- Cari Lomba memakai lima blok asli: Sumber, Informasi, Persyaratan, Persiapan, Publikasi.
+- Kisah Juara memiliki navigasi lima blok: Judul dan sampul, Profil pencapaian, Isi wawancara, Kredit, Publikasi.
+- Setiap pesan pemeriksaan pra-terbit diberi tautan ke blok relevan. Jika dua blok terkait, tampilkan kedua tautan. Contoh: URL placeholder pada sumber dan panduan menghasilkan tautan Sumber dan Informasi. Bila hanya satu lokasi bermasalah, hanya lokasi tersebut ditampilkan untuk kasus URL placeholder.
+- Klik tautan memindahkan fokus dan posisi halaman ke blok; tidak meninggalkan editor, tidak menyimpan/menghapus draf, tidak membuka baris spesifik, dan tidak mengubah data. Offset menghindari topbar; blok tujuan diberi outline. Link ditata ulang pada HP.
+- Status Harus dilengkapi dan Perlu perhatian tetap memiliki arti semula. Kisah Juara menampilkan semua kekurangan yang diketahui dari aturan publikasi yang sudah ada; pending persetujuan dan format editor juga diberi tautan. Validasi server tetap berlaku; kesalahan umum yang hanya diketahui server (misalnya koneksi, konflik versi, atau ukuran payload) tetap disampaikan sebagai pesan, tidak diarahkan ke blok yang ditebak.
+- Tenggat terlewati sudah memblokir publikasi sebelum patch ini; kini juga tampil di daftar pemeriksaan dengan tujuan Informasi. Tidak ada perubahan aturan tenggat.
+- Tombol Simpan draf dan Terbitkan tetap mengikuti aturan sebelumnya. Tidak ada bypass validasi.
+
+Berkas
+app/admin/review/cari-lomba/[id]/editor.tsx — kaitkan daftar pemeriksaan ke blok yang sudah ada.
+components/editorial/story-editor.tsx — navigasi, semua kekurangan publikasi, dan pengecualian tautan internal dari dialog meninggalkan draf.
+components/editorial/editor-issues.tsx — komponen bersama daftar pemeriksaan dan navigasi admin.
+lib/editorial/opportunity-model.ts — metadata tujuan blok pada kondisi editorial yang sama; editorialIssues() tetap mengembalikan daftar pesan asli dalam urutan asli.
+lib/editorial/model.ts — daftar pemeriksaan Kisah Juara dengan tujuan blok; publicationIssue() tetap mengembalikan pesan pertama seperti sebelumnya.
+app/admin/redaksi.css — selector khusus editor admin; tidak mengubah CSS publik.
+scripts/audit-regression.cjs — pengujian sebelumnya ditambah pemeriksaan tujuan blok dan handler navigasi.
+docs/PATCH-NAVIGASI-PEMERIKSAAN.txt — dokumentasi ini.
+
+Pengujian
+- 30 kelompok audit regresi lulus (29 lama + 1 tambahan). 86 berkas TS/TSX dan 278 impor lokal diperiksa. SQLite sementara; framework disimulasikan.
+- 2.048 perbandingan keluaran validasi lama dan baru pada kombinasi draf sintetis identik.
+- Chromium terisolasi (markup komponen dirender dengan stub JSX, CSS asli, handler klik asli, blok tujuan disimulasikan): 360, 390, 768, 1440 piksel; tautan memfokuskan blok, offset topbar bekerja, tidak ada overflow horizontal, dan nilai input contoh tetap utuh.
+- Build Next.js dan typecheck proyek lengkap belum dijalankan karena dependensi proyek tidak tersedia di lingkungan ini. Pengujian React/Next.js end-to-end, browser HP fisik, dan Vercel/Supabase produksi belum dilakukan.
+
+Uji di komputer pemilik:
+node scripts/audit-regression.cjs
+npm run typecheck
+npm run build
+npm run dev
+Uji draf kosong di kedua admin, URL placeholder pada sumber dan panduan, navigasi internal ketika draf belum disimpan, serta validasi Kisah Juara setelah mengubah naskah. Jangan menguji penghapusan/publikasi pada Supabase produksi tanpa niat dan cadangan yang sesuai.

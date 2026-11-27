@@ -183,3 +183,27 @@
 
 /* JSON pengelolaan filter; tidak menyentuh halaman publik. */
 .jk-filter-import textarea{width:100%;font-family:ui-monospace,Consolas,monospace;resize:vertical;min-height:160px}.jk-filter-changes{max-height:280px;overflow:auto;padding-left:22px;overflow-wrap:anywhere}.jk-filter-changes li{margin:6px 0}.jk-filter-status{padding:10px 12px;border:1px solid var(--border,#dfe4da);border-radius:6px;overflow-wrap:anywhere}
+
+/* Navigasi pemeriksaan editorial: hanya dua editor admin. */
+.redaksi .red-editor-nav { display:flex; gap:.4rem; flex-wrap:wrap; padding:.45rem 0 .7rem; }
+.redaksi .red-editor-nav a { display:block; text-decoration:none; padding:.5rem .75rem; background:#f1f4ed; border:1px solid #e0e8db; border-radius:6px; color:#415b3a; font-size:.8rem; font-weight:600; }
+.redaksi .red-editor-nav a:hover { background:#e7eee3; }
+.redaksi .red-story-editor > section.red-panel[id],
+.redaksi .red-opportunity-editor .red-editor-fieldset > section.red-panel[id],
+.redaksi .red-opportunity-editor #opportunity-issue-summary { scroll-margin-top:88px; }
+.redaksi :is(.red-opportunity-editor,.red-story-editor) section.red-panel[id]:is(:target,:focus) { outline:2px solid #829676; outline-offset:2px; }
+.redaksi .red-editor-issues { padding:1rem; background:#f8faf6; border:1px solid #dce6d7; border-radius:8px; min-width:0; }
+.redaksi .red-editor-issues h3 { margin:0 0 .85rem; font-size:1rem; }
+.redaksi .red-editor-issues .red-check-results { display:grid; gap:.75rem; }
+.redaksi .red-editor-issues .red-check-results>div { border-left:3px solid #b28c50; padding-left:.75rem; min-width:0; }
+.redaksi .red-issue-list { list-style:none; padding:0; margin:.3rem 0 0; }
+.redaksi .red-issue-list li { display:flex; justify-content:space-between; align-items:baseline; gap:.5rem 1rem; padding:.45rem 0; border-bottom:1px solid #e0e7dc; font-size:.87rem; line-height:1.5; }
+.redaksi .red-issue-list li:last-child { border-bottom:0; }
+.redaksi .red-issue-list li>span:first-child { min-width:0; overflow-wrap:anywhere; }
+.redaksi .red-issue-links { display:inline-flex; justify-content:flex-end; flex-wrap:wrap; gap:.25rem .65rem; flex-shrink:0; max-width:100%; }
+.redaksi .red-issue-links a { color:#365d30; font-weight:650; font-size:.83rem; text-decoration:underline; text-underline-offset:.18em; white-space:normal; }
+@media(max-width:680px) {
+  .redaksi .red-issue-list li { flex-wrap:wrap; gap:.3rem; }
+  .redaksi .red-issue-list li>span:first-child { flex-basis:100%; }
+  .redaksi .red-issue-links { margin-left:auto; }
+}

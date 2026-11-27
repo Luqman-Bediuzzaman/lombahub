@@ -246,6 +246,56 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
     r=await sa.writeStory(id,row.version,'save',{...row.draft,body:[{kind:'p',spans:[{text:'Koreksi'}]}]});assert(!r.error,r.error);row=await s.readRow(id);assert.equal(row.draft.achievementChecked,true);assert.equal(row.draft.publicationApproved,false);
     assert(!(await sa.writeStory(id,row.version,'delete')).error);
   });
+  await check('Editor issue navigation maps real blocks and keeps publication rules',()=>{
+    const ui=load('components/editorial/editor-issues.tsx');
+    const empty=model.emptyOpportunity();
+    const target=(d,pattern)=>model.editorialIssueDetails(d).blocking.find(x=>pattern.test(x.message))?.sections;
+    const warning=(d,pattern)=>model.editorialIssueDetails(d).warnings.find(x=>pattern.test(x.message))?.sections;
+    const home='https://jejakarsa.vercel.app';
+    const badSources={...draft,sources:draft.sources.map(x=>({...x,url:home}))};
+    assert.deepEqual(target(badSources,/beranda Jejakarsa/),['sources']);
+    assert.deepEqual(target({...draft,guideUrl:home},/beranda Jejakarsa/),['identity']);
+    assert.deepEqual(target({...badSources,registrationUrl:home,guideUrl:home},/beranda Jejakarsa/),['sources','identity']);
+    assert.deepEqual(target(empty,/Nama resmi lomba/),['identity']);
+    assert.deepEqual(target(empty,/tautan sumber resmi/),['sources']);
+    assert.deepEqual(target({...reviewDraft,level:['D3','S1']},/D4/),['identity','rules']);
+    assert.deepEqual(target({...draft,preparation:[{id:'prep-1',title:'',detail:'',sourceId:'',mandatory:true}]},/judul tiap langkah/),['steps']);
+    assert.deepEqual(warning(empty,/Jam atau zona/),['identity']);
+    assert.deepEqual(warning(empty,/Daftar persiapan/),['steps']);
+    assert.deepEqual(warning(empty,/belum mempunyai butir/),['rules']);
+    for(const d of [empty,draft,reviewDraft,badSources,{...badSources,guideUrl:home}]){
+      const detailed=model.editorialIssueDetails(d);const original=model.editorialIssues(d);
+      assert.deepEqual(original.blocking,detailed.blocking.map(x=>x.message));
+      assert.deepEqual(original.warnings,detailed.warnings.map(x=>x.message));
+      for(const issue of [...detailed.blocking,...detailed.warnings])assert(issue.sections.length&&issue.sections.every(x=>x in ui.opportunitySections));
+    }
+    assert.deepEqual(sm.publicationIssues(sd),[]);
+    const missing=sm.publicationIssues({...sm.emptyDraft(),credits:[{role:'Penulis',name:'',profiles:[]}]});
+    assert.deepEqual([...new Set(missing.flatMap(x=>x.sections))],Object.keys(ui.storySections));
+    assert.equal(sm.publicationIssue(sm.emptyDraft()),missing[0].message);
+    assert.equal(sm.publicationIssue({...sd,year:'0000'}),sm.publicationIssues({...sd,year:'0000'})[0].message);
+    const flat=n=>Array.isArray(n)?n.flatMap(flat):n&&typeof n==='object'?(typeof n.type==='function'?flat(n.type(n.props)):[n,...flat(n.props?.children)]):[];
+    for(const [sections,file] of [[ui.opportunitySections,'app/admin/review/cari-lomba/[id]/editor.tsx'],[ui.storySections,'components/editorial/story-editor.tsx']]){
+      const actual=fs.readFileSync(path.join(root,file),'utf8');
+      const links=flat(ui.EditorSectionNav({sections})).filter(n=>n.type==='a');
+      assert.equal(links.length,5);
+      for(const a of links){const id=a.props.href.slice(1);assert.equal(actual.split(`id="${id}"`).length,2,`Expected one target: ${id}`);}
+    }
+    const issue=model.editorialIssueDetails({...badSources,guideUrl:home}).blocking.find(x=>x.message.includes('beranda Jejakarsa'));
+    const links=flat(ui.EditorIssueList({blocking:[issue],sections:ui.opportunitySections,clearMessage:'Lengkap'})).filter(n=>n.type==='a');
+    assert.deepEqual(links.map(n=>n.props.href),['#sources','#identity']);
+    assert(links.every(n=>n.props['aria-label']&&n.props.target===undefined));
+    const previousDocument=global.document;let focused=0,scrolled=0,prevented=0;
+    try {
+      global.document={getElementById:id=>id==='sources'?{focus:opts=>{assert(opts.preventScroll);focused++;},scrollIntoView:opts=>{assert.equal(opts.block,'start');scrolled++;}}:null};
+      links[0].props.onClick({currentTarget:{hash:'#sources'},preventDefault:()=>prevented++});
+      assert.deepEqual([focused,scrolled,prevented],[1,1,1]);
+      links[0].props.onClick({ctrlKey:true,currentTarget:{hash:'#sources'},preventDefault:()=>prevented++});
+      links[1].props.onClick({currentTarget:{hash:'#identity'},preventDefault:()=>prevented++});
+      assert.deepEqual([focused,scrolled,prevented],[1,1,1]);
+    } finally {if(previousDocument===undefined)delete global.document;else global.document=previousDocument;}
+
+  });
   await check('Logout revokes local session' ,async()=>{await owner.endSession();assert.equal(await owner.isOwner(),false);assert((await fieldActions.editField(1,'','Tanpa sesi',[])).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',false)).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',true)).error);});
  } finally { process.chdir(cwd); for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);for(const db of openDatabases)db.close();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:5,retryDelay:200}); }
  console.log(`PASS ${passed} groups. Framework stubs used; no browser/Supabase/Vercel tests.`);
