@@ -10,3 +10,10 @@ out/
 .jejakarsa-local/
 .jejakarsa-local*.zip
 .jejakarsa-visual-backup/
+
+# Arsip lokal, tidak diperlukan saat build/deploy
+/jejakarsa-visual-v2/
+/git/
+/*.zip
+/app/*.zip
+*.tsbuildinfo

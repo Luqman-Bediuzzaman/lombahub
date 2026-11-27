@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 
 export const dynamic="force-dynamic";
 export default async function KisahJuaraPage() {
-  const stories = await publicStories();
+  const stories = await publicStories().catch(() => null);
+  if (!stories) return <div className="page-stack page-compact kj-page"><header className="kj-page-heading"><h1>Kisah Juara</h1></header><div className="kj-empty panel" role="status"><Icon name="info" size={25}/><h3>Kisah belum dapat dimuat</h3><p>Coba muat ulang halaman ini.</p></div></div>;
   const featured = getFeaturedStory(stories);
   return <div className="page-stack page-compact kj-page">
     <header className="kj-page-heading">

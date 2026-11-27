@@ -1,6 +1,7 @@
 "use server";
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { endSession, isOwner, requireOwner } from "@/lib/editorial/owner";
 import { addMedia, changeRow, createRow, mediaOwner, readRow, uuid } from "@/lib/editorial/store";
 import { emptyDraft, makeStory, mediaIds, publicationIssue, type Draft } from "@/lib/editorial/model";
@@ -33,6 +34,8 @@ export async function writeStory(id:string,version:number,action:"save"|"publish
     } else if (action==="withdraw") {row.live=null;row.live_media=[];}
     else if (action!=="delete") throw new Error("Tindakan tidak tersedia.");
     await changeRow(row,action==="delete");
+    if (action!=="save") revalidatePath("/","layout");
+    else revalidatePath("/admin/review/kisah-juara");
     return {version:row.version,live:row.live};
   } catch (err) { return {error:err instanceof Error ? err.message : "Gagal menyimpan kisah."}; }
 }

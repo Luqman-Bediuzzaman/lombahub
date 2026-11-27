@@ -68,12 +68,12 @@ export function AppFrame({ children }: { children: ReactNode }) {
       <div className="main-column">
         <header className="topbar">
           <div className="topbar-left">
-            <button className="icon-button mobile-menu-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Buka atau tutup navigasi"><Icon name={mobileOpen ? "close" : "menu"}/></button>
+            <button className="icon-button mobile-menu-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Buka atau tutup navigasi" aria-expanded={mobileOpen}><Icon name={mobileOpen ? "close" : "menu"}/></button>
             <div className="breadcrumb"><strong>{getPageLabel(pathname)}</strong></div>
           </div>
           <div className="topbar-actions">
             <form className="global-search" onSubmit={submitSearch}>
-              <Icon name="search" size={16}/><input aria-label="Cari lomba" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari lomba"/>
+              <button type="submit" className="global-search-submit" aria-label="Buka pencarian lomba"><Icon name="search" size={16}/></button><input aria-label="Cari lomba" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari lomba"/>
             </form>
             <Link href="/profile" className="profile-shortcut" title="Atur profil"><span className="avatar"><Icon name="user" size={15}/></span><span className="profile-shortcut-label">Profil</span></Link>
           </div>

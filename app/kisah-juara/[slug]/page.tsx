@@ -8,11 +8,13 @@ import { publicStories } from "@/lib/editorial/store";
 import { cache } from "react";
 
 export const dynamic="force-dynamic";
-const loadStories=cache(publicStories);
+const loadStories=cache(async()=>publicStories().catch(()=>null));
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const story = (await loadStories()).find((s) => s.slug === slug);
+  const stories = await loadStories();
+  if (!stories) return { title: "Kisah Juara — Jejakarsa", robots: { index: false, follow: false } };
+  const story = stories.find((s) => s.slug === slug);
   if (!story) return { title: "Kisah tidak ditemukan — Jejakarsa" };
   return { title: `${story.title} — Kisah Juara | Jejakarsa`, description: story.excerpt,
     robots: story.status === "sample" ? { index: false, follow: false } : undefined };
@@ -21,6 +23,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function StoryDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const stories = await loadStories();
+  if (!stories) return <div className="page-stack page-compact kj-detail-page" role="status">Kisah belum dapat dimuat. Coba muat ulang halaman ini.</div>;
   const story = stories.find((s) => s.slug === slug);
   if (!story) notFound();
   const related = stories.filter((item) => item.slug !== story.slug && (item.category === story.category || item.participantType === story.participantType)).slice(0,2);

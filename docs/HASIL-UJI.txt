@@ -1,0 +1,16 @@
+  files: 74 local imports: 209
+PASS Syntax TS/TSX + local imports
+PASS WIB boundary and invalid dates
+PASS Recommendation policy, 21 days and unknown profile
+PASS Kisah archive search, combined filter, reset and featured story
+PASS Cron rejects missing/wrong secret
+PASS Admin rejects unauthenticated actions and bad owner key
+PASS Demo before first publication
+PASS Opportunity validation and publication gate
+PASS Opportunity draft, publish, stale version, draft/live separation
+PASS Opportunity withdraw, republish permalink, expire and delete
+PASS Story validation and photo access before/after publish
+PASS Logout revokes local session
+PASS 12 groups. Framework stubs used; no browser/Supabase/Vercel tests.
+(node:1035) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)

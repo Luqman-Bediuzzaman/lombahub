@@ -7,3 +7,13 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## Jejakarsa: batas perubahan
+
+- Sumber aktif hanya `app/`, `components/`, `lib/` di root. Jangan membuat salinan folder ini di dalam `app/` atau memulihkan `app/app/`.
+- Pertahankan identitas visual, navigasi vertikal, responsivitas, dan bahasa UI versi berjalan kecuali ada permintaan eksplisit.
+- Perubahan visual tidak boleh mengganti model data, aturan kelayakan, rekomendasi 21 hari, mekanisme publikasi, API, kunci localStorage, atau kalender tenggat WIB.
+- Ubah selector yang bertanggung jawab langsung; jangan memasang ulang installer visual atau menambahkan override global untuk setiap revisi.
+- Dokumen operasional dan audit terbaru di `docs/`; rancangan lama di `docs/referensi/` adalah referensi, bukan instruksi untuk menulis ulang sistem.
+- Verifikasi perubahan dengan `node scripts/audit-regression.cjs`, typecheck, build, dan uji browser. Laporkan yang belum dapat diuji.
+- Jangan mengarsipkan atau mengirim `.env.local`, `.jejakarsa-local/`, `.git/`, `git/`, `node_modules/`, `.next/` dalam paket source.

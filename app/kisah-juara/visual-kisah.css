@@ -129,3 +129,13 @@
   .kj-home.kj-showcase .kj-carousel-read { min-height: 44px; }
   .kj-home.kj-showcase .kj-carousel-arrow { top: min(80px, 30%); }
 }
+
+/* Arsip kisah memakai kontrol katalog yang sama; kartu dan feature tetap. */
+.kj-archive-search { display: grid; gap: 10px; margin-top: 13px; }
+.kj-archive-search .kj-filter-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.kj-archive-search .explore-toolbar { margin: 0; }
+.kj-archive-search .result-count { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; }
+.kj-archive-search .filter-drawer[hidden] { display: none; }
+@media (max-width: 480px) {
+  .kj-archive-search .kj-filter-grid { grid-template-columns: minmax(0,1fr); }
+}

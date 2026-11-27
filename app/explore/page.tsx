@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useApp } from "@/components/app-provider";
 import { rankByFit } from "@/lib/recommendations";
 import { OpportunityCard, OpportunityCardActions } from "@/components/opportunity-card";
@@ -9,9 +10,15 @@ import { PageHeading, Badge, EmptyState } from "@/components/ui";
 import { Icon } from "@/components/icons";
 
 export default function ExplorePage() {
+  return <Suspense fallback={<p role="status">Memuat katalog...</p>}><ExploreContent/></Suspense>;
+}
+
+function ExploreContent() {
+  const searchParams = useSearchParams();
+  const urlQuery = searchParams.get("q") ?? "";
   const { profile, competitions, catalogMode } = useApp();
   const categories = useMemo(() => ["Semua", ...new Set(competitions.map(c => c.category))], [competitions]);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState(urlQuery);
   const [category, setCategory] = useState("Semua");
   const [fee, setFee] = useState("Semua biaya");
   const [participation, setParticipation] = useState("Semua peserta");
@@ -20,7 +27,7 @@ export default function ExplorePage() {
   const [showFilters, setShowFilters] = useState(false);
   const [view, setView] = useState<"grid" | "list">("grid");
 
-  useEffect(() => { setQuery(new URLSearchParams(window.location.search).get("q") ?? ""); }, []);
+  useEffect(() => { setQuery(urlQuery); }, [urlQuery]);
 
   const results = useMemo(() => {
     const normalized = query.toLowerCase().trim();
@@ -47,9 +54,9 @@ export default function ExplorePage() {
       <section className="explore-search-panel">
         <div className="explore-search-icon"><Icon name="search" size={20}/></div>
         <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nama lomba, penyelenggara, atau tema" aria-label="Cari lomba"/>
-        <button className={`button button-secondary button-md filter-toggle ${showFilters ? "selected" : ""}`} onClick={() => setShowFilters(!showFilters)}><Icon name="sliders" size={15}/> Filter</button>
+        <button className={`button button-secondary button-md filter-toggle ${showFilters ? "selected" : ""}`} type="button" aria-expanded={showFilters} aria-controls="explore-filters" onClick={() => setShowFilters(!showFilters)}><Icon name="sliders" size={15}/> Filter</button>
       </section>
-      {showFilters && <section className="filter-drawer panel"><div className="filter-grid">
+      {showFilters && <section id="explore-filters" className="filter-drawer panel"><div className="filter-grid">
         <label>Bidang<select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item, index) => <option key={`${item}-${index}`} value={item}>{item}</option>)}</select></label>
         <label>Biaya pendaftaran<select value={fee} onChange={(event) => setFee(event.target.value)}><option>Semua biaya</option><option>Gratis</option><option>Berbayar</option><option>Belum diketahui</option></select></label>
         <label>Jenis peserta<select value={participation} onChange={(event) => setParticipation(event.target.value)}><option>Semua peserta</option><option>Individu</option><option>Tim</option></select></label>

@@ -1,8 +1,0 @@
-{
-  "files": [
-    "app/globals.css",
-    "app/opportunities/[slug]/detail-lomba.css",
-    "app/kisah-juara/[slug]/detail-kisah.css"
-  ],
-  "created": []
-}

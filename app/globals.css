@@ -68,6 +68,8 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .breadcrumb-separator { color: #c2c7be; }
 .topbar-actions { gap: 20px; }
 .global-search { height: 34px; min-width: 235px; padding: 0 9px; display: flex; gap: 8px; align-items: center; border: 1px solid #e1e5dc; background: #fff; border-radius: 6px; color: #92998e; }
+.global-search-submit { display: inline-grid; place-items: center; border: 0; background: transparent; color: inherit; padding: 0; cursor: pointer; }
+.global-search-submit:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .global-search input { min-width: 0; flex: 1; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 11px; }
 .global-search input::placeholder { color: #a6aca3; }
 .global-search kbd, .explore-search-panel kbd { font: 500 9px 'DM Mono', monospace; padding: 3px 5px; border: 1px solid #e7e9e3; border-radius: 4px; color: #9da49a; background: #fafbf8; }
@@ -591,6 +593,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .topbar-actions { gap: 8px; }
   .global-search { min-width: 0; width: 35px; justify-content: center; padding: 0; border: 0; background: transparent; }
   .global-search input, .global-search kbd { display: none; }
+  .global-search-submit { width: 35px; height: 34px; }
   .profile-shortcut-label { display: none; }
   .main-content { padding: 13px 15px 0; }
   .demo-ribbon { align-items: flex-start; gap: 7px; margin-bottom: 17px; }

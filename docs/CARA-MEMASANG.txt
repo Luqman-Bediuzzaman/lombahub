@@ -1,0 +1,32 @@
+CARA MEMASANG JEJAKARSA — AUDIT 27 NOVEMBER 2026
+
+PILIH A ATAU B. Jangan lakukan keduanya pada folder yang sama.
+
+A. Pakai full source bersih untuk pengujian terpisah (paling aman untuk membandingkan).
+1. Hentikan npm run dev pada proyek lama. Jangan hapus lombahub lama.
+2. Ekstrak ZIP full ke folder baru. package.json harus ada di root bersama app dan components.
+3. Salin .env.local asli dan seluruh folder .jejakarsa-local dari lombahub lama setelah server berhenti. Jangan salin git, .git, .next, node_modules, installer atau arsip lama.
+4. Gunakan Node 24 atau setidaknya 22.13. Jalankan npm ci, npm run dev.
+5. Jalankan uji sesuai docs/AUDIT-2026-11-27.txt. Jangan deploy folder baru sebagai repo baru apabila ingin mempertahankan Git lama; gunakan opsi B untuk menerapkan pada repo lama.
+
+B. Pakai ZIP patch pada proyek lombahub lama (mempertahankan .git, data, konfigurasi dan node_modules).
+1. Hentikan server, buat backup proyek di folder DI LUAR lombahub. Periksa git status. Jika sejak ZIP (2) ada perubahan manual, bandingkan file yang akan ditimpa.
+2. Ekstrak ZIP patch. Salin isi ZIP ke root lombahub, gabungkan folder dan timpa hanya file yang tercantum. Jangan hapus keseluruhan folder app/components.
+3. Penting: patch copy tidak bisa menghapus folder duplikat. PINDAHKAN item lama berikut ke folder arsip di luar lombahub (jika tersedia):
+   app/app/
+   app/components/
+   app/lib/
+   app/globals.zip
+   app/globals (2).zip
+   jejakarsa-visual-v2/
+   .jejakarsa-visual-backup/
+   terapkan-teks-detail.mjs
+   Text/
+   git/ (hanya bila folder benar-benar tanpa titik, merupakan salinan; JANGAN pindahkan .git/)
+   file ZIP cadangan lain di root.
+   Pindahkan dokumen root lama yang sekarang punya salinan identik di docs/operasional atau docs/referensi. Nama persisnya tercantum dalam ZIP patch dan docs/arsip-dikeluarkan.txt untuk arsip lama. Jangan memindahkan lib/ root, components/ root, app/admin, app/api, editorial/, .env.local, .jejakarsa-local/, atau .git/.
+4. Hapus cache .next bila perlu setelah server berhenti; tidak perlu hapus node_modules karena versi dependency sama. Jalankan npm run dev.
+5. Untuk pemeriksaan: node scripts/audit-regression.cjs, npm run typecheck, npm run build. Jangan menganggap lulus sampai hasil lokal dikonfirmasi.
+6. Untuk deployment, periksa git status, git diff, dan ukuran file sebelum commit. Pastikan tidak ada .env.local, database atau ZIP besar di staging. .gitignore tidak menghapus berkas yang sudah dilacak; jika perlu keluarkan dengan git rm --cached setelah memastikan path, tanpa menghapus file fisik. Jangan git push --force.
+
+KONFIGURASI DATA NYATA: file .env.example memuat contoh baru, tidak menimpa .env.local. Isi JEJAKARSA_KATALOG_LIVE=1 saat siap. Pada lokal tanpa Supabase, database SQLite tetap digunakan; pada Vercel konfigurasi DB dan migrasi harus diperiksa. Jangan menyalin secret ke dokumentasi atau frontend.

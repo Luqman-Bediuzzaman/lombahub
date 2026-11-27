@@ -10,33 +10,47 @@ export function StoryArchive({ stories, featuredSlug }: { stories: WinnerStory[]
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Semua");
   const [order, setOrder] = useState("newest");
+  const [participant, setParticipant] = useState("Semua");
+  const [showFilters, setShowFilters] = useState(false);
+  const activeFilters = category !== "Semua" || participant !== "Semua";
   const categories = useMemo(() => ["Semua", ...Array.from(new Set(stories.map((s) => s.category)))], [stories]);
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase("id-ID");
     const selected = stories.filter((s) =>
       (category === "Semua" || s.category === category) &&
+      (participant === "Semua" || s.participantType === participant) &&
       (!q || [s.title, getStoryCardTitle(s), s.excerpt, s.category, s.competition, s.participants, s.campus, s.achievement].join(" ").toLocaleLowerCase("id-ID").includes(q))
     );
     if (order === "oldest") selected.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
     else if (order === "title") selected.sort((a, b) => getStoryCardTitle(a).localeCompare(getStoryCardTitle(b), "id-ID"));
     else selected.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     // Saat pertama masuk, cerita unggulan tidak perlu muncul lagi tepat di bawahnya.
-    return !q && category === "Semua" && order === "newest" && featuredSlug
+    return !q && category === "Semua" && participant === "Semua" && order === "newest" && featuredSlug
       ? selected.filter((s) => s.slug !== featuredSlug)
       : selected;
-  }, [stories, featuredSlug, query, category, order]);
-  const clear = () => { setQuery(""); setCategory("Semua"); setOrder("newest"); };
+  }, [stories, featuredSlug, query, category, participant, order]);
+  const clear = () => { setQuery(""); setCategory("Semua"); setParticipant("Semua"); setOrder("newest"); };
   return (
     <section className="kj-archive" aria-labelledby="kj-archive-title">
       <div className="kj-archive-heading"><div><h2 id="kj-archive-title">Kisah lainnya</h2><p>Cari cerita berdasarkan bidang, tim, atau kompetisi yang pernah diikuti.</p></div></div>
-      <div className="kj-archive-tools">
-        <label className="kj-search"><Icon name="search" size={17}/><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul, tim, atau bidang..." aria-label="Cari Kisah Juara"/></label>
-        <label className="kj-sort"><span>Urutkan</span><select value={order} onChange={(e) => setOrder(e.target.value)}><option value="newest">Terbaru diterbitkan</option><option value="oldest">Terlama</option><option value="title">Judul A–Z</option></select></label>
+      <div className="kj-archive-search">
+        <section className="explore-search-panel" aria-label="Pencarian kisah">
+          <div className="explore-search-icon"><Icon name="search" size={20}/></div>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari judul, tim, atau bidang" aria-label="Cari Kisah Juara"/>
+          <button type="button" className={`button button-secondary button-md filter-toggle ${showFilters || activeFilters ? "selected" : ""}`} aria-expanded={showFilters} aria-controls="kj-filter-panel" onClick={() => setShowFilters(!showFilters)}><Icon name="sliders" size={15}/> Filter{activeFilters ? ` (${Number(category !== "Semua") + Number(participant !== "Semua")})` : ""}</button>
+        </section>
+        <section id="kj-filter-panel" className="filter-drawer panel" hidden={!showFilters} aria-label="Filter Kisah Juara">
+          <div className="filter-grid kj-filter-grid">
+            <label>Bidang<select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map(name => <option key={name}>{name}</option>)}</select></label>
+            <label>Jenis peserta<select value={participant} onChange={(e) => setParticipant(e.target.value)}><option value="Semua">Semua peserta</option><option>Individu</option><option>Tim</option></select></label>
+          </div>
+          <div className="filter-drawer-footer"><button type="button" className="text-button" onClick={() => {setCategory("Semua"); setParticipant("Semua");}}>Hapus filter <Icon name="close" size={13}/></button></div>
+        </section>
+        <div className="explore-toolbar">
+          <div className="result-count" role="status"><strong>{filtered.length}</strong> cerita ditampilkan {(query || activeFilters || order !== "newest") && <button type="button" className="text-button" onClick={clear}>Reset pencarian <Icon name="close" size={12}/></button>}</div>
+          <label className="sort-control">Urutkan <select value={order} onChange={(e) => setOrder(e.target.value)}><option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="title">Judul A–Z</option></select></label>
+        </div>
       </div>
-      <div className="kj-category-tabs" aria-label="Filter bidang">
-        {categories.map((name) => <button key={name} type="button" className={category === name ? "selected" : ""} aria-pressed={category === name} onClick={() => setCategory(name)}>{name}</button>)}
-      </div>
-      <div className="kj-results-line"><span>{filtered.length} cerita ditampilkan</span>{(query || category !== "Semua" || order !== "newest") && <button type="button" onClick={clear}>Hapus filter <Icon name="close" size={12}/></button>}</div>
       {filtered.length ? <div className="kj-story-grid">{filtered.map((story) => <StoryCard story={story} key={story.slug} archive/>)}</div>
         : <div className="kj-empty panel"><Icon name="search" size={24}/><h3>Belum ada kisah yang sesuai</h3><p>Coba kata kunci atau kategori lain.</p><button onClick={clear} className="button button-secondary button-sm">Lihat seluruh kisah</button></div>}
     </section>
