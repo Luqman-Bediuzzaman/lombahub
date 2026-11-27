@@ -4,7 +4,7 @@
  * Jangan ubah menjadi `published` tanpa pemeriksaan fakta dan izin narasumber.
  */
 
-export type StoryCategory = "Bisnis & Kewirausahaan" | "Riset & Karya Tulis" | "Inovasi & Teknologi" | "Desain & Kreatif" | "Lainnya";
+export type StoryCategory = string;
 export type StoryStatus = "sample" | "draft" | "published";
 export type StoryAccent = "moss" | "clay" | "slate";
 

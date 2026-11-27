@@ -17,3 +17,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 - Dokumen operasional dan audit terbaru di `docs/`; rancangan lama di `docs/referensi/` adalah referensi, bukan instruksi untuk menulis ulang sistem.
 - Verifikasi perubahan dengan `node scripts/audit-regression.cjs`, typecheck, build, dan uji browser. Laporkan yang belum dapat diuji.
 - Jangan mengarsipkan atau mengirim `.env.local`, `.jejakarsa-local/`, `.git/`, `git/`, `node_modules/`, `.next/` dalam paket source.
+
+### Taksonomi redaksi
+- Gunakan `lib/editorial/fields.ts` dan `field-store.ts` sebagai sumber pengelolaan bidang. Jangan buat daftar bidang kedua pada editor atau filter. `category` JSON tetap string; nama stabil disimpan dalam snapshot, label ditentukan metadata registry.
+- `feeStatus`, `participation`, dan `mode` adalah nilai baku domain, bukan kategori bebas. Nama tampilan/padanan boleh diedit tanpa memperluas enum atau mengubah arti.
+- Simpan kategori baru hanya setelah editor menyimpan draf/terbitan; terapkan JSON tidak boleh mengubah server. Penggabungan hanya melalui keputusan eksplisit redaksi.
+- Batas tim `null` berarti belum diketahui, bukan 0 atau individu. Gunakan `lib/team-size.ts`; jangan membuat ulang aturan tampilan di setiap kartu.

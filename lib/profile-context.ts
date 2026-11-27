@@ -7,7 +7,7 @@ export const EMPTY_PROFILE: UserProfile = {
 };
 
 export function hasPrimaryProfile(profile: UserProfile) {
-  return ["SMA", "D3", "S1", "S2", "Umum"].includes(profile.educationLevel)
+  return ["SMA", "D3", "D4", "S1", "S2", "Umum"].includes(profile.educationLevel)
     && Boolean(profile.studyProgram.trim());
 }
 export function hasBudgetAnswer(profile: UserProfile) {

@@ -1,4 +1,6 @@
 "use client";
+import {hasUnrepresentedD4} from "@/lib/opportunity-evidence";
+import {formatTeam} from "@/lib/team-size";
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -12,12 +14,13 @@ export default function ComparePage() {
   const { compareIds, toggleCompare, profile, competitions, catalogMode } = useApp();
   const selected = compareIds.map((id) => competitions.find((item) => item.id === id)).filter((item): item is Competition => Boolean(item));
   const rows = [
-    { label: "Pemeriksaan persyaratan", get: (item: Competition) => { const result = assessEligibility(item, profile); return result.state === "eligible" ? "Syarat terpenuhi" : result.state === "not-eligible" ? "Belum sesuai" : result.state === "incomplete" ? "Profil belum lengkap" : "Perlu pemeriksaan"; } },
+    { label: "Pemeriksaan persyaratan", get: (item: Competition) => { const result = assessEligibility(item, profile); return result.state === "eligible" ? "Sesuai profil" : result.state === "not-eligible" ? "Belum sesuai" : result.state === "incomplete" ? "Profil belum lengkap" : "Perlu pemeriksaan"; } },
     { label: "Bidang", get: (item: Competition) => item.category },
-    { label: "Jenjang pendidikan", get: (item: Competition) => item.level.join(", ") },
+    { label: "Jenjang pendidikan", get: (item: Competition) => item.requirements.some(r=>r.field==="educationLevel"&&r.rule==="levels"&&hasUnrepresentedD4(item.level,r.evidence.excerpt||""))?"Perlu koreksi redaksi":item.level.join(", ")||"Belum diketahui" },
     { label: "Jenis peserta", get: (item: Competition) => item.participation },
-    { label: "Jumlah anggota tim", get: (item: Competition) => item.minTeamSize ? `${item.minTeamSize}–${item.maxTeamSize ?? "?"} orang` : "Individu" },
+    { label: "Jumlah anggota tim", get: (item: Competition) => formatTeam(item) },
     { label: "Biaya pendaftaran", get: (item: Competition) => formatCompetitionFee(item) },
+    ...(selected.some(item=>item.feeNote?.trim())?[{label:"Catatan biaya",get:(item:Competition)=>item.feeNote||"Tidak ada catatan"}]:[]),
     { label: "Format pelaksanaan", get: (item: Competition) => item.mode },
     { label: "Lokasi", get: (item: Competition) => item.location },
     { label: "Batas pendaftaran", get: (item: Competition) => formatDate(item.deadline) },

@@ -17,7 +17,7 @@ export function StoryArticle({story}:{story:WinnerStory}) {
       <figure className="kj-article-figure"><StoryCover story={story} size="detail"/><figcaption>{story.photo?.src ? (story.photo.alt || `Dokumentasi ${story.participants}`) : "Ilustrasi sampul. Foto narasumber belum tersedia."}</figcaption></figure>
       <div className="kj-article-grid">
         <div className="kj-article-main">
-          {story.editorialBody ? <div className={styles.body}><StoryBody body={story.editorialBody}/></div> : <>
+          {story.editorialBody ? <div className={styles.body}><StoryBody structured body={story.editorialBody}/></div> : <>
           <div className="kj-article-lead">{story.opening.map((paragraph,i) => <p key={i}>{paragraph}</p>)}</div>
           {story.sections.map((section, i) => <section className="kj-story-section" key={i} id={`bagian-${i+1}`}><span className="kj-chapter-number">{String(i+1).padStart(2,"0")}</span><h2>{section.heading}</h2>{section.paragraphs.map((p,j) => <p key={j}>{p}</p>)}{section.quote && <blockquote>“{section.quote}”<cite>— Kutipan wawancara {story.status === "sample" ? "simulasi" : "narasumber"}</cite></blockquote>}</section>)}
           <section className="kj-takeaways" aria-labelledby="kj-lessons"><h2 id="kj-lessons">Pelajaran dari pengalaman ini</h2><ul>{story.lessons.map((item,i) => <li key={i}><span>{String(i+1).padStart(2,"0")}</span><p>{item}</p></li>)}</ul></section>

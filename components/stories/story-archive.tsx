@@ -1,12 +1,13 @@
 "use client";
 
+import {filterLabel,type FilterLabels} from "@/lib/editorial/fields";
 import { useMemo, useState } from "react";
 import { Icon } from "@/components/icons";
 import { StoryCard } from "./story-card";
 import type { WinnerStory } from "@/lib/stories";
 import { getStoryCardTitle } from "@/lib/stories";
 
-export function StoryArchive({ stories, featuredSlug }: { stories: WinnerStory[]; featuredSlug?: string }) {
+export function StoryArchive({ stories, featuredSlug, filterLabels }: { stories: WinnerStory[]; featuredSlug?: string;filterLabels?:FilterLabels }) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("Semua");
   const [order, setOrder] = useState("newest");
@@ -42,7 +43,7 @@ export function StoryArchive({ stories, featuredSlug }: { stories: WinnerStory[]
         <section id="kj-filter-panel" className="filter-drawer panel" hidden={!showFilters} aria-label="Filter Kisah Juara">
           <div className="filter-grid kj-filter-grid">
             <label>Bidang<select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map(name => <option key={name}>{name}</option>)}</select></label>
-            <label>Jenis peserta<select value={participant} onChange={(e) => setParticipant(e.target.value)}><option value="Semua">Semua peserta</option><option>Individu</option><option>Tim</option></select></label>
+            <label>Jenis peserta<select value={participant} onChange={(e) => setParticipant(e.target.value)}><option value="Semua">Semua peserta</option><option value="Individu">{filterLabel(filterLabels,"participation","Individu")}</option><option value="Tim">{filterLabel(filterLabels,"participation","Tim")}</option></select></label>
           </div>
           <div className="filter-drawer-footer"><button type="button" className="text-button" onClick={() => {setCategory("Semua"); setParticipant("Semua");}}>Hapus filter <Icon name="close" size={13}/></button></div>
         </section>

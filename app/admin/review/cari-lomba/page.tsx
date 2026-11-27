@@ -1,3 +1,5 @@
+import { FieldManager } from "@/components/editorial/field-manager";
+import { safeFieldCatalog } from "@/lib/editorial/field-store";
 import { requireOwner } from "@/lib/editorial/owner";
 import Link from "next/link";
 import { opportunitySummaries } from "@/lib/editorial/opportunity-store";
@@ -17,6 +19,7 @@ export default async function OpportunityDesk() {
   return <div className="red-opportunity-page">
     <div className="red-bar"><div><Link href="/admin/review">← Ruang redaksi</Link><h1>Editorial Cari Lomba</h1><p className="red-subtitle">Satu berkas untuk satu lomba. Draf pribadi dan versi terbit terpisah.</p></div>
       {!unavailable&&<form action={startOpportunity}><button className="red-primary" type="submit">+ Buat lomba</button></form>}</div>
+    <FieldManager initial={await safeFieldCatalog()}/>
     {unavailable&&<div className="red-flash red-flash-error" role="alert">Penyimpanan redaksi Cari Lomba belum dapat diakses. Jika pertama kali memasang di Vercel, jalankan <code>editorial/cari-lomba.sql</code> di SQL Editor Supabase, lalu periksa variabel server <code>JEJAKARSA_DB_URL</code> dan <code>JEJAKARSA_DB_KEY</code>. Tidak ada data yang diubah.</div>}
     {!unavailable&&<><div className="red-dashboard">
       <div><span>SELURUH BERKAS</span><strong>{rows.length}</strong></div>

@@ -4,6 +4,7 @@ import "./globals.css";
 import "./kisah-juara/visual-kisah.css";
 import { AppProvider } from "@/components/app-provider";
 import { AppFrame } from "@/components/app-frame";
+import { publicFieldRegistry } from "@/lib/editorial/field-store";
 import { publicCatalog } from "@/lib/editorial/opportunity-store";
 
 
@@ -19,5 +20,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   if(process.env.JEJAKARSA_KATALOG_LIVE==="1") await connection();
   let unavailable=false;
   try { catalog=await publicCatalog(); } catch (err) { console.error("Cari Lomba editorial unavailable:",err);unavailable=true; }
-  return <html lang="id"><body><AppProvider competitions={catalog.items} catalogMode={unavailable?"unavailable":catalog.mode}><AppFrame>{children}</AppFrame></AppProvider></body></html>;
+  const registry=await publicFieldRegistry();
+  return <html lang="id"><body><AppProvider filterLabels={registry.labels} fields={registry.fields.filter(f=>catalog.items.some(item=>item.category===f.label||item.category===f.key))} competitions={catalog.items} catalogMode={unavailable?"unavailable":catalog.mode}><AppFrame>{children}</AppFrame></AppProvider></body></html>;
 }

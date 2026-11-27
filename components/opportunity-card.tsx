@@ -1,4 +1,5 @@
 "use client";
+import {formatTeam} from "@/lib/team-size";
 
 import Link from "next/link";
 import { useApp } from "@/components/app-provider";
@@ -37,7 +38,7 @@ export function OpportunityCard({ competition, compact = false, posterGrid = fal
   const fit = getFitSignals(competition, profile);
   const hasProfile = Boolean(profile.educationLevel);
   const stateTone = assessment.state === "eligible" ? "green" : assessment.state === "not-eligible" ? "red" : "amber";
-  const stateLabel = !hasProfile ? "Lengkapi profil" : assessment.state === "eligible" ? "Syarat terpenuhi" : assessment.state === "not-eligible" ? "Belum sesuai" : "Perlu pemeriksaan";
+  const stateLabel = !hasProfile ? "Lengkapi profil" : assessment.state === "eligible" ? "Sesuai profil" : assessment.state === "not-eligible" ? "Belum sesuai" : "Perlu pemeriksaan";
 
   return (
     <article className={`opportunity-card ${compact ? "opportunity-card-compact" : ""}${posterGrid ? " opportunity-card-poster-grid" : ""}${listStyle ? " opportunity-list-card" : ""}`}>
@@ -55,12 +56,12 @@ export function OpportunityCard({ competition, compact = false, posterGrid = fal
       <div className="opportunity-facts">
         <div aria-label={posterGrid ? `Batas pendaftaran ${formatDate(competition.deadline)}` : undefined}><Icon name="calendar" size={14}/><span>{posterGrid ? formatDate(competition.deadline) : `Daftar sampai ${formatDate(competition.deadline)}`}</span></div>
         <div><Icon name="wallet" size={14}/><span>{formatCompetitionFee(competition)}</span></div>
-        <div><Icon name="users" size={14}/><span>{competition.participation === "Tim" ? `${competition.minTeamSize}–${competition.maxTeamSize} orang` : competition.participation}</span></div>
+        <div><Icon name="users" size={14}/><span>{formatTeam(competition)}</span></div>
       </div>
       <div className="eligibility-strip">
         <div className="eligibility-strip-main">
           <Badge tone={stateTone} dot>{stateLabel}</Badge>
-          {hasProfile && <span className="eligibility-mini-copy">{assessment.matched}/{assessment.checks.length} syarat sesuai</span>}
+          {hasProfile && <span className="eligibility-mini-copy">{assessment.matched} pemeriksaan sesuai</span>}
         </div>
         <Link href={`/opportunities/${competition.slug}`} className="text-link">Lihat detail <Icon name="arrowUpRight" size={13}/></Link>
       </div>

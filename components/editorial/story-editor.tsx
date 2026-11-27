@@ -4,8 +4,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { StoryArticle } from "@/components/stories/story-article";
 import { StoryCard } from "@/components/stories/story-card";
+import { FieldControl } from "./field-control";
+import {filterLabel,type FieldEntry,type FilterLabels} from "@/lib/editorial/fields";
+import { ManuscriptImport } from "./manuscript-import";
+import { storyReviewChanges, pendingStoryReview } from "@/lib/editorial/story-review";
+import { validateBody } from "@/lib/editorial/validate";
 import { RichText } from "./rich-text";
-import { categories, makeStory, publicationIssue, type Draft, type StoryRow } from "@/lib/editorial/model";
+import { makeStory, publicationIssue, type Draft, type StoryRow } from "@/lib/editorial/model";
 import type { StoryCredit } from "@/lib/story-credits";
 import { uploadPhoto, writeStory } from "@/app/admin/review/actions";
 
@@ -25,21 +30,27 @@ async function jpeg(file:File) {
     throw new Error("Foto terlalu besar.");
   } finally {URL.revokeObjectURL(url);}
 }
-export function StoryEditor({row}:{row:StoryRow}) {
+export function StoryEditor({row,fields,filterLabels}:{row:StoryRow;fields:FieldEntry[];filterLabels?:FilterLabels}) {
   const router=useRouter();
   const [d,setDraft]=useState(row.draft),[version,setVersion]=useState(row.version),[live,setLive]=useState(row.live);
   const [preview,setPreview]=useState(false),[dirty,setDirty]=useState(false),[busy,setBusy]=useState(false);
   const [message,report]=useState(""),[confirm,setConfirm]=useState<"delete"|"withdraw"|null>(null);
   const lock=useRef(false);
+  const [savedDraft,setSavedDraft]=useState(row.draft);
+  const [editorRevision,setEditorRevision]=useState(0),[editorError,setEditorError]=useState("");
+  const pending=pendingStoryReview(savedDraft,d);
   useEffect(()=>{
-    if (!dirty)return;
+    if (!dirty&&!editorError)return;
     const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue="";};
     const links=(e:MouseEvent)=>{const a=(e.target as Element)?.closest?.("a");if(a && !a.target && a.href!==location.href && !window.confirm("Tinggalkan perubahan yang belum disimpan?")){e.preventDefault();e.stopPropagation();}};
     window.addEventListener("beforeunload",warn);document.addEventListener("click",links,true);
     return ()=>{window.removeEventListener("beforeunload",warn);document.removeEventListener("click",links,true);};
-  },[dirty]);
+  },[dirty,editorError]);
   function change<K extends keyof Draft>(key:K,v:Draft[K]) {
-    setDirty(true);report("");setDraft(prev=>({...prev,[key]:v}));
+    setDirty(true);report("");setDraft(prev=>{
+      const next={...prev,[key]:v};const changed=storyReviewChanges(prev,next);
+      return {...next,achievementChecked:changed.achievement?false:next.achievementChecked,publicationApproved:changed.consent?false:next.publicationApproved};
+    });
   }
   async function upload(f:File) {
     if(lock.current)return;
@@ -53,15 +64,21 @@ export function StoryEditor({row}:{row:StoryRow}) {
   }
   async function save(action:"save"|"publish"|"withdraw"|"delete") {
     if(lock.current)return;
+    if((action==="save"||action==="publish")&&editorError){report("Perbaiki format naskah sebelum menyimpan.");return;}
+    if(action==="publish"&&(pending.achievement||pending.consent)){report("Simpan revisi draf, lalu konfirmasi ulang publikasi.");return;}
     if(action==="publish") {const issue=publicationIssue(d);if(issue){report(issue);return;}}
     lock.current=true;setBusy(true);report("Memproses…");
     try {
       const r=await writeStory(row.id,version,action,d);
       if(!r.version) throw new Error(r.error || "Gagal menyimpan.");
+      if(action==="save"||action==="publish") {
+        const saved={...d,category:r.category??d.category,achievementChecked:r.achievementChecked??false,publicationApproved:r.publicationApproved??false};
+        setDraft(saved);setSavedDraft(saved);
+      }
       setVersion(r.version);setLive(r.live??null);setConfirm(null);
       if(action!=="withdraw")setDirty(false);
-      if(action==="delete"){router.replace("/admin/review/kisah-juara");router.refresh();return;}
-      report(action==="save"?"Draf tersimpan.":action==="withdraw"?"Kisah sudah ditarik dari halaman publik.":"Versi terbaru sudah terbit.");
+      if(action==="delete"){setDirty(false);setEditorError("");router.replace("/admin/review/kisah-juara");router.refresh();return;}
+      report(r.warning||(action==="save"?"Draf tersimpan.":action==="withdraw"?"Kisah sudah ditarik dari halaman publik.":"Versi terbaru sudah terbit."));router.refresh();
     } catch(e) {report(e instanceof Error?e.message:"Periksa koneksi, lalu simpan lagi.");}
     finally {lock.current=false;setBusy(false);}
   }
@@ -71,43 +88,48 @@ export function StoryEditor({row}:{row:StoryRow}) {
   const previewStory=makeStory(d,row.id,live);
   return <>
     <Link href="/admin/review/kisah-juara">← Daftar kisah</Link>
-    <div className="red-bar"><h1>Sunting kisah</h1><span>{live?"Terbit":"Draf"}{dirty?" · Belum disimpan":""}</span></div>
-    <div className="red-actions"><button type="button" disabled={busy} aria-pressed={preview} onClick={()=>setPreview(!preview)}>{preview?"Kembali menyunting":"Pratinjau"}</button>
+    <div className="red-bar"><h1>Sunting kisah</h1><span>{live?"Terbit":"Draf"}{dirty||editorError?" · Belum disimpan":""}</span></div>
+    <div className="red-actions"><button type="button" disabled={busy||(!preview&&!!editorError)} aria-pressed={preview} onClick={()=>setPreview(!preview)}>{preview?"Kembali menyunting":"Pratinjau"}</button>
       <button type="button" disabled={busy} onClick={()=>save("save")}>Simpan draf</button>
-      <button type="button" disabled={busy} className="button button-primary" onClick={()=>save("publish")}>{live?"Terbitkan perubahan":"Terbitkan"}</button></div>
+      <button type="button" disabled={busy||!!editorError||pending.achievement||pending.consent} className="button button-primary" onClick={()=>save("publish")}>{live?"Terbitkan perubahan":"Terbitkan"}</button></div>
     <p className="red-status" role="status">{message}{message.includes("Sesi berakhir") && <> <a target="_blank" href="/admin/masuk" rel="noreferrer">Masuk kembali ↗</a></>}</p>
-    {preview && <div className="red-preview"><h2>Pratinjau kartu</h2><div className="red-preview-card" inert><StoryCard story={previewStory} archive/></div><h2>Pratinjau artikel</h2><div className="kj-detail-page"><StoryArticle story={previewStory}/></div></div>}
+    {preview && <div className="red-preview"><h2>Pratinjau kartu</h2><div className="red-preview-card" inert><StoryCard story={previewStory} archive/></div><h2>Pratinjau artikel</h2><div className="kj-detail-page page-compact"><StoryArticle story={previewStory}/></div></div>}
     <fieldset className="red-editor" disabled={busy} inert={busy} hidden={preview}>
       <section className="red-panel"><h2>Judul dan sampul</h2>{field("title","Judul cerita")}
         {field("cardTitle","Judul pendek untuk kartu (opsional)")}
-        <div className="red-fields"><label>Bidang<select value={d.category} onChange={e=>change("category",e.target.value as Draft["category"])}>{categories.map(c=><option key={c}>{c}</option>)}</select></label>
+        <div className="red-fields"><FieldControl value={d.category} fields={fields} onChange={name=>change("category",name)}/>
         <label>Warna templat<select value={d.accent} onChange={e=>change("accent",e.target.value as Draft["accent"])}><option value="moss">Hijau lumut</option><option value="slate">Biru batu</option><option value="clay">Cokelat tanah</option></select></label></div>
         {field("coverLabel","Tulisan pada sampul templat")}
         <label>Foto sampul (opsional)<input type="file" accept="image/*" onChange={async e=>{const f=e.target.files?.[0];e.target.value="";if(f){const src=await upload(f);if(src)change("photo",src);}}}/></label>
         {d.photo && <><img className="red-thumb" src={d.photo} alt="Sampul draf"/>{field("caption","Keterangan foto")}<button type="button" onClick={()=>change("photo","")}>Gunakan sampul templat</button></>}
       </section>
       <section className="red-panel"><h2>Profil pencapaian</h2><div className="red-fields">
-        <label>Bentuk peserta<select value={d.participantType} onChange={e=>change("participantType",e.target.value as Draft["participantType"])}><option>Individu</option><option>Tim</option></select></label>
+        <label>Bentuk peserta<select value={d.participantType} onChange={e=>change("participantType",e.target.value as Draft["participantType"])}><option value="Individu">{filterLabel(filterLabels,"participation","Individu")}</option><option value="Tim">{filterLabel(filterLabels,"participation","Tim")}</option></select></label>
         {field("participants",d.participantType==="Tim"?"Nama tim":"Nama peserta")}{field("competition","Nama kompetisi")}{field("achievement","Pencapaian")}{field("year","Tahun pencapaian")}{field("level","Tingkat lomba")}{field("campus","Institusi (opsional)")}
       </div></section>
-      <section className="red-panel"><h2>Isi wawancara</h2><p>Tempel naskah di bawah. Pilih teks untuk memberi penekanan atau ubah satu paragraf menjadi subjudul.</p>
-        <RichText initial={row.draft.body} onChange={b=>change("body",b)} upload={upload}/></section>
+      <section className="red-panel"><h2>Isi wawancara</h2><p>Impor Markdown untuk tabel, daftar, atau sorotan. Sunting isi di bawah setelah melihat pratinjau.</p>
+        <ManuscriptImport hasBody={d.body.length>0||!!editorError} onApply={(blocks,append)=>{
+          if(append&&editorError)throw new Error("Perbaiki format editor atau pilih Ganti isi wawancara.");
+          change("body",validateBody(append?[...d.body,...blocks]:blocks));setEditorError("");setEditorRevision(n=>n+1);
+        }}/>
+        <RichText key={editorRevision} initial={d.body} onChange={b=>change("body",b)} onInvalid={setEditorError} upload={upload}/></section>
       <section className="red-panel"><h2>Kredit wawancara</h2>
         {d.credits.map((c,i)=><div className="red-credit" key={i}><div className="red-fields">
           <label>Peran<select value={c.role} onChange={e=>editCredit(i,{role:e.target.value as StoryCredit["role"]})}>{["Narasumber","Mitra pengusul","Penulis"].map(v=><option key={v}>{v}</option>)}</select></label>
-          <label>Nama publik<input value={c.name} onChange={e=>editCredit(i,{name:e.target.value})}/></label></div>
+          <label>Nama publik<input maxLength={300} value={c.name} onChange={e=>editCredit(i,{name:e.target.value})}/></label></div>
           {(c.profiles||[]).map((p,j)=><div key={j} className="red-social">
             <label>Platform<select value={p.platform} onChange={e=>editCredit(i,{profiles:c.profiles?.map((v,n)=>n===j?{...v,platform:e.target.value}:v)})}>{["Instagram","LinkedIn","Facebook","Situs web","Lainnya"].map(v=><option key={v}>{v}</option>)}</select></label>
-            <label>Alamat profil<input type="url" placeholder="https://" value={p.url} onChange={e=>editCredit(i,{profiles:c.profiles?.map((v,n)=>n===j?{...v,url:e.target.value}:v)})}/></label>
+            <label>Alamat profil<input type="url" maxLength={2000} placeholder="https://" value={p.url} onChange={e=>editCredit(i,{profiles:c.profiles?.map((v,n)=>n===j?{...v,url:e.target.value}:v)})}/></label>
             <button type="button" onClick={()=>editCredit(i,{profiles:c.profiles?.filter((_,n)=>n!==j)})}>Hapus tautan</button></div>)}
           <div className="red-actions"><button type="button" onClick={()=>editCredit(i,{profiles:[...(c.profiles||[]),{platform:"Instagram",url:""}]})}>Tambah tautan</button>
           <button type="button" onClick={()=>change("credits",d.credits.filter((_,j)=>i!==j))}>Hapus kredit</button></div></div>)}
         <button type="button" onClick={()=>change("credits",[...d.credits,{role:d.credits.length?"Mitra pengusul":"Narasumber",name:"",profiles:[]}])}>Tambah kredit</button></section>
       <section className="red-panel"><h2>Publikasi</h2>
-        <label className="red-check"><input type="checkbox" checked={d.achievementChecked} onChange={e=>change("achievementChecked",e.target.checked)}/>Saya sudah memeriksa pencapaian.</label>
-        <label className="red-check"><input type="checkbox" checked={d.publicationApproved} onChange={e=>change("publicationApproved",e.target.checked)}/>Narasumber menyetujui naskah, foto, dan kredit yang akan tayang.</label>
+        {(pending.achievement||pending.consent)&&<p role="status">Isi yang sebelumnya diperiksa berubah. Simpan draf, lalu konfirmasi ulang bagian terkait. Versi terbit lama tetap tersedia.</p>}
+        <label className="red-check"><input type="checkbox" checked={d.achievementChecked} disabled={pending.achievement} onChange={e=>change("achievementChecked",e.target.checked)}/>Saya sudah memeriksa pencapaian.</label>
+        <label className="red-check"><input type="checkbox" checked={d.publicationApproved} disabled={pending.consent} onChange={e=>change("publicationApproved",e.target.checked)}/>Narasumber menyetujui naskah, foto, dan kredit yang akan tayang.</label>
         <label className="red-check"><input type="checkbox" checked={d.featured} onChange={e=>change("featured",e.target.checked)}/>Jadikan pilihan redaksi</label>
-        <div className="red-actions"><button type="button" onClick={()=>save("save")}>Simpan draf</button><button type="button" className="button button-primary" onClick={()=>save("publish")}>{live?"Terbitkan perubahan":"Terbitkan kisah"}</button></div>
+        <div className="red-actions"><button type="button" onClick={()=>save("save")}>Simpan draf</button><button type="button" disabled={!!editorError||pending.achievement||pending.consent} className="button button-primary" onClick={()=>save("publish")}>{live?"Terbitkan perubahan":"Terbitkan kisah"}</button></div>
         {message && <p>{message}</p>}
       </section>
       <div className="red-actions">{live && <><a href={"/kisah-juara/"+live.slug} target="_blank" rel="noreferrer">Lihat versi terbit ↗</a><button onClick={()=>setConfirm("withdraw")}>Tarik dari publikasi</button></>}<button className="red-danger" onClick={()=>setConfirm("delete")}>Hapus kisah</button></div>

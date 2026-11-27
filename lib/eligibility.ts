@@ -1,3 +1,4 @@
+import {evidenceUsable,hasUnrepresentedD4,hasUnrepresentedCampusCondition,isPlaceholderSource} from "./opportunity-evidence";
 import type { Competition, EligibilityCheck, EligibilityResult, UserProfile } from "./types";
 import { hasBudgetAnswer, hasTeamAnswer } from "./profile-context";
 
@@ -11,25 +12,29 @@ function programMatches(program: string, rule: string, allowedPrograms: string[]
 export function assessEligibility(competition: Competition, profile: UserProfile): EligibilityResult {
   const checks: EligibilityCheck[] = competition.requirements.map((requirement) => {
     const { field, rule } = requirement;
-    if (requirement.evidence.status !== "verified" || rule === "unknown" || rule === "manual") {
-      return { requirement, state: "unknown", explanation: "Ketentuan pada sumber belum cukup jelas atau belum terverifikasi." };
-    }
+    if (isPlaceholderSource(requirement.evidence.sourceUrl)) return {requirement,state:"unknown",explanation:""};
+    if (!evidenceUsable(requirement.evidence)) return {requirement,state:"unknown",explanation:""};
+    if (rule === "unknown") return {requirement,state:"unknown",explanation:"Ketentuan belum dapat disimpulkan."};
+    if (rule === "manual") return {requirement,state:"unknown",explanation:""};
 
-    if (field === "educationLevel") {
-      if (!profile.educationLevel) return { requirement, state: "unknown", explanation: "Lengkapi jenjang pendidikan pada profil untuk memeriksa syarat ini." };
+
+    if (field === "educationLevel" && rule==="levels") {
+      if (hasUnrepresentedD4(competition.level,requirement.evidence.excerpt||"")) return {requirement,state:"unknown",explanation:"Daftar jenjang belum mencakup D4 yang disebut dalam kutipan. Perlu koreksi redaksi."};
+      if (!profile.educationLevel || profile.educationLevel==="Umum") return { requirement, state: "unknown", explanation: "" };
       const allowed = competition.level;
       if (!allowed.length) return { requirement, state:"unknown", explanation:"Jenjang yang diterima belum dinyatakan dalam sumber." };
-      const matched = allowed.includes(profile.educationLevel as never);
+      if (allowed.includes("Umum")) return {requirement,state:"unknown",explanation:"Cakupan jenjang umum perlu diperiksa pada panduan."};
+      const matched = allowed.includes(profile.educationLevel);
       return {
         requirement,
         state: matched ? "match" : "mismatch",
-        explanation: matched ? `Jenjang ${profile.educationLevel} termasuk jenjang yang diterima.` : `Jenjang ${profile.educationLevel} tidak tercantum dalam jenjang yang diterima (${allowed.join(", ")}).`,
+        explanation: matched ? "" : `Profilmu: ${profile.educationLevel}.`,
       };
     }
 
-    if (field === "studyProgram") {
-      if (rule === "all") return { requirement, state: "match", explanation: "Sumber menyatakan kompetisi terbuka untuk seluruh program studi." };
-      if (!profile.studyProgram.trim()) return { requirement, state: "unknown", explanation: "Program studi belum diisi pada profil." };
+    if (field === "studyProgram" && (rule==="all"||rule==="programs")) {
+      if (rule === "all") return { requirement, state: "match", explanation: "" };
+      if (!profile.studyProgram.trim()) return { requirement, state: "unknown", explanation: "" };
       if(competition.verificationStatus==="sample" && rule==="programs" && !requirement.allowedPrograms?.length) {
         const match=["teknik","informatika","komputer","sistem informasi","teknologi","rekayasa"].some(w=>profile.studyProgram.toLowerCase().includes(w));
         return {requirement,state:match?"match":"unknown",explanation:match?"Program studi berkaitan dengan bidang dalam contoh.":"Periksa kesetaraan nama program studi."};
@@ -39,40 +44,47 @@ export function assessEligibility(competition: Competition, profile: UserProfile
       return {
         requirement,
         state: matched ? "match" : "unknown",
-        explanation: matched ? "Nama program studi sesuai dengan daftar dari panduan." : "Nama program studi tidak sama persis dengan daftar sumber. Periksa kesetaraan nama atau hubungi penyelenggara; penilaian otomatis belum final.",
+        explanation: matched ? "" : `Periksa kesetaraan prodi ${profile.studyProgram} dengan daftar panitia.`,
       };
     }
 
-    if (field === "teamSize") {
+    if (field === "teamSize" && (rule==="individual"||rule==="team")) {
       if (competition.participation==="Individu atau Tim" && rule==="team" && (!hasTeamAnswer(profile) || !profile.canJoinTeam)) return {requirement,state:"match",explanation:"Peserta dapat mendaftar sendiri. Batas anggota berlaku jika mengikuti jalur tim."};
-      if (rule === "team" && (competition.minTeamSize === null || competition.maxTeamSize === null)) return {requirement,state:"unknown",explanation:"Batas minimum atau maksimum anggota tim belum lengkap."};
+      if (rule === "individual" && competition.participation==="Tim" || rule==="team"&&competition.participation==="Individu") return {requirement,state:"unknown",explanation:"Bentuk peserta perlu dikoreksi redaksi."};
       if (rule === "individual") return { requirement, state: "match", explanation: "Kompetisi menerima pendaftaran individu." };
       if (competition.verificationStatus==="sample" && competition.participation === "Individu atau Tim" && competition.minTeamSize === 1) {
         return { requirement, state: "match", explanation: "Kompetisi menerima peserta individu; periksa jumlah anggota jika mendaftar sebagai tim." };
       }
-      if (!hasTeamAnswer(profile)) return { requirement, state: "unknown", explanation: "Kesiapan dan jumlah anggota tim belum dikonfirmasi pada profil." };
+      if (!hasTeamAnswer(profile)) return { requirement, state: "unknown", explanation: "" };
       if (!profile.canJoinTeam && competition.participation === "Tim") {
-        return { requirement, state: "preference-conflict", explanation: "Kompetisi mensyaratkan tim, sedangkan profil menyatakan belum dapat bergabung atau membentuk tim." };
+        return { requirement, state: "preference-conflict", explanation: "Kamu belum dapat membentuk atau bergabung dengan tim." };
       }
       if (rule === "team" && competition.minTeamSize && profile.availableTeamMembers < competition.minTeamSize) {
-        return { requirement, state: "preference-conflict", explanation: `Tim saat ini tercatat ${profile.availableTeamMembers} orang; minimum ${competition.minTeamSize}. Ini hambatan kesiapan, bukan otomatis ketidaklayakan peserta.` };
+        return { requirement, state: "preference-conflict", explanation: `Butuh ${competition.minTeamSize-profile.availableTeamMembers} anggota tambahan.` };
       }
       if (rule === "team" && competition.maxTeamSize!==null && profile.availableTeamMembers > competition.maxTeamSize) {
-        return { requirement, state: "preference-conflict", explanation: `Tim saat ini beranggotakan ${profile.availableTeamMembers} orang, melebihi maksimum ${competition.maxTeamSize}. Sesuaikan komposisi tim sebelum mendaftar.` };
+        return { requirement, state: "preference-conflict", explanation: `Tim saat ini ${profile.availableTeamMembers} orang; kurangi ${profile.availableTeamMembers-competition.maxTeamSize} anggota.` };
       }
-      return { requirement, state: "match", explanation: "Jumlah anggota yang diketahui berada dalam batas yang dicatat; pastikan komposisi akhir sesuai panduan." };
+      if(rule==="team"&&(competition.minTeamSize===null||competition.maxTeamSize===null)) {
+        const min=competition.minTeamSize,max=competition.maxTeamSize;
+        const explanation=min===null&&max===null?"Batas anggota tim belum diketahui.":min===null?`Jumlah tim tidak melebihi maksimum ${max} orang; batas minimum belum tercatat.`:`Jumlah tim memenuhi minimum ${min} orang; batas maksimum belum tercatat.`;
+        return {requirement,state:"unknown",explanation};
+      }
+      if(hasUnrepresentedCampusCondition(competition,requirement)) return {requirement,state:"unknown",explanation:"Jumlah tim sesuai; asal kampus perlu diperiksa terpisah."};
+      return { requirement, state: "match", explanation: "" };
     }
 
-    if (field === "fee") {
+    if (field === "fee" && (rule==="free"||rule==="paid")) {
+      if (rule==="free"&&competition.feeStatus!=="Gratis"||rule==="paid"&&competition.feeStatus!=="Berbayar") return {requirement,state:"unknown",explanation:"Data biaya perlu dikoreksi redaksi."};
       if (competition.feeStatus === "Belum diketahui") return { requirement, state: "unknown", explanation: "Biaya pendaftaran belum tercantum secara jelas." };
       if (competition.feeStatus === "Berbayar" && competition.feeAmount===null) return { requirement, state: "unknown", explanation: "Biaya berbayar tetapi nominal belum diumumkan. Tidak bisa dibandingkan dengan anggaran." };
-      if (competition.feeStatus === "Berbayar" && competition.feeCurrency && competition.feeCurrency!=="IDR") return { requirement, state: "unknown", explanation: "Biaya memakai mata uang selain IDR. Kecocokan anggaran belum bisa dihitung tanpa kurs dan satuan yang pasti." };
-      if (competition.feeStatus === "Berbayar" && competition.feeUnit && competition.feeUnit!=="Per orang") return { requirement, state:"unknown", explanation:`Biaya dicantumkan ${competition.feeUnit.toLowerCase()}; kecocokan dengan anggaran pribadi belum dapat dihitung otomatis tanpa mengetahui pembagian biaya.` };
-      if (competition.feeStatus === "Berbayar" && !hasBudgetAnswer(profile)) return { requirement, state: "unknown", explanation: "Batas anggaran belum ditentukan pada profil; kecocokan biaya belum dapat diperiksa." };
+      if (competition.feeStatus === "Berbayar" && (competition.feeCurrency || (competition.verificationStatus==="sample"?"IDR":""))!=="IDR") return { requirement, state: "unknown", explanation: "Biaya memakai mata uang selain IDR. Kecocokan anggaran belum bisa dihitung tanpa kurs dan satuan yang pasti." };
+      if (competition.feeStatus === "Berbayar" && (competition.feeUnit || (competition.verificationStatus==="sample"?"Per orang":""))!=="Per orang") return { requirement, state:"unknown", explanation:"Satuan atau pembagian biaya belum dapat dibandingkan dengan anggaran pribadi." };
+      if (competition.feeStatus === "Berbayar" && !hasBudgetAnswer(profile)) return { requirement, state: "unknown", explanation: "" };
       if (competition.feeAmount !== null && competition.feeAmount > profile.budget) {
-        return { requirement, state: "preference-conflict", explanation: `Biaya ${formatCurrency(competition.feeAmount)} melampaui batas anggaran profil ${formatCurrency(profile.budget)}. Ini konflik preferensi/anggaran, bukan syarat akademik.` };
+        return { requirement, state: "preference-conflict", explanation: `Anggaranmu: ${formatCurrency(profile.budget)}.` };
       }
-      return { requirement, state: "match", explanation: competition.feeStatus === "Gratis" ? "Tidak ada biaya pendaftaran yang tercatat." : "Biaya masih berada dalam batas anggaran yang diatur pada profil." };
+      return { requirement, state: "match", explanation: "" };
     }
 
     return { requirement, state: "unknown", explanation: "Ketentuan ini harus dicek manual bersama informasi dari penyelenggara; profil belum menyediakan data untuk memastikannya." };
@@ -81,21 +93,21 @@ export function assessEligibility(competition: Competition, profile: UserProfile
   const matched = checks.filter((check) => check.state === "match").length;
   const mismatched = checks.filter((check) => check.state === "mismatch").length;
   const unknown = checks.filter((check) => check.state === "unknown").length;
-  const incompleteProfile = !profile.educationLevel;
+  const incompleteProfile = !profile.educationLevel || profile.educationLevel==="Umum";
   const hasUnknown = unknown > 0 || incompleteProfile || checks.length===0;
   const hasPreferenceConflict = checks.some((check) => check.state === "preference-conflict");
 
   let state: EligibilityResult["state"] = "eligible";
-  let summary = "Persyaratan wajib yang tersedia sesuai dengan profil yang diisi.";
+  let summary = "Ketentuan yang dapat diperiksa sesuai dengan profilmu.";
   if (mismatched > 0) {
     state = "not-eligible";
-    summary = "Ada persyaratan wajib yang tidak sesuai dengan profil. Periksa bukti sebelum mengambil keputusan.";
+    summary = "Ada ketentuan yang tidak sesuai dengan profilmu.";
   } else if (hasUnknown) {
     state = incompleteProfile && matched === 0 ? "incomplete" : "needs-review";
-    summary = "Informasi persyaratan atau profil belum cukup untuk memastikan kecocokan.";
+    summary = "Sebagian ketentuan belum dapat dinilai otomatis.";
   } else if (hasPreferenceConflict) {
     state = "needs-review";
-    summary = "Persyaratan peserta yang tercatat sesuai, tetapi masih ada hal terkait kesiapan atau biaya yang perlu dipertimbangkan.";
+    summary = "Ada hal terkait biaya atau kesiapan yang perlu diperhatikan.";
   }
 
   return { state, checks, matched, unknown, mismatched, summary };
@@ -115,8 +127,8 @@ export function formatDate(date: string) {
   return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`));
 }
 
-export function formatCompetitionFee(c: Pick<Competition,"feeStatus"|"feeAmount"|"feeCurrency"|"feeUnit">):string {
-  if (c.feeStatus==="Gratis") return "Gratis";
+export function formatCompetitionFee(c: Pick<Competition,"feeStatus"|"feeAmount"|"feeCurrency"|"feeUnit"|"feeNote">):string {
+  if (c.feeStatus==="Gratis") return c.feeNote?.trim()?"Gratis (pendaftaran)":"Gratis";
   if (c.feeStatus==="Belum diketahui") return "Biaya belum diketahui";
   if (c.feeAmount===null) return "Berbayar · nominal belum diumumkan";
   let result:string;

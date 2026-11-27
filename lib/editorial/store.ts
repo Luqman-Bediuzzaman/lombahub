@@ -1,4 +1,6 @@
 import "server-only";
+import {publicFieldRegistry} from "./field-store";
+import {fieldLabel} from "./fields";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -78,7 +80,7 @@ export async function summaries(): Promise<StorySummary[]> {
     FROM stories ORDER BY updated DESC, id ASC
   `).all() as unknown as StorySummary[];
 }
-export async function publicStories():Promise<WinnerStory[]> {
+async function rawPublicStories():Promise<WinnerStory[]> {
   // An unconfigured deployment can still serve the original prototype.
   if (!process.env.JEJAKARSA_DB_URL && !process.env.JEJAKARSA_DB_KEY && (!process.env.JEJAKARSA_OWNER_KEY || process.env.NODE_ENV==="production")) return getPublicStories();
   const stories:WinnerStory[]=[];
@@ -98,6 +100,10 @@ export async function publicStories():Promise<WinnerStory[]> {
     if (!launched) return getPublicStories();
   }
   return stories.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.slug.localeCompare(b.slug));
+}
+export async function publicStories():Promise<WinnerStory[]> {
+  const stories=await rawPublicStories();const registry=await publicFieldRegistry();
+  return stories.map(story=>({...story,category:fieldLabel(registry.fields,story.category)}));
 }
 export async function createRow(id:string,draft:Draft) {
   const row:Row={id,draft,version:1,live:null,live_media:[],updated:new Date().toISOString(),first_slug:null,first_published:null};

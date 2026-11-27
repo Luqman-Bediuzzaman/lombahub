@@ -15,11 +15,14 @@ function existsModule(p) { return [p,p+'.ts',p+'.tsx',p+'.js',path.join(p,'index
 const oldResolve=Module._resolveFilename, oldLoad=Module._load;
 let token, redirects=0, revalidated=[];
 let hookValues=[], hookIndex=0;
+const openDatabases=new Set();
 const jsx=(type,props,key)=>({type,props:props||{},key});
 Module._resolveFilename=function(name,...args){return oldResolve.call(this,name.startsWith('@/')?path.join(root,name.slice(2)):name,...args);};
 // Only external framework calls are mocked. Actual stores, validators and SQLite run below.
 Module._load=function(name,...args){
  if(name==='server-only') return {};
+ if(name.endsWith('.module.css')) return new Proxy({},{get:(_target,key)=>key==='__esModule'?false:String(key)});
+ if(name==='node:sqlite'){const sqlite=oldLoad.call(this,name,...args);return {...sqlite,DatabaseSync:class extends sqlite.DatabaseSync{constructor(...params){super(...params);openDatabases.add(this);}close(){openDatabases.delete(this);return super.close();}}};}
  if(name==='react') return {cache:fn=>fn,useMemo:fn=>fn(),useState:init=>{const i=hookIndex++;if(!(i in hookValues))hookValues[i]=init;return [hookValues[i],v=>{hookValues[i]=typeof v==='function'?v(hookValues[i]):v;}];}};
  if(name==='react/jsx-runtime') return {jsx,jsxs:jsx,Fragment:Symbol.for('audit.fragment')};
  if(name==='next/link'||name==='next/image') return ()=>null;
@@ -71,9 +74,179 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
   let row;
   await check('Opportunity draft, publish, stale version, draft/live separation',async()=>{await o.createOpportunity(id,model.emptyOpportunity());row=await o.readOpportunity(id);assert.equal(row.live,null);let result=await pa.writeOpportunity(id,row.version,'publish',draft);assert(!result.error,result.error);row=await o.readOpportunity(id);assert.equal(row.live.title,draft.title);assert.equal((await o.publicCatalog()).mode,'live');assert((await o.publicCatalog()).items.some(x=>x.id===id));assert((await pa.writeOpportunity(id,1,'save',draft)).error);result=await pa.writeOpportunity(id,row.version,'save',{...draft,title:'Draf baru'});assert(!result.error,result.error);row=await o.readOpportunity(id);assert.equal(row.draft.title,'Draf baru');assert.equal(row.live.title,'Uji katalog');assert(revalidated.length>0);});
   await check('Opportunity withdraw, republish permalink, expire and delete',async()=>{const slug=row.live.slug;let r=await pa.writeOpportunity(id,row.version,'withdraw');assert(!r.error,r.error);assert.equal((await o.publicCatalog()).items.length,0);row=await o.readOpportunity(id);r=await pa.writeOpportunity(id,row.version,'publish',{...draft,title:'Judul revisi'});assert(!r.error,r.error);row=await o.readOpportunity(id);assert.equal(row.live.slug,slug);assert((await pa.writeOpportunity(id,row.version,'delete')).error);const expired=await o.expireOverdueOpportunities(new Date(tomorrow+'T17:00:00Z'));assert.equal(expired.expired,1);assert.equal((await o.expireOverdueOpportunities(new Date(tomorrow+'T17:00:00Z'))).expired,0);row=await o.readOpportunity(id);assert.equal(row.live,null);assert(row.expired_at);assert.equal((await o.opportunitySummaries())[0].status,'expired');assert(!(await pa.writeOpportunity(id,row.version,'delete')).error);assert.equal(await o.readOpportunity(id),null);assert.equal((await o.publicCatalog()).mode,'live');});
-  const sid=randomUUID(), mid=randomUUID();const sd={...sm.emptyDraft(),title:'Kisah uji',participants:'Tim uji',competition:'Lomba uji',achievement:'Juara uji',year:'2026',body:[{kind:'p',spans:[{text:'Naskah uji'}]}],achievementChecked:true,publicationApproved:true};
-  await check('Story validation and photo access before/after publish',async()=>{assert(sm.publicationIssue({...sd,publicationApproved:false}));assert.equal(sm.publicationIssue(sv.validateDraft(sd)),'');await s.createRow(sid,sm.emptyDraft());await s.addMedia(mid,sid,'/9j/AA==');assert.equal(await s.readMedia(mid,false),null);assert(await s.readMedia(mid,true));const draftWithPhoto={...sd,photo:'/api/kisah-media/'+mid};let r=await sa.writeStory(sid,1,'publish',draftWithPhoto);assert(!r.error,r.error);let sr=await s.readRow(sid);assert.equal(sr.live.title,sd.title);assert(await s.readMedia(mid,false));assert((await sa.writeStory(sid,1,'save',sd)).error);const slug=sr.live.slug;r=await sa.writeStory(sid,sr.version,'withdraw');assert(!r.error,r.error);assert.equal(await s.readMedia(mid,false),null);assert.equal((await s.publicStories()).length,0);sr=await s.readRow(sid);r=await sa.writeStory(sid,sr.version,'publish',{...sd,title:'Kisah revisi'});assert(!r.error,r.error);sr=await s.readRow(sid);assert.equal(sr.live.slug,slug);r=await sa.writeStory(sid,sr.version,'delete');assert(!r.error,r.error);assert.equal(await s.readRow(sid),null);assert.equal(await s.mediaOwner(mid),null);});
-  await check('Logout revokes local session',async()=>{await owner.endSession();assert.equal(await owner.isOwner(),false);});
- } finally { process.chdir(cwd); for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);fs.rmSync(tmp,{recursive:true,force:true}); }
+  const sid=randomUUID(), mid=randomUUID();const sd={...sm.emptyDraft(),title:'Kisah uji',category:'Teknik',participants:'Tim uji',competition:'Lomba uji',achievement:'Juara uji',year:'2026',level:'Nasional',body:[{kind:'p',spans:[{text:'Naskah uji'}]}],achievementChecked:true,publicationApproved:true};
+  await check('Story validation and photo access before/after publish',async()=>{assert(sm.publicationIssue({...sd,publicationApproved:false}));assert.equal(sm.publicationIssue(sv.validateDraft(sd)),'');await s.createRow(sid,sm.emptyDraft());await s.addMedia(mid,sid,'/9j/AA==');assert.equal(await s.readMedia(mid,false),null);assert(await s.readMedia(mid,true));const draftWithPhoto={...sd,photo:'/api/kisah-media/'+mid};let r=await sa.writeStory(sid,1,'publish',draftWithPhoto);assert(!r.error,r.error);let sr=await s.readRow(sid);assert.equal(sr.live.title,sd.title);assert(await s.readMedia(mid,false));assert((await sa.writeStory(sid,1,'save',sd)).error);const slug=sr.live.slug;r=await sa.writeStory(sid,sr.version,'withdraw');assert(!r.error,r.error);assert.equal(await s.readMedia(mid,false),null);assert.equal((await s.publicStories()).length,0);sr=await s.readRow(sid);r=await sa.writeStory(sid,sr.version,'publish',{...sd,title:'Kisah revisi'});assert(r.error);r=await sa.writeStory(sid,sr.version,'save',{...sd,title:'Kisah revisi'});assert(!r.error,r.error);sr=await s.readRow(sid);assert.equal(sr.draft.publicationApproved,false);r=await sa.writeStory(sid,sr.version,'publish',{...sr.draft,publicationApproved:true});assert(!r.error,r.error);sr=await s.readRow(sid);assert.equal(sr.live.slug,slug);r=await sa.writeStory(sid,sr.version,'delete');assert(!r.error,r.error);assert.equal(await s.readRow(sid),null);assert.equal(await s.mediaOwner(mid),null);});
+  const fields=load('lib/editorial/fields.ts'), fieldStore=load('lib/editorial/field-store.ts'), fieldActions=load('app/admin/review/field-actions.ts'), importer=load('lib/editorial/opportunity-import.ts'), team=load('lib/team-size.ts');
+  await check('Partial team bounds are displayed and checked independently',()=>{
+    const c={...demos[0],participation:'Tim',minTeamSize:null,maxTeamSize:3,verificationStatus:'verified',requirements:[{id:'t',label:'Tim',field:'teamSize',rule:'team',value:'Maksimal 3 orang',evidence:{status:'verified'}}]};
+    const p={...profile,educationLevel:'S1',teamConfirmed:true,canJoinTeam:true,availableTeamMembers:2};
+    assert.equal(team.formatTeam(c),'Tim · maksimal 3 orang');assert.equal(team.formatTeam({...c,minTeamSize:2,maxTeamSize:null}),'Tim · minimal 2 orang');assert.equal(team.formatTeam({...c,minTeamSize:3,maxTeamSize:3}),'Tim · 3 orang');assert.equal(team.formatTeam({...c,participation:'Individu'}),'Individu');
+    assert.equal(eligibility.assessEligibility(c,p).checks[0].state,'unknown');assert.equal(eligibility.assessEligibility(c,{...p,availableTeamMembers:4}).checks[0].state,'preference-conflict');
+    assert.equal(eligibility.assessEligibility({...c,minTeamSize:3,maxTeamSize:null},p).checks[0].state,'preference-conflict');assert.equal(eligibility.assessEligibility({...c,minTeamSize:3,maxTeamSize:null},{...p,availableTeamMembers:4}).checks[0].state,'unknown');assert.equal(eligibility.assessEligibility({...c,minTeamSize:2},p).checks[0].state,'match');
+    assert.equal(eligibility.assessEligibility({...c,requirements:c.requirements.map(r=>({...r,evidence:{status:'unverified'}}))},{...p,availableTeamMembers:4}).checks[0].state,'unknown');
+    assert(!rank.getFitSignals({...c,minTeamSize:2},{...p,availableTeamMembers:4}).reasons.some(x=>x.includes('Jumlah anggota')));
+    assert.equal(model.resolvedRuleValue({rule:'team'},{...draft,minTeamSize:null,maxTeamSize:3}),'Maksimal 3 orang');
+  });
+  await check('Field management: add, case and alias normalization, collision, version checks',async()=>{
+    let cat=await fieldStore.fieldCatalog();const initial=cat.version;
+    let r=await fieldActions.editField(initial,'','Robotika',['Robotics']);assert(!r.error,r.error);
+    cat=await fieldStore.fieldCatalog();assert.equal(fields.resolveField(cat.fields,'  robotika '),'Robotika');assert.equal(fields.resolveField(cat.fields,'Robotics'),'Robotika');
+    assert((await fieldActions.editField(initial,'','Teknologi Pangan',[])).error);assert((await fieldActions.editField(cat.version,'','robotika',[])).error);assert((await fieldActions.editField(cat.version,'','Lainnya',[])).error);
+    assert.equal(fields.relatedFields(cat.fields,'Robotika dan Otomasi')[0].key,'Robotika');
+    assert.equal(fields.resolveField(cat.fields,'Robotika dan Otomasi'),'Robotika dan Otomasi');
+  });
+  await check('Field import is draft-only; saved unknown field is shared and survives deletion',async()=>{
+    let cat=await fieldStore.fieldCatalog();const version=cat.version;
+    const proposal=importer.importOpportunityProposal(JSON.stringify({category:'Teknologi Pangan'}),draft,cat.registry);
+    assert.equal(proposal.category,'Teknologi Pangan');assert.equal((await fieldStore.fieldCatalog()).version,version);assert(!fields.findField((await fieldStore.fieldCatalog()).fields,'Teknologi Pangan'));
+    const oid=randomUUID();await o.createOpportunity(oid,model.emptyOpportunity());let r=await pa.writeOpportunity(oid,1,'save',proposal);assert(!r.error,r.error);assert(!r.warning,r.warning);
+    cat=await fieldStore.fieldCatalog();assert(fields.findField(cat.fields,'Teknologi Pangan'));assert.equal(cat.counts['Teknologi Pangan'].opportunities,1);assert(!(await o.publicCatalog()).items.some(x=>x.category==='Teknologi Pangan'));
+    assert(!(await pa.writeOpportunity(oid,r.version,'delete')).error);assert(fields.findField((await fieldStore.fieldCatalog()).fields,'Teknologi Pangan'));
+  });
+  await check('Shared fields, rename, merge and archive preserve published snapshots',async()=>{
+    const oid=randomUUID(),storyId=randomUUID();await o.createOpportunity(oid,model.emptyOpportunity());await s.createRow(storyId,sm.emptyDraft());
+    let op=await pa.writeOpportunity(oid,1,'publish',{...draft,category:'  ROBOTIKA '});assert(!op.error,op.error);let st=await sa.writeStory(storyId,1,'publish',{...sd,category:'Robotics'});assert(!st.error,st.error);
+    const original=(await o.readOpportunity(oid)).live;const originalStory=(await s.readRow(storyId)).live;
+    let cat=await fieldStore.fieldCatalog();assert.deepEqual(cat.counts.Robotika,{opportunities:1,stories:1});
+    let r=await fieldActions.editField(cat.version,'Robotika','Robotika dan Otomasi',['Robotics']);assert(!r.error,r.error);
+    assert.equal((await o.publicCatalog()).items.find(x=>x.id===oid).category,'Robotika dan Otomasi');assert.equal((await s.publicStories()).find(x=>x.slug===originalStory.slug).category,'Robotika dan Otomasi');
+    assert.deepEqual((await o.readOpportunity(oid)).live,original);assert.deepEqual((await s.readRow(storyId)).live,originalStory);
+    cat=await fieldStore.fieldCatalog();assert.equal(fields.findField(cat.fields,'Robotika dan Otomasi').key,'Robotika');
+    r=await fieldActions.manageFieldState(cat.version,'Robotika','merge','Inovasi & Teknologi');assert(!r.error,r.error);
+    cat=await fieldStore.fieldCatalog();assert.equal(fields.findField(cat.fields,'Robotika dan Otomasi').key,'Inovasi & Teknologi');assert.equal(fields.findField(cat.fields,'Robotics').key,'Inovasi & Teknologi');assert.deepEqual(cat.counts['Inovasi & Teknologi'],{opportunities:1,stories:1});
+    assert.equal((await o.publicCatalog()).items.find(x=>x.id===oid).category,'Inovasi & Teknologi');assert.equal((await s.publicStories()).find(x=>x.slug===originalStory.slug).category,'Inovasi & Teknologi');
+    r=await fieldActions.manageFieldState(cat.version,'Inovasi & Teknologi','archive');assert(!r.error,r.error);
+    const newId=randomUUID();await o.createOpportunity(newId,model.emptyOpportunity());assert((await pa.writeOpportunity(newId,1,'save',{...draft,category:'Robotics'})).error);
+    assert(!(await pa.writeOpportunity(oid,op.version,'save',{...draft,category:'Robotika'})).error);assert.equal((await o.publicCatalog()).items.find(x=>x.id===oid).category,'Inovasi & Teknologi');
+    cat=await fieldStore.fieldCatalog();r=await fieldActions.manageFieldState(cat.version,'Inovasi & Teknologi','restore');assert(!r.error,r.error);assert(!(await pa.writeOpportunity(newId,1,'save',{...draft,category:'Robotics'})).error);
+    assert.equal((await o.readOpportunity(newId)).draft.category,'Inovasi & Teknologi');assert(sm.publicationIssue({...sd,category:''}));
+  });
+  await check('Controlled filter labels/aliases preserve canonical rules and reject unknown values',async()=>{
+    let cat=await fieldStore.fieldCatalog();let r=await fieldActions.editFilterLabel(cat.version,'mode','Online','Daring');assert(!r.error,r.error);
+    cat=await fieldStore.fieldCatalog();r=await fieldActions.editFilterAlias(cat.version,'feeStatus','Gratis','Tanpa biaya');assert(!r.error,r.error);
+    cat=await fieldStore.fieldCatalog();const d=importer.importOpportunityProposal(JSON.stringify({feeStatus:'Tanpa biaya',mode:'Daring',stages:[{title:'Seleksi',date:'2027-12-01',mode:'Daring'}]}),draft,cat.registry);
+    assert.equal(d.feeStatus,'Gratis');assert.equal(d.feeAmount,0);assert.equal(d.mode,'Online');assert.equal(d.stages[0].mode,'Online');
+    assert.throws(()=>importer.importOpportunityProposal(JSON.stringify({feeStatus:'Gratis/Berbayar'}),draft,cat.registry));
+    assert((await fieldActions.editFilterLabel(cat.version,'mode','Offline','Daring')).error);
+  });
+  await check('Filter JSON: read-only preview, batch commit, shared labels and idempotence',async()=>{
+    let cat=await fieldStore.fieldCatalog();const version=cat.version;
+    const raw=JSON.stringify({fields:[{name:'Robotika Maritim',aliases:['Marine Robotics','Robot Laut']},{name:'Teknologi Pangan',aliases:['Food Tech']}],filters:[{kind:'feeStatus',value:'Gratis',aliases:['Free','Free of charge','Tanpa biaya']},{kind:'participation',value:'Tim',aliases:['Team']},{kind:'mode',value:'Hybrid',label:'Hibrida',aliases:['Mixed mode']}]});
+    let r=await fieldActions.importFilters(version,raw,false);assert(!r.error,r.error);assert(r.changes.length>=7);assert.equal((await fieldStore.fieldCatalog()).version,version);assert(!fields.findField((await fieldStore.fieldCatalog()).fields,'Robotika Maritim'));
+    r=await fieldActions.importFilters(version,raw,true);assert(!r.error,r.error);cat=await fieldStore.fieldCatalog();assert.equal(cat.version,version+1);
+    assert.equal(fields.resolveField(cat.fields,'Marine Robotics'),'Robotika Maritim');assert.equal(fields.resolveField(cat.fields,'Food Tech'),'Teknologi Pangan');assert.equal(fields.resolveFilter(cat.registry,'feeStatus','FREE OF CHARGE'),'Gratis');assert.equal(fields.resolveFilter(cat.registry,'participation','Team'),'Tim');assert.equal(fields.resolveFilter(cat.registry,'mode','Hibrida'),'Hybrid');
+    const d=importer.importOpportunityProposal(JSON.stringify({category:'Marine Robotics',feeStatus:'Free',participation:'Team',mode:'Hibrida'}),draft,cat.registry);assert.equal(d.category,'Marine Robotics');assert.equal(d.feeStatus,'Gratis');assert.equal(d.feeAmount,0);assert.equal(d.participation,'Tim');assert.equal(d.mode,'Hybrid');
+    r=await fieldActions.importFilters(cat.version,raw,true);assert(!r.error,r.error);assert.equal(r.changes.length,0);assert.equal((await fieldStore.fieldCatalog()).version,cat.version);
+    const oid=randomUUID();await o.createOpportunity(oid,model.emptyOpportunity());const saved=await pa.writeOpportunity(oid,1,'save',d);assert(!saved.error,saved.error);assert.equal((await o.readOpportunity(oid)).draft.category,'Robotika Maritim');
+  });
+  await check('Filter JSON: explicit removal, rename alias, reset label and preserve omitted data',async()=>{
+    let cat=await fieldStore.fieldCatalog();const raw=JSON.stringify({filters:[{kind:'feeStatus',value:'Gratis',aliases:['No entry fee'],removeAliases:['Free of charge']},{kind:'mode',value:'Hybrid',label:''}]});
+    const r=await fieldActions.importFilters(cat.version,raw,true);assert(!r.error,r.error);cat=await fieldStore.fieldCatalog();assert.equal(fields.resolveFilter(cat.registry,'feeStatus','Free of charge'),'Free of charge');assert.equal(fields.resolveFilter(cat.registry,'feeStatus','No entry fee'),'Gratis');assert.equal(fields.resolveFilter(cat.registry,'feeStatus','Free'),'Gratis');assert.equal(fields.filterLabel(cat.registry.labels,'mode','Hybrid'),'Hybrid');assert.equal(fields.resolveFilter(cat.registry,'mode','Hibrida'),'Hybrid');assert.equal(fields.resolveField(cat.fields,'Marine Robotics'),'Robotika Maritim');
+  });
+  await check('Filter JSON: invalid enum, collision, unknown keys and stale writes are atomic',async()=>{
+    const cat=await fieldStore.fieldCatalog();const bad=[
+      '{',JSON.stringify({fields:[{name:'Tidak Jadi'}],filters:[{kind:'feeStatus',value:'Gratis/Berbayar'}]}),
+      JSON.stringify({fields:[{name:'Tidak Jadi',aliases:['Marine Robotics']}]}),
+      JSON.stringify({fields:[{name:'Tidak Jadi'}],filters:[{kind:'feeStatus',value:'Berbayar',aliases:['Free']}]}),
+      JSON.stringify({filters:[{kind:'mode',value:'Offline',label:'Daring'}]}),
+      JSON.stringify({filters:[{kind:'feeStatus',value:'Gratis',removeAliases:['Tidak ada']}]}),
+      JSON.stringify({fields:[{name:'Tidak Jadi',archived:true}]}),
+      JSON.stringify({fields:[{name:'Lainnya'}]}),
+      JSON.stringify({filters:[{kind:'__proto__',value:'x'}]}),
+      JSON.stringify({filters:[{kind:'mode',value:'Online',aliases:'Virtual'}]}),
+    ];
+    for(const raw of bad){assert((await fieldActions.importFilters(cat.version,raw,true)).error,raw);assert.deepEqual((await fieldStore.fieldCatalog()).registry,cat.registry);assert.equal((await fieldStore.fieldCatalog()).version,cat.version);}
+    assert((await fieldActions.importFilters(cat.version-1,JSON.stringify({fields:[{name:'Tidak Jadi'}]}),true)).error);assert(!fields.findField((await fieldStore.fieldCatalog()).fields,'Tidak Jadi'));
+  });
+  const reviewDraft={...draft,level:['D3','D4','S1'],participation:'Tim',minTeamSize:2,maxTeamSize:3,feeStatus:'Gratis',feeAmount:0,feeNote:'Rp150.000 per tim jika lolos.',requirements:[
+    {id:'rule-level',label:'Jenjang',field:'educationLevel',rule:'levels',value:'D3, D4 atau S1',allowedPrograms:'',sourceId:'source-1',quote:'Mahasiswa S1/D4/D3.',location:'Halaman 4',review:'verified',note:''},
+    {id:'rule-manual',label:'Biaya tahap lanjutan',field:'fee',rule:'manual',value:'Rp150.000 per tim jika lolos.',allowedPrograms:'',sourceId:'source-1',quote:'Tim lolos membayar Rp150.000.',location:'Halaman 5',review:'verified',note:''},
+    {id:'rule-team',label:'Ukuran dan asal tim',field:'teamSize',rule:'team',value:'2–3 orang',allowedPrograms:'',sourceId:'source-1',quote:'Tim 2–3 orang dari perguruan tinggi yang sama.',location:'Halaman 4',review:'verified',note:''},
+  ]};
+  const liveReview=()=>model.toPublishedCompetition(valid.validateOpportunity(reviewDraft),'review-test',null,new Date().toISOString());
+  const fitProfile={...profile,educationLevel:'D4',teamConfirmed:true,canJoinTeam:true,availableTeamMembers:2,budgetConfirmed:true,budget:100000};
+  await check('Manual verified evidence is not an automated match or an unverified source',()=>{
+    const c=liveReview();const result=eligibility.assessEligibility(c,fitProfile);
+    const manual=result.checks.find(x=>x.requirement.id==='rule-manual');assert.equal(manual.requirement.evidence.status,'verified');assert.equal(manual.state,'unknown');assert.equal(manual.explanation,'');assert.equal(result.state,'needs-review');
+    const {EligibilityPanel}=load('components/eligibility-panel.tsx');
+    function nodes(x){if(Array.isArray(x))return x.flatMap(nodes);if(!x||typeof x!=='object'||!x.props)return [];return [x,...nodes(x.props.children)];}
+    const el=nodes(EligibilityPanel({competition:c,profile:fitProfile}));
+    const labels=el.filter(x=>x.props.className?.startsWith?.('check-state')).map(x=>x.props.children);
+    assert(labels.includes('Sumber diperiksa'));assert(!labels.includes('Belum terverifikasi'));assert.equal(labels.length,3);
+    assert(el.some(x=>x.props.children==='Informasi belum tercatat'));
+    assert(!JSON.stringify(EligibilityPanel({competition:c,profile})).includes('Ketentuan pada sumber belum cukup jelas atau belum terverifikasi.'));
+  });
+  await check('D4 supported and legacy missing D4 cannot produce an automatic rejection',()=>{
+    const c=liveReview();assert.equal(eligibility.assessEligibility(c,fitProfile).checks[0].state,'match');
+    assert.equal(eligibility.assessEligibility(c,{...fitProfile,educationLevel:'SMA'}).checks[0].state,'mismatch');
+    assert.equal(eligibility.assessEligibility({...c,level:['D3','S1']},fitProfile).checks[0].state,'unknown');
+    assert(model.editorialIssues({...reviewDraft,level:['D3','S1']}).blocking.some(x=>x.includes('D4')));
+    assert.equal(valid.validateOpportunity({...reviewDraft,level:['SMA','D3','D4','S1','S2','Umum']}).level.length,6);
+  });
+  await check('Compound team condition remains uncertain; fee note and source gating',()=>{
+    const c=liveReview();assert.equal(eligibility.assessEligibility(c,fitProfile).checks[2].state,'unknown');
+    assert.equal(eligibility.assessEligibility(c,{...fitProfile,availableTeamMembers:1}).checks[2].state,'preference-conflict');
+    assert.equal(eligibility.formatCompetitionFee(c),'Gratis (pendaftaran)');
+    assert(!rank.getFitSignals(c,fitProfile).reasons.some(x=>x.includes('Tidak ada biaya')||x.includes('Jumlah anggota')));
+    const bogus={...c,requirements:c.requirements.map(x=>({...x,evidence:{...x.evidence,sourceUrl:'https://jejakarsa.vercel.app'}}))};
+    assert(eligibility.assessEligibility(bogus,fitProfile).checks.every(x=>x.state==='unknown'));
+    const bad={...reviewDraft,sources:reviewDraft.sources.map(x=>({...x,url:'https://jejakarsa.vercel.app'}))};
+    assert(model.editorialIssues(bad).blocking.some(x=>x.includes('beranda Jejakarsa')));
+    assert.equal(model.reviewedEvidence(bad.requirements[0],bad).status,'unverified');
+  });
+  await check('Partial JSON keeps reviewed evidence; changed dependencies revoke only affected checks',()=>{
+    const p=importer.importOpportunityProposal(JSON.stringify({summary:'Ringkasan baru'}),reviewDraft);
+    assert.deepEqual(p.requirements,reviewDraft.requirements);assert.deepEqual(p.sources,reviewDraft.sources);
+    const d=importer.importOpportunityProposal(JSON.stringify({minTeamSize:3}),reviewDraft);
+    assert.deepEqual(d.requirements.map(x=>x.review),['verified','verified','unverified']);
+    const fee=importer.importOpportunityProposal(JSON.stringify({feeNote:'Biaya diperbarui'}),reviewDraft);
+    assert.deepEqual(fee.requirements.map(x=>x.review),['verified','unverified','verified']);
+    const identity=importer.importOpportunityProposal(JSON.stringify({edition:'Edisi lain'}),reviewDraft);
+    assert(identity.requirements.every(x=>x.review==='unverified'));
+  });
+  await check('Full JSON retains exact evidence only; changed quote, missing source and fake review',()=>{
+    const raw={sources:reviewDraft.sources.map(x=>({...x,id:'s1',checkedAt:'2099-01-01'})),requirements:reviewDraft.requirements.map(x=>({...x,sourceId:'s1',review:'verified'}))};
+    const p=importer.importOpportunityProposal(JSON.stringify(raw),reviewDraft);
+    assert.deepEqual(p.requirements,reviewDraft.requirements);assert.deepEqual(p.sources,reviewDraft.sources);
+    raw.requirements[1].quote='Kutipan baru';
+    const changed=importer.importOpportunityProposal(JSON.stringify(raw),reviewDraft);
+    assert.deepEqual(changed.requirements.map(x=>x.review),['verified','unverified','verified']);
+    const replaced=importer.importOpportunityProposal(JSON.stringify({...raw,sources:[{...raw.sources[0],url:'https://example.org/new'}]}),reviewDraft);
+    assert(replaced.requirements.every(x=>x.review==='unverified'));assert.equal(replaced.sources[0].checkedAt,'');
+    assert.throws(()=>importer.importOpportunityProposal(JSON.stringify({sources:[]}),reviewDraft));
+    assert.throws(()=>importer.importOpportunityProposal(JSON.stringify({requirements:[{...raw.requirements[0],sourceId:'not-found'}]}),reviewDraft));
+    assert.throws(()=>importer.importOpportunityProposal(JSON.stringify({preparation:[{title:'Tugas',mandatory:'false'}]}),reviewDraft));
+    assert.throws(()=>importer.importOpportunityProposal(JSON.stringify({stages:[{title:'Final',date:'2027-01-01'}]}),reviewDraft));
+  });
+  await check('Kisah Markdown preserves supported blocks and rejects malformed table',()=>{
+    const {parseManuscript}=load('lib/editorial/manuscript.ts');
+    const body=parseManuscript('Paragraf **tebal**.\n\n| Tahap | Kegiatan |\n| --- | --- |\n| Awal | *Riset* |\n\n---\n\n> [!NOTE]\n> Catatan\n\n- Satu\n- Dua');
+    assert.deepEqual(body.map(x=>x.kind),['p','table','divider','highlight','ul']);assert.equal(body[1].rows[1][1][0].italic,true);
+    assert.throws(()=>parseManuscript('| A | B |\n| --- | --- |\n| Satu |'));
+    assert.deepEqual(sv.validateBody(body),body);
+  });
+  await check('Kisah semantic table styling is opt-in; Cari Lomba renderer unchanged',()=>{
+    const {StoryBody}=load('components/editorial/story-body.tsx');const {parseManuscript}=load('lib/editorial/manuscript.ts');
+    const body=parseManuscript('| Tahap | Aktivitas |\n| --- | --- |\n| Awal | Riset |\n\n---\n\n> [!NOTE]\n> Catatan');
+    const flatten=node=>Array.isArray(node)?node.flatMap(flatten):node&&typeof node==='object'?[node,...flatten(node.props?.children)]:[];
+    const story=flatten(StoryBody({body,structured:true}));const other=flatten(StoryBody({body}));
+    assert.equal(story.filter(n=>n.type==='th'&&n.props.scope==='col').length,2);assert(story.some(n=>n.type==='thead'));assert(story.some(n=>n.props?.className==='tableScroll'));
+    assert.equal(other.filter(n=>n.type==='th').length,0);assert.equal(other.filter(n=>n.type==='td').length,4);assert(!other.some(n=>n.props?.className==='tableScroll'));
+  });
+  await check('Kisah publication rejects impossible year or missing level',()=>{
+    assert(sm.publicationIssue({...sd,year:'0000'}));assert(sm.publicationIssue({...sd,year:String(new Date().getUTCFullYear()+1)}));assert(sm.publicationIssue({...sd,level:''}));assert.equal(sm.publicationIssue(sd),'');
+  });
+  await check('Kisah approved draft changes require fresh confirmation, keep old live',async()=>{
+    const id=randomUUID();await s.createRow(id,sm.emptyDraft());let r=await sa.writeStory(id,1,'publish',sd);assert(!r.error,r.error);
+    let row=await s.readRow(id);const live=row.live;const updated={...row.draft,achievement:'Juara I',body:[{kind:'p',spans:[{text:'Naskah baru'}]}]};
+    assert((await sa.writeStory(id,row.version,'publish',updated)).error);r=await sa.writeStory(id,row.version,'save',updated);assert(!r.error,r.error);row=await s.readRow(id);assert.equal(row.draft.achievementChecked,false);assert.equal(row.draft.publicationApproved,false);assert.deepEqual(row.live,live);
+    assert((await sa.writeStory(id,row.version,'publish',row.draft)).error);r=await sa.writeStory(id,row.version,'publish',{...row.draft,achievementChecked:true,publicationApproved:true});assert(!r.error,r.error);
+    row=await s.readRow(id);assert.equal(row.live.achievement,'Juara I');assert.equal(row.live.slug,live.slug);
+    r=await sa.writeStory(id,row.version,'save',{...row.draft,accent:'clay',featured:true});assert(!r.error,r.error);row=await s.readRow(id);assert.equal(row.draft.achievementChecked,true);assert.equal(row.draft.publicationApproved,true);
+    r=await sa.writeStory(id,row.version,'save',{...row.draft,body:[{kind:'p',spans:[{text:'Koreksi'}]}]});assert(!r.error,r.error);row=await s.readRow(id);assert.equal(row.draft.achievementChecked,true);assert.equal(row.draft.publicationApproved,false);
+    assert(!(await sa.writeStory(id,row.version,'delete')).error);
+  });
+  await check('Logout revokes local session' ,async()=>{await owner.endSession();assert.equal(await owner.isOwner(),false);assert((await fieldActions.editField(1,'','Tanpa sesi',[])).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',false)).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',true)).error);});
+ } finally { process.chdir(cwd); for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);for(const db of openDatabases)db.close();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:5,retryDelay:200}); }
  console.log(`PASS ${passed} groups. Framework stubs used; no browser/Supabase/Vercel tests.`);
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -1,7 +1,9 @@
 /** Safe draft-only bridge for structured suggestions from a browser AI extension.
  * No API connection or automatic verification is involved.
  */
-import type { OpportunityDraft } from "./opportunity-model";
+import type { OpportunityDraft, OpportunityRule, SourceEntry } from "./opportunity-model";
+import {resolveFilter,emptyRegistry,type FieldRegistry} from "./fields";
+import {sameSource,sameRule,reviewContextUnchanged} from "./opportunity-review";
 import { validateOpportunity } from "./opportunity-validate";
 
 function object(input:unknown):Record<string,unknown> {
@@ -18,48 +20,77 @@ const plainFields: (keyof OpportunityDraft)[] = [
   "feeStatus","feeAmount","currency","feeUnit","feeNote","mode","location","deadline","deadlineTime","timezone",
   "submissionDeadline","registrationUrl","guideUrl","posterUrl","verificationNote",
 ];
-export function importOpportunityProposal(input:string,current:OpportunityDraft):OpportunityDraft {
+export function importOpportunityProposal(input:string,current:OpportunityDraft,registry:FieldRegistry=emptyRegistry()):OpportunityDraft {
   if (input.length>120000) throw new Error("Usulan AI terlalu panjang; maksimal 120.000 karakter.");
   let parsed:unknown;
   try {parsed=JSON.parse(input);}catch {throw new Error("Format JSON belum benar. Periksa koma dan tanda kutip.");}
   const raw=object(parsed);
   const next:Record<string,unknown>={...current};
-  for (const key of plainFields) if (Object.prototype.hasOwnProperty.call(raw,key)) next[key]=raw[key];
+  const has=(k:string)=>Object.prototype.hasOwnProperty.call(raw,k);
+  for (const key of plainFields) if (has(key)) next[key]=raw[key];
+  for(const kind of ["feeStatus","participation","mode"] as const) if(has(kind)) next[kind]=resolveFilter(registry,kind,raw[kind]);
+  // Do not silently reuse zero from a formerly free registration when a new fee is unknown.
+  if(has("feeStatus")&&next.feeStatus==="Berbayar"&&current.feeStatus!=="Berbayar"&&!has("feeAmount"))next.feeAmount=null;
+  if(next.participation==="Individu"&&has("participation")&&current.participation!=="Individu"){
+    if(!has("minTeamSize"))next.minTeamSize=null;
+    if(!has("maxTeamSize"))next.maxTeamSize=null;
+  }
   const alias=new Map<string,string>();
   let sources=current.sources;
-  if (raw.sources!==undefined) {
+  if (has("sources")) {
+    const used=new Set<string>();
+    const identityChanged=["title","edition","organizer"].some(k=>has(k)&&next[k]!==current[k as keyof OpportunityDraft]);
     sources=rows(raw.sources,"sources").map((s,i)=>{
-      const id=crypto.randomUUID();
-      if (typeof s.id==="string") alias.set(s.id,id);
+      const candidate={id:"",title:s.title??"",url:s.url??"",kind:s.kind??"Pengumuman resmi",checkedAt:"",note:s.note??""} as SourceEntry;
+      const prior=current.sources.filter(x=>!used.has(x.id)&&sameSource(x,candidate));
+      const old=prior.length===1?prior[0]:undefined;
+      const id=old?.id||crypto.randomUUID();used.add(id);
+      if(typeof s.id==="string"){
+        if(alias.has(s.id))throw new Error("ID sumber dalam JSON berulang.");
+        alias.set(s.id,id);
+      }
+      if(alias.has(String(i))&&alias.get(String(i))!==id)throw new Error("ID sumber bertabrakan dengan indeks.");
       alias.set(String(i),id);
-      return {id,title:s.title||"",url:s.url||"",kind:s.kind||"Pengumuman resmi",checkedAt:"",note:s.note||""};
-    }) as OpportunityDraft["sources"];
+      return {...candidate,id,checkedAt:!identityChanged&&old?old.checkedAt:""};
+    });
     next.sources=sources;
   }
   const findSource=(v:unknown)=>{
-    if(typeof v==="number")return alias.get(String(v))||"";
-    if(typeof v!=="string")return "";
-    if(alias.has(v))return alias.get(v)||"";
-    if(sources.some(s=>s.id===v))return v;
-    return sources.find(s=>s.title.toLowerCase()===v.toLowerCase())?.id||"";
+    if(v===undefined||v===null||v==="")return "";
+    if(typeof v!=="number"&&typeof v!=="string")throw new Error("Rujukan sumber JSON tidak valid.");
+    const key=String(v);
+    if(alias.has(key))return alias.get(key)!;
+    if(sources.some(s=>s.id===key))return key;
+    const matches=sources.filter(s=>typeof s.title==="string"&&s.title.toLowerCase()===key.toLowerCase());
+    if(matches.length===1)return matches[0].id;
+    throw new Error(`Rujukan sumber “${key}” tidak ditemukan atau tidak unik.`);
   };
-  if(raw.requirements!==undefined) next.requirements=rows(raw.requirements,"requirements").map(r=>({
-    id:crypto.randomUUID(), label:r.label||"",field:r.field||"submission",value:r.value||"",rule:r.rule||"manual",
-    allowedPrograms:Array.isArray(r.allowedPrograms)?r.allowedPrograms.join("\n"):r.allowedPrograms||"",
-    sourceId:findSource(r.sourceId??r.sourceIndex??r.sourceTitle),location:r.location||"",quote:r.quote||"",
-    review:"unverified",note:r.note||"",
+  if(has("requirements")) next.requirements=rows(raw.requirements,"requirements").map(r=>({
+    id:crypto.randomUUID(), label:r.label??"",field:r.field??"submission",value:r.value??"",rule:r.rule??"manual",
+    allowedPrograms:Array.isArray(r.allowedPrograms)?r.allowedPrograms.map(x=>{if(typeof x!=="string")throw new Error("Nama prodi harus berupa teks.");return x;}).join("\n"):r.allowedPrograms??"",
+    sourceId:findSource(r.sourceId??r.sourceIndex??r.sourceTitle),location:r.location??"",quote:r.quote??"",
+    review:"unverified",note:r.note??"",
   }));
-  if(raw.preparation!==undefined) next.preparation=rows(raw.preparation,"preparation").map((p,i)=>({
+  if(has("preparation")) next.preparation=rows(raw.preparation,"preparation").map(p=>({
     id: typeof p.id==="string" && current.preparation.some(x=>x.id===p.id) ? p.id :
       current.preparation.find(x=>x.title===p.title)?.id || crypto.randomUUID(),
-    title:p.title||"",detail:p.detail||"",mandatory:p.mandatory===true,
+    title:p.title??"",detail:p.detail??"",mandatory:p.mandatory??false,
     sourceId:findSource(p.sourceId??p.sourceIndex??p.sourceTitle),
   }));
-  if(raw.stages!==undefined) next.stages=rows(raw.stages,"stages").map(x=>({
-    id:crypto.randomUUID(),title:x.title||"",date:x.date||"",mode:x.mode||"Online",location:x.location||"",
+  if(has("stages")) next.stages=rows(raw.stages,"stages").map(x=>({
+    id:crypto.randomUUID(),title:x.title??"",date:x.date??"",mode:resolveFilter(registry,"mode",x.mode),location:x.location??"",
   }));
-  // AI may also change a scalar referenced by an existing checked rule.
-  // Revoke every prior editorial assertion before accepting the imported draft.
-  next.requirements=(next.requirements as OpportunityDraft["requirements"]).map(r=>({...r,review:"unverified"}));
-  return validateOpportunity(next);
+  // Validate untrusted data before comparing it with a previously checked draft.
+  // AI-provided review and checkedAt values never grant trust.
+  next.requirements=(next.requirements as OpportunityRule[]).map(r=>({...r,review:"unverified"}));
+  const result=validateOpportunity(next);
+  const used=new Set<string>();
+  result.requirements=result.requirements.map(r=>{
+    const candidates=current.requirements.filter(old=>!used.has(old.id)&&sameRule(old,r));
+    const old=candidates.length===1?candidates[0]:undefined;
+    if(!old)return r;
+    used.add(old.id);
+    return {...r,id:old.id,review:reviewContextUnchanged(current,result,old)?old.review:"unverified"};
+  });
+  return validateOpportunity(result);
 }

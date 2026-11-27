@@ -17,6 +17,8 @@
   min-width: 0;
   margin: 1rem 0;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
   border: 1px solid #d3dccc;
   border-radius: .45rem;
 }
@@ -28,13 +30,18 @@
   line-height: 1.5;
 }
 .tableScroll :is(th, td) {
-  min-width: 7rem;
+  min-width: 6.5rem;
   text-align: start;
   vertical-align: top;
   padding: .55rem .7rem;
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
-.tableScroll th { background: #edf2e7; color: #35452d; }
+.tableScroll th { background: #edf2e7; color: #35452d; font-weight: 650; }
+.tableScroll :is(th,td) + :is(th,td) { border-inline-start: 1px solid #dce3d7; }
+.tableScroll:focus-visible { outline: 2px solid #607950; outline-offset: 2px; }
+@media (max-width: 680px) {
+  .tableScroll :is(th,td) { padding: .5rem .55rem; min-width: 6.25rem; }
+}
 .tableScroll td { border-top: 1px solid #dce3d7; }
 .tableScroll tbody tr:nth-child(even) { background: #fafbf8; }

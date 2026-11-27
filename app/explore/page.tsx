@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import {filterLabel} from "@/lib/editorial/fields";
 import { useApp } from "@/components/app-provider";
 import { rankByFit } from "@/lib/recommendations";
 import { OpportunityCard, OpportunityCardActions } from "@/components/opportunity-card";
@@ -16,7 +17,7 @@ export default function ExplorePage() {
 function ExploreContent() {
   const searchParams = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
-  const { profile, competitions, catalogMode } = useApp();
+  const { profile, competitions, catalogMode, filterLabels } = useApp();
   const categories = useMemo(() => ["Semua", ...new Set(competitions.map(c => c.category))], [competitions]);
   const [query, setQuery] = useState(urlQuery);
   const [category, setCategory] = useState("Semua");
@@ -58,9 +59,9 @@ function ExploreContent() {
       </section>
       {showFilters && <section id="explore-filters" className="filter-drawer panel"><div className="filter-grid">
         <label>Bidang<select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item, index) => <option key={`${item}-${index}`} value={item}>{item}</option>)}</select></label>
-        <label>Biaya pendaftaran<select value={fee} onChange={(event) => setFee(event.target.value)}><option>Semua biaya</option><option>Gratis</option><option>Berbayar</option><option>Belum diketahui</option></select></label>
-        <label>Jenis peserta<select value={participation} onChange={(event) => setParticipation(event.target.value)}><option>Semua peserta</option><option>Individu</option><option>Tim</option></select></label>
-        <label>Format pelaksanaan<select value={mode} onChange={(event) => setMode(event.target.value)}><option>Semua format</option><option>Online</option><option>Offline</option><option>Hybrid</option></select></label>
+        <label>Biaya pendaftaran<select value={fee} onChange={(event) => setFee(event.target.value)}><option>Semua biaya</option><option value="Gratis">{filterLabel(filterLabels,"feeStatus","Gratis")}</option><option value="Berbayar">{filterLabel(filterLabels,"feeStatus","Berbayar")}</option><option value="Belum diketahui">{filterLabel(filterLabels,"feeStatus","Belum diketahui")}</option></select></label>
+        <label>Jenis peserta<select value={participation} onChange={(event) => setParticipation(event.target.value)}><option>Semua peserta</option><option value="Individu">{filterLabel(filterLabels,"participation","Individu")}</option><option value="Tim">{filterLabel(filterLabels,"participation","Tim")}</option></select></label>
+        <label>Format pelaksanaan<select value={mode} onChange={(event) => setMode(event.target.value)}><option>Semua format</option><option value="Online">{filterLabel(filterLabels,"mode","Online")}</option><option value="Offline">{filterLabel(filterLabels,"mode","Offline")}</option><option value="Hybrid">{filterLabel(filterLabels,"mode","Hybrid")}</option></select></label>
       </div><div className="filter-drawer-footer"><button className="text-button" onClick={resetFilters}>Hapus filter <Icon name="close" size={13}/></button></div></section>}
       <div className="explore-toolbar"><div className="result-count"><strong>{results.length}</strong> lomba ditemukan <span>·</span> <span>{query ? `untuk “${query}”` : "di semua bidang"}</span></div><div className="toolbar-controls"><label className="sort-control">Urutkan <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="relevance">Paling relevan</option><option value="fit">Kecocokan profil</option><option value="deadline">Tenggat terdekat</option><option value="newest">Terbaru</option><option value="title">Nama A–Z</option></select></label><div className="view-switch"><button className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Tampilan kisi"><Icon name="grid" size={16}/></button><button className={view === "list" ? "active" : ""} onClick={() => setView("list")} aria-label="Tampilan daftar"><Icon name="list" size={16}/></button></div></div></div>
       {results.length > 0 ? <div className={view === "grid" ? "opportunity-grid explore-grid-with-posters" : "opportunity-list"}>{results.map((item) => view === "grid"

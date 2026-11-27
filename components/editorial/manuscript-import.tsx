@@ -89,7 +89,7 @@ export function ManuscriptImport({hasBody, onApply}: Props) {
             <strong className={styles.labelRow}>Pratinjau naskah</strong>
             <div className={styles.paper} tabIndex={0}>
               {parsed.error ? <p className={styles.error} role="status">{parsed.error}</p> :
-                parsed.blocks.length ? <div className={article.body}><StoryBody body={parsed.blocks}/></div> :
+                parsed.blocks.length ? <div className={article.body}><StoryBody structured body={parsed.blocks}/></div> :
                 <p className={styles.empty}>Hasil format akan terlihat di sini saat Anda menulis.</p>}
             </div>
           </section>

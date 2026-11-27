@@ -1,3 +1,6 @@
+import {hasUnrepresentedD4,isPlaceholderSource} from "../opportunity-evidence";
+import {teamBounds,formatTeam} from "../team-size";
+import {unresolvedField} from "./fields";
 import type { Competition, EvidenceStatus, FeeStatus, Level, Participation, DeliveryMode, RequirementField } from "../types";
 
 export type SourceKind = "Pengumuman resmi" | "Panduan" | "Poster resmi" | "Pendaftaran" | "Lainnya";
@@ -47,7 +50,7 @@ export interface OpportunitySummary {
 
 export const sourceKinds: SourceKind[] = ["Pengumuman resmi","Panduan","Poster resmi","Pendaftaran","Lainnya"];
 export const scopes: Scope[] = ["Belum disebutkan","Kampus","Lokal","Regional","Nasional","Internasional"];
-export const educationLevels: Level[] = ["SMA","D3","S1","S2","Umum"];
+export const educationLevels: Level[] = ["SMA","D3","D4","S1","S2","Umum"];
 export const ruleFields: {value:RequirementField; label:string}[] = [
   {value:"educationLevel",label:"Jenjang pendidikan"}, {value:"studyProgram",label:"Program studi"},
   {value:"teamSize",label:"Jumlah anggota tim"}, {value:"fee",label:"Biaya pendaftaran"},
@@ -66,7 +69,7 @@ export const emptyOpportunity = ():OpportunityDraft => ({
 
 export function reviewedEvidence(rule:OpportunityRule, draft:OpportunityDraft): {status:EvidenceStatus;checkedAt:string;sourceTitle:string;sourceUrl:string} {
   const s=draft.sources.find(source=>source.id===rule.sourceId);
-  const valid=!!s?.title.trim() && !!s?.url && !!s?.checkedAt && s.kind!=="Lainnya" && !!rule.quote.trim() && !!rule.location.trim();
+  const valid=!!s?.title.trim() && !!s?.url && !isPlaceholderSource(s.url) && !!s?.checkedAt && s.kind!=="Lainnya" && !!rule.quote.trim() && !!rule.location.trim();
   return { status: valid ? rule.review : "unverified", checkedAt:s?.checkedAt || "", sourceTitle:s?.title || "Sumber belum dipilih",sourceUrl:s?.url || "" };
 }
 
@@ -75,7 +78,7 @@ export function resolvedRuleValue(r:OpportunityRule,d:OpportunityDraft):string {
     case "levels":return d.level.length?d.level.join(" atau "):"Jenjang belum disebutkan";
     case "all":return "Seluruh program studi";
     case "programs":return r.allowedPrograms.split("\n").map(x=>x.trim()).filter(Boolean).join(", ")||"Daftar prodi belum diisi";
-    case "team":return d.minTeamSize===null || d.maxTeamSize===null ? "Ukuran tim belum lengkap" : `${d.minTeamSize}–${d.maxTeamSize} orang`;
+    case "team":return teamBounds(d);
     case "individual":return "Individu";
     case "free":return "Gratis";
     case "paid":return d.feeAmount===null ? "Berbayar · nominal belum diumumkan" : `${d.currency} ${d.feeAmount.toLocaleString("id-ID")} ${d.feeUnit!=="Belum disebutkan"?d.feeUnit.toLowerCase():""}`.trim();
@@ -91,11 +94,16 @@ export function editorialIssues(d: OpportunityDraft):{blocking:string[];warnings
   if(d.requirements.some(r=>!r.label.trim())) blocking.push("Beri nama pada setiap persyaratan.");
   if (!d.title.trim()) blocking.push("Nama resmi lomba belum diisi.");
   if (!d.organizer.trim()) blocking.push("Penyelenggara belum diisi.");
-  if (!d.category.trim() || !d.discipline.trim()) blocking.push("Bidang dan disiplin belum lengkap.");
+  if (unresolvedField(d.category) || !d.discipline.trim()) blocking.push("Bidang dan disiplin belum lengkap.");
   if (!d.summary.trim() || !d.description.trim()) blocking.push("Ringkasan kartu dan tentang lomba belum lengkap.");
   if (!d.deadline || !/^\d{4}-\d{2}-\d{2}$/.test(d.deadline)) blocking.push("Tanggal penutupan pendaftaran belum ditetapkan.");
   if (!d.sources.some(s=>s.title.trim() && s.url && (s.kind==="Pengumuman resmi" || s.kind==="Panduan" || s.kind==="Poster resmi"))) blocking.push("Tambahkan setidaknya satu tautan sumber resmi.");
   if (d.requirements.some(r=>r.review==="verified" && reviewedEvidence(r,d).status!=="verified")) blocking.push("Lengkapi tanggal periksa, tautan, letak, dan kutipan sebelum menandai syarat sudah diperiksa.");
+  if(d.sources.some(s=>isPlaceholderSource(s.url)) || isPlaceholderSource(d.guideUrl) || isPlaceholderSource(d.registrationUrl)) blocking.push("Ganti tautan beranda Jejakarsa dengan sumber atau pendaftaran resmi yang sebenarnya.");
+  if(d.requirements.some(r=>r.rule==="levels" && hasUnrepresentedD4(d.level,r.quote))) blocking.push("Kutipan jenjang menyebut D4, tetapi D4 belum dipilih. Cocokkan daftar jenjang atau gunakan aturan manual jika ada pengecualian.");
+  if(d.requirements.some(r=>r.rule==="levels" && !d.level.length)) blocking.push("Isi daftar jenjang yang diterima sebelum menggunakan pemeriksaan otomatis jenjang.");
+  if(d.requirements.some(r=>r.rule==="manual" && !r.value.trim())) blocking.push("Isi nilai setiap ketentuan manual.");
+  if(d.institutionRules && d.requirements.some(r=>r.field==="teamSize"&&r.rule==="team")) warnings.push("Jumlah tim tidak memeriksa asal kampus. Catat pembatasan kampus sebagai ketentuan manual tersendiri.");
   if (!d.level.length) warnings.push("Jenjang peserta belum dinyatakan; pemeriksaan profil akan terbatas.");
   if (!d.requirements.length) warnings.push("Belum ada persyaratan beserta bukti yang diperiksa.");
   const missing=unrepresentedFields(d);
@@ -106,7 +114,7 @@ export function editorialIssues(d: OpportunityDraft):{blocking:string[];warnings
   if (unreviewed.length) warnings.push(`${unreviewed.length} persyaratan masih perlu diperiksa atau diklarifikasi.`);
   if (d.feeStatus==="Berbayar" && d.feeAmount===null) warnings.push("Biaya berbayar: nominal belum diumumkan.");
   if (d.feeStatus==="Belum diketahui") warnings.push("Status biaya pendaftaran belum diketahui.");
-  if (d.participation!=="Individu" && (!d.minTeamSize || !d.maxTeamSize)) warnings.push("Rentang anggota tim belum lengkap.");
+  if (d.participation!=="Individu" && (!d.minTeamSize || !d.maxTeamSize)) warnings.push("Salah satu atau kedua batas anggota tim belum tercatat. Jangan mengisi angka yang tidak disebutkan sumber.");
   if (d.scope==="Internasional" && d.eligibilityIndonesia==="Belum dipastikan") warnings.push("Keikutsertaan mahasiswa Indonesia belum dipastikan.");
   if ((d.institutionRules || d.regionRules || d.scope==="Internasional") && !d.requirements.some(r=>r.field==="region")) warnings.push("Pembatasan asal kampus / wilayah belum memiliki butir persyaratan manual beserta sumber.");
   if (!d.registrationUrl) warnings.push("Tautan pendaftaran belum tersedia.");
@@ -115,12 +123,12 @@ export function editorialIssues(d: OpportunityDraft):{blocking:string[];warnings
   return {blocking,warnings};
 }
 
-function unrepresentedFields(d:OpportunityDraft):{id:string;field:RequirementField;label:string;value:string}[] {
+export function unrepresentedFields(d:OpportunityDraft):{id:string;field:RequirementField;label:string;value:string}[] {
   const exists=(f:RequirementField)=>d.requirements.some(r=>r.field===f);
   const gaps:{id:string;field:RequirementField;label:string;value:string}[]=[];
   if(!exists("educationLevel")) gaps.push({id:"audit-level",field:"educationLevel",label:"Jenjang pendidikan",value:d.level.length?d.level.join(", "):"Jenjang belum diketahui"});
   if(!exists("studyProgram")) gaps.push({id:"audit-program",field:"studyProgram",label:"Ketentuan program studi",value:"Periksa apakah ada pembatasan program studi"});
-  if(!exists("teamSize")) gaps.push({id:"audit-team",field:"teamSize",label:"Bentuk kepesertaan",value:d.participation==="Individu"?"Individu":d.minTeamSize&&d.maxTeamSize?`${d.minTeamSize}–${d.maxTeamSize} orang`:"Jumlah anggota perlu diperiksa"});
+  if(!exists("teamSize")) gaps.push({id:"audit-team",field:"teamSize",label:"Bentuk kepesertaan",value:formatTeam(d)});
   if(!exists("fee")) gaps.push({id:"audit-fee",field:"fee",label:"Biaya pendaftaran",value:d.feeStatus==="Berbayar"&&d.feeAmount===null?"Berbayar · nominal belum diumumkan":d.feeStatus});
   if(Boolean(d.institutionRules||d.regionRules||d.scope==="Internasional")&&!exists("region")) gaps.push({id:"audit-region",field:"region",label:"Asal kampus / wilayah peserta",value:[d.institutionRules,d.regionRules,d.scope==="Internasional"?`Partisipasi mahasiswa Indonesia: ${d.eligibilityIndonesia}`:""].filter(Boolean).join(" · ")||"Periksa asal institusi / wilayah"});
   return gaps;

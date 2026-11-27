@@ -1,4 +1,5 @@
 import type { Competition, UserProfile } from "./types";
+import {evidenceUsable,isPlaceholderSource} from "./opportunity-evidence";
 import { assessEligibility } from "./eligibility";
 import { hasBudgetAnswer, hasPrimaryProfile, hasTeamAnswer } from "./profile-context";
 
@@ -16,9 +17,9 @@ function daysRemaining(value: string, now: Date) {
 }
 
 function informationQuality(item: Competition) {
-  const checked = item.requirements.filter(r => r.evidence.status === "verified").length;
-  return (item.verificationStatus === "verified" ? 4 : 0)
-    + (/^https?:\/\//i.test(item.sourceUrl) ? 3 : 0)
+  const checked = item.requirements.filter(r => evidenceUsable(r.evidence)).length;
+  return (item.verificationStatus === "verified" && checked===item.requirements.length && !isPlaceholderSource(item.sourceUrl) ? 4 : 0)
+    + (/^https?:\/\//i.test(item.sourceUrl) && !isPlaceholderSource(item.sourceUrl) ? 3 : 0)
     + (item.requirements.length ? checked / item.requirements.length : 0)
     + (item.feeStatus !== "Belum diketahui" ? 1 : 0);
 }
@@ -27,11 +28,14 @@ function knownFit(item: Competition, profile: UserProfile) {
   let score = 0;
   if (profile.preferredCategories.includes(item.category)) score += 4;
   if (profile.preferredMode && profile.preferredMode === item.mode) score += 2;
-  if (profile.educationLevel && item.level.includes(profile.educationLevel)) score += 1;
-  if (hasBudgetAnswer(profile) && (!item.feeCurrency || item.feeCurrency==="IDR") && (!item.feeUnit || item.feeUnit==="Per orang") && item.feeAmount !== null) score += item.feeAmount <= profile.budget ? 1 : -2;
-  if (hasTeamAnswer(profile) && item.participation === "Tim") {
+  const checks=assessEligibility(item,profile).checks;
+  const check=(field:string)=>checks.find(c=>c.requirement.field===field&&c.requirement.rule!=="manual");
+  if (profile.educationLevel && check("educationLevel")?.state==="match") score += 1;
+  if (hasBudgetAnswer(profile) && (!item.feeCurrency || item.feeCurrency==="IDR") && (!item.feeUnit || item.feeUnit==="Per orang") && item.feeAmount !== null && ["match","preference-conflict"].includes(check("fee")?.state||"")) score += item.feeAmount <= profile.budget ? 1 : -2;
+  if (hasTeamAnswer(profile) && item.participation === "Tim" && ["match","preference-conflict"].includes(check("teamSize")?.state||"")) {
     if (!profile.canJoinTeam) score -= 1;
-    else if (item.minTeamSize && profile.availableTeamMembers >= item.minTeamSize) score += 1;
+    else if (item.maxTeamSize !== null && profile.availableTeamMembers > item.maxTeamSize) score -= 1;
+    else if (item.minTeamSize !== null && item.maxTeamSize !== null && profile.availableTeamMembers >= item.minTeamSize && check("teamSize")?.state==="match") score += 1;
   }
   return score;
 }

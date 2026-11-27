@@ -1,5 +1,7 @@
 import "server-only";
 import {cache} from "react";
+import {publicFieldRegistry} from "./field-store";
+import {fieldLabel} from "./fields";
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -134,7 +136,7 @@ export async function changeOpportunity(row:OpportunityRow,version:number,action
 }
 
 export type PublicCatalog={items:Competition[];mode:"demo"|"live"};
-export const publicCatalog=cache(async ():Promise<PublicCatalog>=>{
+const rawPublicCatalog=cache(async ():Promise<PublicCatalog>=>{
   if(process.env.JEJAKARSA_KATALOG_LIVE!=="1") return {items:demo,mode:"demo"};
   if(!process.env.JEJAKARSA_DB_URL && !process.env.JEJAKARSA_DB_KEY && process.env.NODE_ENV==="production") {
     throw new Error("Katalog editorial memerlukan penyimpanan server.");
@@ -158,6 +160,11 @@ export const publicCatalog=cache(async ():Promise<PublicCatalog>=>{
   if(live.length) return {items:live.filter(item=>!isPastDeadlineWib(item.deadline)).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)),mode:"live"};
   const launched=!!conn.prepare("SELECT 1 FROM opportunity_state WHERE name='published'").get();
   return launched?{items:[],mode:"live"}:{items:demo,mode:"demo"};
+});
+
+export const publicCatalog=cache(async ():Promise<PublicCatalog>=>{
+  const raw=await rawPublicCatalog();const registry=await publicFieldRegistry();
+  return {...raw,items:raw.items.map(item=>({...item,category:fieldLabel(registry.fields,item.category)}))};
 });
 
 export async function publishedPoster(id:string):Promise<string|null> {

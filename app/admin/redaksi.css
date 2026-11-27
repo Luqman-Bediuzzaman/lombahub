@@ -175,3 +175,11 @@
 .red-opportunity-page .red-expired-actions>button { font-size:.78rem; }
 .red-opportunity-page .red-expired-alert { background:#fff8eb; border-color:#d9bd8d; color:#77521f; }
 @media(max-width:700px){ .red-opportunity-page .red-opportunity-list>.red-expired-row { align-items:flex-start; flex-direction:column; } .red-opportunity-page .red-expired-actions { justify-content:flex-start; } }
+
+/* Field management: existing redaksi form and panel tokens. */
+.jk-field-manager{margin:0 0 16px}.jk-field-list{list-style:none;padding:0;margin:12px 0;max-height:320px;overflow:auto}.jk-field-list li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border,#dfe4da)}.jk-field-list li div{min-width:0;overflow-wrap:anywhere}.jk-field-list small{display:block;margin-top:4px}.jk-field-list button{flex-shrink:0}.jk-field-control input{width:100%}.jk-field-manager details summary{cursor:pointer;font-weight:600;padding:8px 0}
+
+.jk-field-list .red-actions{margin:0;flex-wrap:wrap;justify-content:flex-end}.jk-field-manager label{display:flex;flex-direction:column;gap:6px}.jk-field-control small{display:block;margin-top:5px}@media(max-width:620px){.jk-field-list li{align-items:flex-start;flex-direction:column}.jk-field-list .red-actions{justify-content:flex-start}}
+
+/* JSON pengelolaan filter; tidak menyentuh halaman publik. */
+.jk-filter-import textarea{width:100%;font-family:ui-monospace,Consolas,monospace;resize:vertical;min-height:160px}.jk-filter-changes{max-height:280px;overflow:auto;padding-left:22px;overflow-wrap:anywhere}.jk-filter-changes li{margin:6px 0}.jk-filter-status{padding:10px 12px;border:1px solid var(--border,#dfe4da);border-radius:6px;overflow-wrap:anywhere}

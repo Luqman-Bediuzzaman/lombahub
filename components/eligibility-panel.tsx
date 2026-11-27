@@ -1,3 +1,6 @@
+import {isCoverageGap,isPlaceholderSource} from "@/lib/opportunity-evidence";
+import {hasBudgetAnswer,hasTeamAnswer} from "@/lib/profile-context";
+import {teamBounds} from "@/lib/team-size";
 import Link from "next/link";
 import { assessEligibility } from "@/lib/eligibility";
 import type { Competition, UserProfile } from "@/lib/types";
@@ -8,8 +11,11 @@ const evidenceLabel = (status: string) => status === "verified" ? "Terverifikasi
 
 export function EligibilityPanel({ competition, profile }: { competition: Competition; profile: UserProfile }) {
   const result = assessEligibility(competition, profile);
+  const checks=result.checks.filter(c=>!isCoverageGap(c.requirement));
+  const gaps=result.checks.filter(c=>isCoverageGap(c.requirement));
+  const noProfile=!profile.educationLevel&&!profile.studyProgram.trim()&&!hasBudgetAnswer(profile)&&!hasTeamAnswer(profile);
   const state = {
-    eligible: { label: "Syarat terpenuhi", tone: "green" as const, icon: "checkCircle" as const },
+    eligible: { label: "Sesuai profil", tone: "green" as const, icon: "checkCircle" as const },
     "needs-review": { label: "Perlu pemeriksaan", tone: "amber" as const, icon: "alert" as const },
     "not-eligible": { label: "Belum sesuai", tone: "red" as const, icon: "xCircle" as const },
     incomplete: { label: "Profil belum lengkap", tone: "neutral" as const, icon: "user" as const },
@@ -18,27 +24,33 @@ export function EligibilityPanel({ competition, profile }: { competition: Compet
   return (
     <section className="panel eligibility-panel">
       <div className="panel-heading-row">
-        <div><h3>Pemeriksaan persyaratan</h3></div>
-        <Badge tone={state.tone} dot>{state.label}</Badge>
+        <div><h3>{noProfile?"Persyaratan peserta":"Pemeriksaan persyaratan"}</h3></div>
+        {!noProfile&&<Badge tone={state.tone} dot>{state.label}</Badge>}
       </div>
-      <p className="assessment-summary">{result.summary}</p>
-      {!profile.educationLevel && <div className="inline-callout"><Icon name="info" size={16}/><span>Isi jenjang pendidikan di <Link href="/profile">profilmu</Link> untuk memeriksa persyaratan.</span></div>}
+      {!noProfile&&<p className="assessment-summary">{result.summary}</p>}
+      {(!profile.educationLevel || profile.educationLevel==="Umum") && <div className="inline-callout"><Icon name="info" size={16}/><span>Isi <Link href="/profile">profil</Link> untuk memeriksa kecocokan persyaratan.</span></div>}
       <div className="check-list">
-        {result.checks.map((check) => {
-          const icon = check.state === "match" ? "checkCircle" : check.state === "mismatch" ? "xCircle" : "alert";
-          const tone = check.state === "match" ? "success" : check.state === "mismatch" ? "danger" : check.state === "preference-conflict" ? "warning" : "muted";
-          const label = check.state === "match" ? "Sesuai" : check.state === "mismatch" ? "Tidak sesuai" : check.state === "preference-conflict" ? "Kesiapan" : "Belum terverifikasi";
+        {checks.map((check) => {
+          const evidence=check.requirement.evidence;
+          const placeholder=isPlaceholderSource(evidence.sourceUrl);
+          const manual=check.requirement.rule==="manual"&&evidence.status==="verified"&&!placeholder;
+          const sourceLabel=placeholder?"Tautan perlu diperbaiki":evidenceLabel(evidence.status);
+          const icon = manual ? "file" : check.state === "match" ? "checkCircle" : check.state === "mismatch" ? "xCircle" : "alert";
+          const tone = manual || check.state === "match" ? "success" : check.state === "mismatch" ? "danger" : check.state === "preference-conflict" ? "warning" : "muted";
+          const label = placeholder?"Tautan perlu diperbaiki":evidence.status!=="verified"?sourceLabel:manual?"Sumber diperiksa":check.state === "match" ? "Sesuai" : check.state === "mismatch" ? "Tidak sesuai" : check.state === "preference-conflict" ? "Kesiapan" : noProfile?"Sumber diperiksa":"Belum dapat dinilai";
+
           return (
             <div key={check.requirement.id} className="check-item">
               <div className={`check-symbol ${tone}`}><Icon name={icon} size={16}/></div>
-              <div className="check-item-copy"><div className="check-item-title"><strong>{check.requirement.label}</strong><span>{check.requirement.value}</span></div><p>{check.explanation}</p>
-                <details className="evidence-details"><summary><Icon name="file" size={13}/> Sumber persyaratan</summary><div className="evidence-box"><div className="evidence-source"><strong>{check.requirement.evidence.sourceTitle}</strong><span>{check.requirement.evidence.location}</span></div>{check.requirement.evidence.excerpt ? <blockquote>“{check.requirement.evidence.excerpt}”</blockquote> : <p>Kutipan sumber untuk butir ini belum tersedia.</p>}{check.requirement.evidence.sourceUrl&&<a target="_blank" rel="noopener noreferrer" href={check.requirement.evidence.sourceUrl}>Buka sumber asli ↗</a>}<div className="evidence-foot"><span>{competition.verificationStatus === "sample" ? "Data contoh" : "Catatan sumber"} · {check.requirement.evidence.checkedAt ? `diperiksa ${check.requirement.evidence.checkedAt}` : "tanggal pemeriksaan belum ada"}</span><Badge tone={check.requirement.evidence.status === "verified" ? "green" : "amber"}>{evidenceLabel(check.requirement.evidence.status)}</Badge></div></div></details>
+              <div className="check-item-copy"><div className="check-item-title"><strong>{check.requirement.field==="teamSize"&&check.requirement.rule==="team"?"Jumlah anggota tim":check.requirement.label}</strong><span>{check.requirement.field==="teamSize"&&check.requirement.rule==="team"?teamBounds(competition):check.requirement.value}</span></div>{check.explanation&&<p>{check.explanation}</p>}
+                <details className="evidence-details"><summary><Icon name="file" size={13}/> Sumber persyaratan</summary><div className="evidence-box"><div className="evidence-source"><strong>{check.requirement.evidence.sourceTitle}</strong><span>{check.requirement.evidence.location}</span></div>{check.requirement.evidence.excerpt ? <blockquote>“{check.requirement.evidence.excerpt}”</blockquote> : <p>Kutipan sumber untuk butir ini belum tersedia.</p>}{check.requirement.evidence.sourceUrl&&!placeholder&&<a target="_blank" rel="noopener noreferrer" href={check.requirement.evidence.sourceUrl}>Buka sumber asli ↗</a>}<div className="evidence-foot"><span>{competition.verificationStatus === "sample" ? "Data contoh" : "Catatan sumber"} · {check.requirement.evidence.checkedAt ? `diperiksa ${check.requirement.evidence.checkedAt}` : "tanggal pemeriksaan belum ada"}</span><Badge tone={check.requirement.evidence.status === "verified"&&!placeholder ? "green" : "amber"}>{sourceLabel}</Badge></div></div></details>
               </div>
               <span className={`check-state state-${tone}`}>{label}</span>
             </div>
           );
         })}
       </div>
+      {gaps.length>0&&<div className="inline-callout"><Icon name="info" size={16}/><div><strong>Informasi belum tercatat</strong>{gaps.map(c=><div key={c.requirement.id}>{c.requirement.field==="studyProgram"?"Pembatasan program studi belum diketahui.":`${c.requirement.label}: ${c.requirement.value}`}</div>)}</div></div>}
       <div className="panel-footnote"><Icon name="shield" size={14}/> Hasil ini membantu membaca ketentuan, bukan keputusan resmi penyelenggara.</div>
     </section>
   );

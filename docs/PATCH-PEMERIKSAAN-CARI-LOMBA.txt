@@ -1,0 +1,40 @@
+JEJAKARSA V3 — PATCH PEMERIKSAAN CARI LOMBA
+Basis: Jejakarsa_Audit_Full.zip + Jejakarsa_V3_Patch_Filter_Tim.zip + Jejakarsa_V3_Patch_Impor_JSON_Filter.zip, berurutan.
+
+LINGKUP
+Tidak mengganti desain, data demo, struktur tabel, skema JSON impor, ID lomba, permalink, admin Kisah Juara, registry filter, API route, autentikasi, cron, atau dependensi. Tidak ada migrasi SQL baru. Profil hanya mendapat pilihan D4; evaluasi dan rekomendasi lomba yang memakainya diselaraskan. Aturan rekomendasi Beranda 21 hari tidak berubah; skor kecocokan untuk biaya, jenjang dan tim hanya diberikan berdasarkan pemeriksaan yang mendukungnya.
+
+1. PEMERIKSAAN PUBLIK
+- Status bukti terpisah dari hasil otomatis. Manual dengan bukti verified ditampilkan sebagai Sumber diperiksa, bukan Belum terverifikasi maupun Sesuai. Mesin tetap mengembalikan unknown untuk manual agar ketentuan yang tidak diperiksa tidak dianggap lulus.
+- Belum diperiksa dan Perlu klarifikasi tidak disatukan. Tidak mengulang penjelasan generik. Ketidakcocokan profil dan kesiapan masih mempunyai penjelasan singkat. Jika profil kosong, tampilkan ketentuan dan satu ajakan mengisi profil; bukan klaim kecocokan penuh.
+- Butir coverage gap bawaan (audit-level/program/team/fee/region) tetap ada di model dan evaluasi tetapi dipisahkan dalam Informasi belum tercatat; admin juga melihat daftar aspek tersebut. Tidak menghapusnya dari snapshot atau API.
+- Label kartu tidak menyatakan semua syarat terpenuhi. Ringkasan jumlah menunjukkan pemeriksaan yang sesuai, bukan rasio terhadap semua kewajiban manual.
+- Biaya tahap awal gratis tetap dicatat sebagai Gratis. Bila feeNote terisi, label biaya menyatakan Gratis (pendaftaran), catatan biaya tampil pada detail dan Bandingkan. Nilai biaya/budget tetap memakai satuan dan mata uang; tidak menebak pembagian biaya per tim. Label checklist false menjadi Persiapan tambahan, karena boolean lama tidak membedakan saran dari kewajiban bersyarat. Kondisi tetap harus ditulis pada judul/detail.
+
+2. DATA DAN VERIFIKASI
+- Dukungan D4 ditambahkan pada tipe Level, editor, validasi JSON, profil dan evaluasi. Tidak memetakan D4 ke S1. Snapshot lama tidak dimutasi. Jika aturan otomatis jenjang menyebut D4 dalam kutipan tetapi D4 tidak ada di daftar, evaluasi menahan keputusan otomatis dan admin harus menyelaraskan atau memilih manual sebelum menerbitkan. Ini deteksi konservatif berbasis teks, bukan pemahaman semantik guidebook; misalnya kutipan yang mengecualikan D4 harus ditinjau manusia.
+- Pemeriksaan jumlah tim tidak memeriksa asal kampus. Untuk pola teks satu kampus yang dikenali, kecocokan jumlah tidak menghasilkan klaim cocok untuk ketentuan gabungan jika belum ada butir manual asal kampus yang ditinjau. Nama butir otomatis di publik menjadi Jumlah anggota tim. Tambahkan ketentuan asal kampus secara terpisah di redaksi. Pendeteksian teks tidak mencakup semua bentuk bahasa dan bukan validasi identitas kampus anggota.
+- Tautan placeholder beranda https://jejakarsa.vercel.app ditolak pada penerbitan baru. Data lama tetap tersimpan; UI menahan penilaian otomatis yang memakai tautan tersebut dan menampilkan Tautan perlu diperbaiki. Tautan itu tidak lagi ditawarkan sebagai panduan asli. Ini pemeriksaan URL spesifik, bukan verifikasi keaslian semua URL atau isi dokumen. Status verified mentah API masih mencerminkan catatan pemeriksaan terdahulu; tidak ada perubahan database otomatis. Berikan link asli, periksa ulang sumber dan terbitkan revisi.
+- Wajib untuk semua peserta harus boolean true/false. Impor menolak referensi sumber tidak dikenal/ambigu dan tahap tanpa mode yang valid. Tidak menebak mode Online untuk tahap yang belum diketahui.
+
+3. IMPOR JSON
+- Impor parsial ringkasan/deskripsi yang tidak mengubah bukti mempertahankan status dan ID persyaratan. Bukti sama persis (termasuk label, field, rule, value, allowedPrograms, quote, location, note, rujukan), sumber sama (judul, URL, jenis, tanggal periksa), serta konteks data terkait yang sama, dapat mempertahankan review manusia. Perubahan judul/edisi/penyelenggara, nilai terkait atau bukti mereset yang terdampak. Tidak ada verifikasi dari AI. Tanggal cek dari JSON diabaikan; tanggal lama hanya dipertahankan jika sumber yang sama ditemukan secara unik. Perubahan pada sumber/ketentuan yang ambigu secara konservatif tidak mewarisi review.
+- Daftar sources/requirements/preparation/stages tetap menggantikan daftar terkait jika disertakan. Jika hanya mengganti sources dan referensi lama tidak valid lagi, impor ditolak; sertakan daftar terkait yang konsisten atau ubah sumber lewat editor. Jangan menyertakan daftar bila tidak ingin menggantinya. ID checklist dan perilaku persiapan lama dipertahankan; perubahan langkah substansial dengan judul sama masih memerlukan perhatian editor karena centang pengguna dapat bertahan.
+- Editor manual juga mereset review pada perubahan konteks terkait, nama/isi ketentuan, bukti atau tanggal pemeriksaan. Editor berwenang masih harus meninjau bukti dan memilih status sendiri. Server memvalidasi tipe dan kelengkapan, bukan kebenaran semantik dokumen.
+
+4. TINDAKAN UNTUK LKTI JAMBORE STATISTIKA XVI
+Kutipan yang dikirim menyebut S1/D4/D3 tetapi daftar level hanya D3 dan S1; setelah patch pilih D4 sesuai panduan yang benar. Pisahkan jumlah tim dan asal kampus, pakai region/manual untuk asal kampus. Ganti tautan placeholder Jejakarsa dengan URL resmi yang benar-benar berisi panduan. Jangan mengarang tautan; jika PDF tidak tersedia online, simpan draf sampai tersedia tautan sumber resmi yang tepat. Cocokkan kutipan full paper dengan klaim jumlah halaman dan lembar pengesahan; kutipan dalam JSON yang diperlihatkan hanya menunjukkan periode unggah. Periksa juga apakah ada batasan prodi; jangan memilih seluruh prodi tanpa bukti. Simpan draf, periksa kembali setiap ketentuan yang berubah, kemudian Terbitkan revisi. Snapshot lama tidak direvisi otomatis. Bila sumber belum bisa dipastikan, pertimbangkan menarik publikasi sampai terkoreksi.
+
+5. PEMASANGAN
+Cadangkan proyek dan database dahulu (hentikan server sebelum menyalin SQLite; untuk Supabase gunakan fasilitas backup/export yang sesuai). Ekstrak ZIP patch ke root lombahub v3, timpa berkas dengan nama sama. Jangan hapus folder app, components, lib, .git, .env.local, database atau node_modules. Tidak perlu npm ci jika dependensi V3 tersedia. Tidak perlu SQL baru. Pengujian lokal tanpa koneksi produksi:
+  node scripts/audit-regression.cjs
+  npm run typecheck
+  npm run build
+  npm run dev
+Uji manual: profil kosong, SMA, D4, tim 1/2/4, syarat manual yang sudah diperiksa, kebutuhan klarifikasi, sumber belum benar, impor hanya summary dan impor perubahan biaya. Lihat publik sebelum dan setelah Terbitkan revisi. Setelah lulus dan data produksi sudah dicadangkan, commit dan push seperti biasa.
+
+6. PENGUJIAN DAN BATASAN
+25 kelompok uji regresi lulus di Node 22.16.0 dengan SQLite sementara, mock framework Next/React. 83 berkas TS/TSX dan 266 impor lokal diperiksa. Typecheck strict untuk logika inti yang diubah lulus menggunakan TypeScript lokal global. Belum menjalankan build Next lengkap, browser, Supabase produksi, atau deployment Vercel. Tidak ada pengujian yang membuktikan kebenaran semantik setiap dokumen; sumber harus ditinjau manusia. Tidak ada fitur verifikasi otomatis AI, tidak ada klaim bahwa program bebas bug. Patch tidak memperbaiki persetujuan Kisah Juara karena di luar lingkup.
+
+7. PROMPT MASTER
+Perubahan kecil pada instruksi: level boleh berisi SMA, D3, D4, S1, S2, Umum. Jangan mengganti D4 menjadi S1; gunakan levels jika semua jenjang dapat direpresentasikan dan tidak ada pengecualian yang memerlukan manual. Pisahkan jumlah tim (teamSize/team) dari asal kampus (region/manual). Untuk biaya bertahap gunakan feeNote dan ketentuan fee/manual jika perlu; biaya pendaftaran awal gratis tidak berarti seluruh tahap gratis. Kewajiban bersyarat: tulis syaratnya di judul/detail, mandatory false untuk langkah yang tidak wajib bagi seluruh peserta. Jangan isi status review atau tanggal periksa atas nama editor. Gunakan URL sumber asli, jangan beranda Jejakarsa. Untuk pembaruan parsial kirim kolom yang berubah saja.

@@ -1,0 +1,12 @@
+TAMBAHAN PROMPT MASTER CARI LOMBA — KLASIFIKASI BIDANG
+
+Gunakan daftar bidang aktif dari redaksi Jejakarsa jika disertakan. Pada category, pilih nama bidang yang paling mewakili jenis karya atau cabang kompetisi. Jangan membuat kategori baru hanya karena nama lomba, edisi, tema, atau istilah bahasa Inggris berbeda. Padanan yang diberikan redaksi menunjuk ke bidang yang sama.
+
+Bila belum ada bidang yang cocok, usulkan satu nama bidang spesifik, ringkas, dan dapat digunakan kembali untuk lomba lain. Gunakan bahasa Indonesia bila tidak mengubah istilah teknis. Jangan isi “Lainnya” atau “Semua”. Jika bahan belum cukup menentukan bidang, lewati category dan tulis persoalannya di bagian Perlu dicek. Pada pembaruan draf, jangan mengganti category tanpa dukungan sumber.
+
+Discipline menjelaskan disiplin utama secara lebih spesifik, tidak harus sama dengan category. Jangan menganggap nama prodi sebagai pembatas peserta tanpa aturan resmi.
+
+feeStatus, participation, dan mode tetap mengikuti nilai baku pada Prompt Master. Jangan menciptakan nilai baru untuk kombinasi biaya, format, atau jenis peserta. Keterangan dan kondisi yang berbeda ditulis di kolom yang sesuai. Untuk anggota tim, minTeamSize dan maxTeamSize adalah angka atau null. Isi hanya batas yang disebutkan panitia. “Maksimal 3 orang” berarti maxTeamSize: 3 dan minTeamSize: null, bukan 1 atau 2. Saat membuat draf baru, batas yang tidak diketahui boleh dilewati. Pada pembaruan draf lama, jangan menghapus angka yang sudah didukung sumber kecuali memang ada koreksi atau informasi yang berbeda.
+
+DAFTAR BIDANG AKTIF:
+[Tempel hasil tombol Salin daftar bidang untuk AI pada Kelola filter.]

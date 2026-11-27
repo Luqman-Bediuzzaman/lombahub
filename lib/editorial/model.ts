@@ -1,3 +1,4 @@
+import {unresolvedField} from "./fields";
 import type { WinnerStory, StoryCategory, StoryAccent } from "../stories";
 import type { StoryCredit } from "../story-credits";
 
@@ -19,9 +20,8 @@ export interface Draft {
 export interface StoryRow {
   id: string; version: number; draft: Draft; live: WinnerStory | null; updated: string;
 }
-export const categories: StoryCategory[] = ["Bisnis & Kewirausahaan","Riset & Karya Tulis","Inovasi & Teknologi","Desain & Kreatif","Lainnya"];
 export const emptyDraft = (): Draft => ({
-  title:"", cardTitle:"", category:"Lainnya", coverLabel:"", accent:"moss", photo:"", caption:"",
+  title:"", cardTitle:"", category:"", coverLabel:"", accent:"moss", photo:"", caption:"",
   participants:"", participantType:"Individu", competition:"", achievement:"", campus:"", level:"",
   year:"", body:[], credits:[], achievementChecked:false, publicationApproved:false, featured:false,
 });
@@ -52,8 +52,13 @@ export function mediaIds(d: Draft) {
 }
 export function publicationIssue(d: Draft) {
   if (!d.title.trim() || d.title.trim() === "Kisah tanpa judul") return "Beri judul kisah sebelum menerbitkan.";
+  if (unresolvedField(d.category)) return "Tentukan bidang kisah sebelum menerbitkan.";
   if (!d.participants.trim() || !d.competition.trim() || !d.achievement.trim() || !/^\d{4}$/.test(d.year))
     return "Lengkapi nama peserta atau tim, lomba, pencapaian, dan tahun.";
+  const year = Number(d.year);
+  const currentYear = new Date().getUTCFullYear();
+  if (year < 1900 || year > currentYear) return "Tahun pencapaian harus masuk akal dan tidak berada di masa depan.";
+  if (!d.level.trim()) return "Isi tingkat lomba atau tulis Belum diketahui jika belum dapat dipastikan.";
   if (!d.body.some(b=>b.kind!=="photo" && blockText(b).trim())) return "Tambahkan isi wawancara.";
   if (d.credits.some(c=>!c.name.trim() || c.profiles?.some(p=>!/^https?:\/\//i.test(p.url)))) return "Lengkapi nama kredit dan tautan akun, atau hapus baris kosong.";
   if (!d.achievementChecked || !d.publicationApproved) return "Periksa pencapaian dan catat izin publikasi terlebih dahulu.";

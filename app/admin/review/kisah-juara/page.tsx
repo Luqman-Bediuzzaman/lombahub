@@ -1,3 +1,5 @@
+import { FieldManager } from "@/components/editorial/field-manager";
+import { safeFieldCatalog } from "@/lib/editorial/field-store";
 import Link from "next/link";
 import { requireOwner } from "@/lib/editorial/owner";
 import { summaries } from "@/lib/editorial/store";
@@ -60,6 +62,7 @@ export default async function StoryDesk({ searchParams }: { searchParams: Promis
     <header className={styles.heading}><h1>Kisah Juara</h1>
       <form action={startStory}><button className="button button-primary">Buat kisah</button></form>
     </header>
+    <FieldManager initial={await safeFieldCatalog()}/>
     {all.length === 0 ? <div className={styles.empty}><h2>Belum ada kisah</h2><p>Pilih “Buat kisah” untuk mulai menulis hasil wawancara pertama.</p></div> :
       <section className={styles.panel} aria-label="Daftar naskah">
         <form key={q} action={path} className={styles.search} role="search" aria-label="Cari kisah redaksi">

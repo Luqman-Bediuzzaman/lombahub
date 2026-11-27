@@ -33,14 +33,17 @@ export function getFitSignals(competition: Competition, profile: UserProfile): F
     }
   }
 
-  if (competition.feeStatus === "Gratis") {
+  const eligibility = assessEligibility(competition, profile);
+  const feeCheck=eligibility.checks.find(c=>c.requirement.field==="fee"&&["free","paid"].includes(c.requirement.rule));
+  const teamCheck=eligibility.checks.find(c=>c.requirement.field==="teamSize"&&c.requirement.rule==="team");
+  if (competition.feeStatus === "Gratis" && feeCheck?.state==="match") {
     if (hasBudgetAnswer(profile)) score += profile.budget === 0 ? 2 : 1;
-    reasons.push("Tidak ada biaya pendaftaran");
-  } else if (competition.feeCurrency && competition.feeCurrency !== "IDR") {
+    reasons.push(competition.feeNote?.trim()?"Pendaftaran awal gratis; periksa catatan biaya":"Tidak ada biaya pendaftaran");
+  } else if (competition.feeStatus === "Berbayar" && competition.feeCurrency && competition.feeCurrency !== "IDR") {
     tradeoffs.push("Biaya dengan mata uang berbeda dari anggaran rupiah perlu diperiksa manual");
-  } else if (competition.feeUnit && competition.feeUnit!=="Per orang") {
+  } else if (competition.feeStatus === "Berbayar" && competition.feeUnit && competition.feeUnit!=="Per orang") {
     tradeoffs.push("Satuan biaya perlu diperiksa sebelum dibandingkan dengan anggaran pribadi");
-  } else if (competition.feeAmount !== null && hasBudgetAnswer(profile)) {
+  } else if (competition.feeStatus === "Berbayar" && competition.feeAmount !== null && hasBudgetAnswer(profile) && (feeCheck?.state==="match"||feeCheck?.state==="preference-conflict")) {
     if (competition.feeAmount <= profile.budget) {
       score += 1;
       reasons.push("Biaya pendaftaran sesuai anggaranmu");
@@ -50,7 +53,6 @@ export function getFitSignals(competition: Competition, profile: UserProfile): F
     }
   }
 
-  const eligibility = assessEligibility(competition, profile);
   if (eligibility.state === "eligible") {
     score += 3;
     reasons.push("Persyaratan sesuai dengan profilmu");
@@ -64,15 +66,18 @@ export function getFitSignals(competition: Competition, profile: UserProfile): F
     tradeoffs.push("Lengkapi profil untuk memeriksa persyaratan");
   }
 
-  if (competition.participation === "Tim" && competition.minTeamSize && hasTeamAnswer(profile)) {
+  if (competition.participation === "Tim" && hasTeamAnswer(profile) && (teamCheck?.state==="match"||teamCheck?.state==="preference-conflict")) {
     if (!profile.canJoinTeam) {
       score -= 1;
       tradeoffs.push("Lomba ini memerlukan tim");
-    } else if (profile.availableTeamMembers < competition.minTeamSize) {
+    } else if (competition.maxTeamSize !== null && profile.availableTeamMembers > competition.maxTeamSize) {
+      score -= 1;
+      tradeoffs.push(`Jumlah anggota melebihi maksimum ${competition.maxTeamSize} orang`);
+    } else if (competition.minTeamSize !== null && profile.availableTeamMembers < competition.minTeamSize) {
       tradeoffs.push(`Tim perlu beranggotakan minimal ${competition.minTeamSize} orang`);
-    } else {
+    } else if (teamCheck?.state==="match" && competition.minTeamSize !== null && competition.maxTeamSize !== null) {
       score += 1;
-      reasons.push("Jumlah anggota tim saat ini memenuhi batas minimum");
+      reasons.push("Jumlah anggota tim saat ini memenuhi batas yang tercatat");
     }
   }
 

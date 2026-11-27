@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { UserProfile, WorkspaceItem, WorkspaceStatus, Competition } from "@/lib/types";
+import {fieldLabel,findField,type FieldEntry,type FilterLabels} from "@/lib/editorial/fields";
 import { EMPTY_PROFILE, restoreProfile } from "@/lib/profile-context";
 import { competitions as demoCompetitions } from "@/lib/demo-data";
 
@@ -13,6 +14,8 @@ const emptyProfile = EMPTY_PROFILE;
 
 type AppContextValue = {
   competitions: Competition[];
+  fields: FieldEntry[];
+  filterLabels?: FilterLabels;
   catalogMode: "demo" | "live" | "unavailable";
   profile: UserProfile;
   updateProfile: (profile: UserProfile) => void;
@@ -31,8 +34,9 @@ type AppContextValue = {
 
 const AppContext = createContext<AppContextValue | null>(null);
 
-export function AppProvider({ children, competitions = demoCompetitions, catalogMode = "demo" }: { children: ReactNode; competitions?: Competition[]; catalogMode?: "demo" | "live" | "unavailable" }) {
-  const [profile, setProfile] = useState<UserProfile>(emptyProfile);
+export function AppProvider({ children, competitions = demoCompetitions, catalogMode = "demo", fields = [], filterLabels }: { children: ReactNode; competitions?: Competition[]; catalogMode?: "demo" | "live" | "unavailable"; fields?: FieldEntry[]; filterLabels?: FilterLabels }) {
+  const [storedProfile, setProfile] = useState<UserProfile>(emptyProfile);
+  const profile = useMemo(()=>({...storedProfile,preferredCategories:[...new Set((Array.isArray(storedProfile.preferredCategories)?storedProfile.preferredCategories.filter(c=>typeof c==="string"):[]).map(c=>fieldLabel(fields,c)))]}),[storedProfile,fields]);
   const [workspace, setWorkspace] = useState<WorkspaceItem[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
@@ -66,15 +70,15 @@ export function AppProvider({ children, competitions = demoCompetitions, catalog
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(storedProfile));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
       localStorage.setItem(COMPARE_KEY, JSON.stringify(compareIds));
     } catch {
       // The current session remains usable even if persistence is unavailable.
     }
-  }, [profile, workspace, compareIds, hydrated]);
+  }, [storedProfile, workspace, compareIds, hydrated]);
 
-  const updateProfile = useCallback((next: UserProfile) => setProfile(next), []);
+  const updateProfile = useCallback((next: UserProfile) => setProfile({...next,preferredCategories:[...new Set(next.preferredCategories.map(c=>findField(fields,c)?.key??c))]}), [fields]);
   const resetProfile = useCallback(() => setProfile(emptyProfile), []);
 
   const isSaved = useCallback((competitionId: string) => workspace.some((item) => item.competitionId === competitionId), [workspace]);
@@ -116,7 +120,7 @@ export function AppProvider({ children, competitions = demoCompetitions, catalog
     setWorkspace((current) => current.filter((item) => item.competitionId !== competitionId));
   }, []);
 
-  const value = useMemo(() => ({ competitions, catalogMode, profile, updateProfile, resetProfile, workspace, isSaved, toggleSaved, updateStatus, toggleChecklist, updateNotes, compareIds, toggleCompare, removeFromWorkspace, hydrated }), [competitions, catalogMode, profile, updateProfile, resetProfile, workspace, isSaved, toggleSaved, updateStatus, toggleChecklist, updateNotes, compareIds, toggleCompare, removeFromWorkspace, hydrated]);
+  const value = useMemo(() => ({ competitions, fields, filterLabels, catalogMode, profile, updateProfile, resetProfile, workspace, isSaved, toggleSaved, updateStatus, toggleChecklist, updateNotes, compareIds, toggleCompare, removeFromWorkspace, hydrated }), [competitions, fields, filterLabels, catalogMode, profile, updateProfile, resetProfile, workspace, isSaved, toggleSaved, updateStatus, toggleChecklist, updateNotes, compareIds, toggleCompare, removeFromWorkspace, hydrated]);
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
 }

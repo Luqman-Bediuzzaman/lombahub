@@ -1,3 +1,4 @@
+import {isPlaceholderSource} from "@/lib/opportunity-evidence";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { publicCatalog } from "@/lib/editorial/opportunity-store";
@@ -13,7 +14,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
   const competitions=result.items;
   const competition = competitions.find((item) => item.slug === slug);
   if (!competition) notFound();
-  const officialSourceUrl = /^https?:\/\//i.test(competition.sourceUrl?.trim() ?? "") ? competition.sourceUrl.trim() : null;
+  const officialSourceUrl = !isPlaceholderSource(competition.sourceUrl) && /^https?:\/\//i.test(competition.sourceUrl?.trim() ?? "") ? competition.sourceUrl.trim() : null;
   const related = competitions.filter((item) => item.id !== competition.id && (item.discipline === competition.discipline || item.category === competition.category)).slice(0, 2);
   return (
     <div className="page-stack page-compact opportunity-detail-page">

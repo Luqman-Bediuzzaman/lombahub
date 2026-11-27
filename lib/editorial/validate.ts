@@ -1,4 +1,4 @@
-import { categories, emptyDraft, type Block, type Draft, type Span } from "./model";
+import { emptyDraft, type Block, type Draft, type Span } from "./model";
 import type { StoryCredit } from "../story-credits";
 
 function object(v:unknown):Record<string,unknown> {
@@ -61,7 +61,7 @@ export function validateDraft(input:unknown):Draft {
   const r=object(input),d=emptyDraft();
   for (const k of ["title","cardTitle","coverLabel","caption","participants","competition","achievement","campus","level","year"] as const) d[k]=text(r[k],500).trim();
   if (!d.title) throw new Error("Isi judul terlebih dahulu.");
-  d.category=choice(r.category,categories);
+  d.category=text(r.category,500).trim();
   d.accent=choice(r.accent,["moss","clay","slate"] as const);
   d.participantType=choice(r.participantType,["Tim","Individu"] as const);
   d.photo=media(r.photo);d.body=validateBody(r.body);d.credits=list(r.credits,80).map(credit);

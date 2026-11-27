@@ -1,0 +1,48 @@
+JEJAKARSA V3 — IMPOR JSON PENGATURAN FILTER
+
+Basis: Jejakarsa_Audit_Full.zip + Jejakarsa_V3_Patch_Filter_Tim.zip.
+Patch ini hanya mengubah panel Kelola filter bersama di admin Cari Lomba dan Kisah Juara.
+Tidak mengubah JSON draf lomba, impor naskah kisah, data terbit, struktur database, dependensi atau tampilan publik.
+
+PEMASANGAN
+1. Hentikan server (Ctrl+C). Cadangkan source dan database lokal/produksi.
+2. Ekstrak ZIP patch, gabungkan isi dengan root lombahub v3; timpa file yang sama. Jangan menghapus folder utama.
+3. Jalankan node scripts/audit-regression.cjs, npm run typecheck, npm run build, lalu npm run dev.
+4. Buka salah satu dari /admin/review/cari-lomba atau /admin/review/kisah-juara. Kelola filter > Impor JSON.
+5. Isi contoh JSON atau tempel hasil Gemini. Periksa JSON > tinjau daftar perubahan > Simpan perubahan.
+6. Untuk produksi, tabel jk_field_registry harus sudah dipasang dari patch Filter dan Tim sebelumnya. Tidak ada migrasi baru.
+   Jika masih menggunakan SQLite, data lokal tidak tersinkron otomatis ke Supabase.
+7. Setelah pengujian, commit dan push seperti biasa. Penyimpanan pengaturan melalui admin berikutnya tidak membutuhkan build/push.
+
+MANUAL
+- Bidang: tambah, sunting nama/padanan, arsipkan, aktifkan kembali, gabungkan. Arsip bukan penghapusan permanen; data konten lama tetap ditemukan.
+- Biaya/peserta/format: nama tampilan bisa diubah, padanan bisa ditambah beberapa sekaligus (satu per baris), disunting atau dihapus.
+- Nama tampilan kosong mengembalikan label baku. Nama tampilan lama dipertahankan sebagai padanan untuk kompatibilitas impor.
+- Tidak boleh menghapus nilai baku atau membuat nilai baku baru. Itu terhubung ke logika rekomendasi/kelayakan.
+
+JSON
+{
+  "fields": [
+    {"name": "Robotika", "aliases": ["Robotics"]}
+  ],
+  "filters": [
+    {"kind": "feeStatus", "value": "Gratis", "aliases": ["Free", "Tanpa biaya", "Free of charge"]},
+    {"kind": "participation", "value": "Tim", "aliases": ["Team"]},
+    {"kind": "mode", "value": "Online", "label": "Daring", "aliases": ["Virtual"]}
+  ]
+}
+
+fields dan filters opsional, tetapi minimal salah satunya ada. Field name cocok dengan nama atau padanan yang sudah terdaftar: tambahkan padanan saja; jika belum ada, buat bidang baru. Jangan masukkan fields yang tidak relevan. Bidang diarsipkan perlu diaktifkan manual. Penggantian nama bidang, penggabungan, penghapusan padanan bidang, dan pengarsipan dilakukan manual agar hubungan data tidak terputus.
+
+filters: kind dan value wajib. Nilai baku persis:
+feeStatus: Gratis, Berbayar, Belum diketahui
+participation: Individu, Tim, Individu atau Tim
+mode: Online, Offline, Hybrid
+label opsional (kosong = kembali ke label baku); aliases opsional (array string tambahan); removeAliases opsional (array string padanan lama untuk nilai tersebut yang akan dihapus). Contoh mengganti istilah lama:
+{"filters":[{"kind":"feeStatus","value":"Gratis","removeAliases":["Free"],"aliases":["No entry fee"]}]}
+Pastikan padanan yang hendak dihapus memang terdaftar. Jangan menambahkan dan menghapus padanan yang sama dalam satu entri. Jangan memakai alias ambigu seperti Gratis tahap awal untuk Gratis. Semua kunci yang tidak dikenali ditolak.
+
+Impor bersifat menambah atau memperbarui yang diminta, bukan mengganti seluruh daftar. Batas JSON 40.000 karakter, 100 entri bidang, 30 entri filter; setiap daftar padanan masukan maksimal 30; maksimal 30 padanan per bidang dan 150 padanan filter baku keseluruhan. Nama maksimal 120 karakter. Preview tidak menulis perubahan pengaturan. Simpan memvalidasi ulang seluruh JSON, mengecek versi registry, dan menulis satu perubahan registry. Jika ada kesalahan, tidak ada perubahan parsial. Tidak memublikasikan lomba/kisah. Jika daftar telah berubah, muat ulang halaman.
+
+PENGUJIAN
+20 kelompok uji regresi lulus di Node 22.16 dengan SQLite sementara, termasuk preview read-only, impor batch, duplikat, validasi enum, konflik, penghapusan padanan, pemetaan saat menyimpan draf, versi usang, dan penolakan sesi tidak sah. Sintaks 81 berkas dan 254 impor lokal diperiksa. Typecheck ketat modul parser lulus dengan target/lib sesuai tsconfig. Framework Next/React dimock oleh skrip audit. Build Next.js penuh, tampilan browser, dan Supabase produksi belum diuji di lingkungan ini; uji pada komputer pengguna sebelum deployment.

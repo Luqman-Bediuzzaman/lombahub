@@ -1,0 +1,35 @@
+JEJAKARSA V3 — PATCH INTEGRITAS KISAH JUARA
+
+BASIS DAN PEMASANGAN
+Basis: Audit Full V3 + Patch Filter Tim + Patch Impor JSON Filter + Patch Pemeriksaan Cari Lomba.
+Jika Pemeriksaan Cari Lomba belum dipasang, pasang ZIP tersebut terlebih dahulu, kemudian ZIP ini. Jangan dibalik: scripts/audit-regression.cjs pada ZIP ini memuat uji kedua sistem.
+Hentikan dev server; cadangkan proyek serta .jejakarsa-local. Ekstrak ke root proyek, gabungkan/timpa berkas yang sesuai. Jangan hapus folder app/components/lib.
+Tidak ada migrasi SQL baru, perubahan env, dependensi, struktur database, autentikasi atau registry filter. Jangan menimpa .git maupun database.
+Jalankan node scripts/audit-regression.cjs, npm run typecheck, npm run build, npm run dev. Uji dengan database lokal salinan, bukan Supabase produksi. Jika semuanya baik, commit/push.
+
+PERUBAHAN
+1. Panel Impor naskah Markdown yang sudah ada dipasang kembali pada Isi wawancara. Ada pratinjau, contoh, append dan replace dengan konfirmasi. Editor dimuat ulang hanya ketika impor diterapkan; data profil, kredit, sampul dan ID tetap. Replace memang mengganti seluruh isi wawancara; append tidak menghapus isi lama. Impor tidak menyimpan atau menerbitkan otomatis.
+2. Pembaca DOM editor mempertahankan tabel, sorotan, garis pemisah, daftar, heading, quote, foto dan caption. Validasi format dilakukan pada perubahan DOM. Bentuk yang tidak didukung (sel gabung, tabel bertingkat, daftar bertingkat) ditolak; save/publish diblokir saat format editor invalid. Pengguna dapat mengurungkan perubahan atau mengganti isi melalui impor dengan konfirmasi. Editor masih contentEditable; bukan editor spreadsheet, tidak ada toolbar pengaturan kolom/baris khusus. Paste biasa tetap teks polos; gunakan panel impor untuk Markdown.
+3. Tabel artikel menggunakan kepala kolom semantik, border, padding, pembungkusan kata, dan scroll internal. Sorotan dan divider menggunakan stylesheet struktur yang sebelumnya tidak dipakai. Komponen StoryBody dipakai juga oleh Detail Lomba, sehingga fitur baru opt-in (structured=true) hanya untuk Kisah Juara. Pemanggilan default Cari Lomba tetap sama, tidak mengubah logika atau tampilan deskripsi lomba.
+4. Preview admin menggunakan kelas page-compact dan stylesheet detail yang sama dengan halaman publik. Lebar panel admin masih dapat berbeda dengan halaman publik. Label highlight 'Pilihan redaksi' hanya jika featured=true; jika tidak, 'Kisah terbaru'.
+5. Persetujuan: perubahan identitas peserta, kompetisi, pencapaian, kampus, tingkat atau tahun membatalkan pemeriksaan pencapaian dan izin publikasi lama. Perubahan judul, bidang, isi wawancara, foto/caption, kredit, label sampul membatalkan izin publikasi lama saja. Warna templat dan pilihan redaksi tidak membatalkan keduanya. Jika sebelumnya sudah disetujui, simpan draf revisi terlebih dulu sebelum konfirmasi ulang. Server menolak publish langsung yang mewarisi persetujuan lama, dan membatalkan flag terkait pada save. Versi terbit tidak berubah sampai penerbitan ulang yang sah. Koreksi ejaan isi pun dianggap perubahan secara konservatif; redaksi perlu memastikan izin tetap berlaku. Sistem tidak bisa membuktikan persetujuan nyata hanya dari checkbox.
+6. Tahun harus 1900 sampai tahun saat ini, tingkat wajib diisi (boleh 'Belum diketahui' jika belum dapat dipastikan); validasi berlaku saat publish. Draf lama dan artikel terbit tidak otomatis diubah. Label dan batas input kredit diselaraskan dengan validator.
+
+YANG DIPERTAHANKAN
+- Data publik dan draf, foto, permalink, riwayat Git, carousel, filter, tampilan utama, autentikasi, tabel Supabase, cron, seluruh Cari Lomba, rekomendasi dan profil.
+- Urutan mobile informasi pencapaian sudah benar (grid-row:1 pada <=900px), maka tidak diubah.
+- Bagikan Prestasi dan Google Forms tidak diubah; URL aktif dan isi formulir belum diverifikasi. Jangan menganggap izin kontak sama dengan izin publikasi.
+- Tidak menambah kolom bukti privat, mengganti sistem upload foto atau membuat sistem akun baru. Hal ini perlu keputusan redaksi tersendiri. Data struktur yang sudah hilang dari versi lama tidak dapat dipulihkan otomatis; impor ulang dari sumber asli ke draf jika perlu.
+
+UJI AKTUAL
+- 29 kelompok regresi lulus pada SQLite sementara dan framework stub, termasuk seluruh uji Cari Lomba; uji publikasi lama disesuaikan untuk alur konfirmasi baru. Tidak ada database produksi yang disentuh.
+- Strict TypeScript untuk model, validator, pembaca DOM dan aturan persetujuan lulus menggunakan tsc global.
+- Chromium terisolasi dengan hasil render StoryBody, stylesheet asli dan pembaca DOM aktual: 360,390,768,1440 px lulus; tabel 2 dan 6 kolom, header semantik, scroll hanya di wrapper, edit paragraf dan sel, tabel/aside/hr/list tetap tersimpan. Bukan render aplikasi Next lengkap.
+- npm ci offline gagal ENOTCACHED karena paket tidak ada di cache; build/typecheck Next lengkap, integrasi React editor di aplikasi, Safari/iPhone, Supabase/Vercel dan Google Forms belum diuji.
+
+UJI MANUAL SETELAH PEMASANGAN
+1. Buat draf uji dengan panel Impor naskah > Coba contoh. Terapkan, tambah teks, edit satu sel; simpan dan buka ulang. Pastikan tabel, tebal/miring, divider dan sorotan tetap ada.
+2. Gunakan pratinjau dan uji desktop serta HP 360-390px. Tabel sempit harus terbaca; tabel lebar harus scroll di dalam tabel, bukan halaman.
+3. Uji append dan replace (replace menghapus isi lama termasuk referensi foto dalam body, bukan sampul/kredit). Batalkan konfirmasi replace untuk menguji bahwa isi tetap ada.
+4. Isi tingkat, tahun dan identitas uji, centang dua konfirmasi, terbitkan. Sunting pencapaian atau isi. Coba publish tanpa simpan/konfirmasi ulang: harus ditolak. Simpan, konfirmasi ulang bagian yang terdampak, publish. Permalink tidak berubah, versi publik lama tetap ada sebelum publish ulang.
+5. Uji foto draf, tarik publikasi, periksa daftar dan pencarian; uji Cari Lomba sekali lagi sebelum deployment. Form eksternal cek sebagai pengguna non-admin di browser privat.

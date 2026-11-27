@@ -19,6 +19,7 @@ function choice<T extends string>(v:unknown,choices:readonly T[]):T {
   if (!choices.includes(v as T)) throw new Error("Salah satu pilihan editor tidak dikenali.");
   return v as T;
 }
+function bool(v:unknown):boolean {if(typeof v!=="boolean")throw new Error("Status wajib harus true atau false.");return v;}
 function integer(v:unknown,allowNull=true,max=10000000000):number|null {
   if (v===null && allowNull) return null;
   if (typeof v!=="number" || !Number.isSafeInteger(v)||v<0||v>max) throw new Error("Nominal atau jumlah peserta tidak valid.");
@@ -55,7 +56,7 @@ export function validateOpportunity(input:unknown):OpportunityDraft {
   for (const k of ["title","edition","organizer","submitter","category","discipline","theme","prize","location","feeNote","institutionRules","regionRules","verificationNote"] as const) d[k]=str(r[k],k==="regionRules"||k==="institutionRules"||k==="verificationNote"?3000:500);
   d.summary=str(r.summary,800);d.description=str(r.description,20000);
   d.scope=choice(r.scope,scopes);
-  d.level=unique(arr(r.level,5).map(x=>choice(x,educationLevels)),x=>x,"jenjang");
+  d.level=unique(arr(r.level,educationLevels.length).map(x=>choice(x,educationLevels)),x=>x,"jenjang");
   d.eligibilityIndonesia=choice(r.eligibilityIndonesia,["Ya","Tidak","Belum dipastikan"] as const);
   d.participation=choice(r.participation,["Individu","Tim","Individu atau Tim"] as const);
   d.minTeamSize=integer(r.minTeamSize,true,1000);d.maxTeamSize=integer(r.maxTeamSize,true,1000);
@@ -101,7 +102,7 @@ export function validateOpportunity(input:unknown):OpportunityDraft {
   if (v.review==="verified" && (!d.sources.find(y=>y.id===v.sourceId)?.url || !v.sourceId || !v.location || !v.quote || !(d.sources.find(y=>y.id===v.sourceId)?.title||"").trim() || !d.sources.find(y=>y.id===v.sourceId)?.checkedAt || d.sources.find(y=>y.id===v.sourceId)?.kind==="Lainnya")) throw new Error(`Ketentuan “${v.label}” baru boleh ditandai diperiksa setelah sumber resmi, tanggal, lokasi, dan kutipan diisi.`);
   return v;}),x=>x.id,"persyaratan");
   d.preparation=unique(arr(r.preparation,100).map(x=>{const s=obj(x);const v={
-    id:stableId(s.id),title:str(s.title,400),detail:str(s.detail,1500),mandatory:s.mandatory===true,sourceId:str(s.sourceId,60),
+    id:stableId(s.id),title:str(s.title,400),detail:str(s.detail,1500),mandatory:bool(s.mandatory),sourceId:str(s.sourceId,60),
   }; if (v.sourceId&&!knownSources.has(v.sourceId)) throw new Error(`Sumber pada langkah “${v.title}” tidak ditemukan.`);
   // Draf boleh belum lengkap. Kewajiban tanpa sumber menjadi peringatan pemeriksaan pra-terbit.
   return v;}),x=>x.id,"persiapan");
