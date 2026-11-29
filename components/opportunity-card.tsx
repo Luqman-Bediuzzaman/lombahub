@@ -35,35 +35,49 @@ export function OpportunityCardActions({ competitionId }: { competitionId: strin
 export function OpportunityCard({ competition, compact = false, posterGrid = false, listStyle = false }: { competition: Competition; compact?: boolean; posterGrid?: boolean; listStyle?: boolean }) {
   const { profile } = useApp();
   const assessment = assessEligibility(competition, profile);
-  const fit = getFitSignals(competition, profile);
   const hasProfile = Boolean(profile.educationLevel);
+  // Shared compact presentation for home, catalog and related competitions.
+  const discoveryCard = compact && (posterGrid || listStyle);
+  const hasContext = hasRecommendationContext(profile);
+  const showPersonalStatus = discoveryCard ? hasContext : true;
+  // Legacy detailed cards may still show a fit explanation. Compact cards do not.
+  const fit = !discoveryCard && hasContext ? getFitSignals(competition, profile) : null;
+  const discoveryStateLabel = assessment.state === "eligible" ? "Sesuai profil" : assessment.state === "not-eligible" ? "Belum sesuai" : "Cek syarat";
+  const participationLabel = competition.participation === "Individu atau Tim" ? "Individu/Tim" : competition.participation;
+  const fullFee = formatCompetitionFee(competition);
+  const shortFee = fullFee === "Gratis (pendaftaran)" ? "Gratis (daftar)" : fullFee === "Berbayar · nominal belum diumumkan" ? "Berbayar (nominal belum ada)" : fullFee;
   const stateTone = assessment.state === "eligible" ? "green" : assessment.state === "not-eligible" ? "red" : "amber";
   const stateLabel = !hasProfile ? "Lengkapi profil" : assessment.state === "eligible" ? "Sesuai profil" : assessment.state === "not-eligible" ? "Belum sesuai" : "Perlu pemeriksaan";
 
   return (
-    <article className={`opportunity-card ${compact ? "opportunity-card-compact" : ""}${posterGrid ? " opportunity-card-poster-grid" : ""}${listStyle ? " opportunity-list-card" : ""}`}>
+    <article className={`opportunity-card ${compact ? "opportunity-card-compact" : ""}${posterGrid ? " opportunity-card-poster-grid" : ""}${listStyle ? " opportunity-list-card" : ""}${discoveryCard ? " opportunity-card-refined" : ""}`}>
+      {!posterGrid && <Link href={`/opportunities/${competition.slug}`} className="opportunity-hit-link" aria-label={`Buka detail ${competition.title}`} draggable={false}/>}
       {!posterGrid && !listStyle && <div className="opportunity-card-top">
         <span className={`category-marker ${categoryClass[competition.category] ?? "category-sage"}`}>{competition.discipline.slice(0, 1)}</span>
         <OpportunityCardActions competitionId={competition.id}/>
       </div>}
       <div className="opportunity-card-body">
         {listStyle ? <div className="opportunity-card-heading"><div className="opportunity-meta-line"><span>{competition.category}</span><span className="meta-dot">·</span><span>{competition.mode}</span></div><OpportunityCardActions competitionId={competition.id}/></div> : <div className="opportunity-meta-line"><span>{competition.category}</span><span className="meta-dot">·</span><span>{competition.mode}</span></div>}
-        <Link href={`/opportunities/${competition.slug}`} className="opportunity-title-link"><h3>{competition.title}</h3></Link>
+        {discoveryCard ? <div className="opportunity-identity">
+          <div className="opportunity-title-link"><h3>{competition.title}</h3></div>
+          <p className="opportunity-organizer">{competition.organizer}</p>
+        </div> : <>
+        <div className="opportunity-title-link"><h3>{competition.title}</h3></div>
         <p className="opportunity-organizer">{competition.organizer}</p>
+        </>}
         {!compact && <p className="opportunity-summary">{competition.summary}</p>}
-        {hasRecommendationContext(profile) && (fit.reasons.length > 0 || fit.tradeoffs.length > 0) && <div className="fit-signal-row"><Icon name={fit.reasons.length > 0 ? "check" : "alert"} size={12}/><span>{fit.reasons[0] ?? fit.tradeoffs[0]}</span></div>}
+        {fit && (fit.reasons.length > 0 || fit.tradeoffs.length > 0) && <div className="fit-signal-row"><Icon name={fit.reasons.length > 0 ? "check" : "alert"} size={12}/><span>{fit.reasons[0] ?? fit.tradeoffs[0]}</span></div>}
       </div>
       <div className="opportunity-facts">
-        <div aria-label={posterGrid ? `Batas pendaftaran ${formatDate(competition.deadline)}` : undefined}><Icon name="calendar" size={14}/><span>{posterGrid ? formatDate(competition.deadline) : `Daftar sampai ${formatDate(competition.deadline)}`}</span></div>
-        <div><Icon name="wallet" size={14}/><span>{formatCompetitionFee(competition)}</span></div>
-        <div><Icon name="users" size={14}/><span>{formatTeam(competition)}</span></div>
+        <div><Icon name="calendar" size={14}/><span>{discoveryCard ? `Daftar s/d ${formatDate(competition.deadline)}` : posterGrid ? formatDate(competition.deadline) : `Daftar sampai ${formatDate(competition.deadline)}`}</span></div>
+        <div><Icon name="wallet" size={14}/><span>{discoveryCard ? shortFee : fullFee}</span></div>
+        <div><Icon name="users" size={14}/><span>{discoveryCard ? participationLabel : formatTeam(competition)}</span></div>
       </div>
       <div className="eligibility-strip">
-        <div className="eligibility-strip-main">
-          <Badge tone={stateTone} dot>{stateLabel}</Badge>
-          {hasProfile && <span className="eligibility-mini-copy">{assessment.matched} pemeriksaan sesuai</span>}
-        </div>
-        <Link href={`/opportunities/${competition.slug}`} className="text-link">Lihat detail <Icon name="arrowUpRight" size={13}/></Link>
+        {showPersonalStatus && <div className="eligibility-strip-main">
+          <Badge tone={stateTone} dot>{discoveryCard ? discoveryStateLabel : stateLabel}</Badge>
+          {!discoveryCard && hasProfile && <span className="eligibility-mini-copy">{assessment.matched} pemeriksaan sesuai</span>}
+        </div>}
       </div>
     </article>
   );

@@ -13,7 +13,7 @@ const INTERVAL_MS = 5000;
  * tetangga terlihat. Scroll-snap memberi dukungan swipe native pada Android/iOS.
  * Tiga rangkaian identik menjaga tetangga slide tetap sama saat loop di-reset.
  */
-export function StoryHome({stories = getPublicStories().slice(0, 5)}: {stories?: WinnerStory[]} = {}) {
+export function StoryHome({stories = getPublicStories().slice(0, 5), archive = false}: {stories?: WinnerStory[]; archive?: boolean} = {}) {
   const length = stories.length;
   const loop = length > 1;
   const slides = loop ? [...stories, ...stories, ...stories] : stories;
@@ -176,14 +176,14 @@ export function StoryHome({stories = getPublicStories().slice(0, 5)}: {stories?:
   if (!length) return null;
 
   return (
-    <section className="kj-home kj-showcase" aria-labelledby="kj-home-heading">
-      <div className="kj-showcase-heading">
+    <section className="kj-home kj-showcase" aria-label={archive ? "Kisah pilihan" : undefined} aria-labelledby={archive ? undefined : "kj-home-heading"}>
+      {!archive && <div className="kj-showcase-heading">
         <div className="kj-showcase-title">
           <h2 id="kj-home-heading">Kisah Juara</h2>
           <p className="kj-showcase-subtitle">Pengalaman mahasiswa mengikuti lomba</p>
         </div>
-        <Link href="/kisah-juara" className="section-link">Lihat semua kisah <Icon name="arrow" size={15}/></Link>
-      </div>
+        <Link href="/kisah-juara" className="section-link">Lihat semua kisah <Icon name="chevronRight" size={15}/></Link>
+      </div>}
 
       <div
         className="kj-carousel"
@@ -213,19 +213,18 @@ export function StoryHome({stories = getPublicStories().slice(0, 5)}: {stories?:
                 aria-label={`${realIndex(physicalIndex) + 1} dari ${length}: ${story.title}`}
                 aria-hidden={clone ? true : undefined}
               >
-                <article className="kj-carousel-story">
-                  <Link href={`/kisah-juara/${story.slug}`} className="kj-carousel-visual" tabIndex={clone ? -1 : undefined} aria-label={`Baca kisah: ${story.title}`}>
+                <Link href={`/kisah-juara/${story.slug}`} className="kj-carousel-story" tabIndex={clone ? -1 : undefined} aria-label={`Baca kisah: ${story.title}`} draggable={false}>
+                  <div className="kj-carousel-visual">
                     <StoryCover story={story} size="feature"/>
-                  </Link>
+                  </div>
                   <div className="kj-carousel-copy">
-                    <span className="kj-carousel-meta">{story.category}</span>
-                    <h3><Link href={`/kisah-juara/${story.slug}`} tabIndex={clone ? -1 : undefined}>{story.title}</Link></h3>
+                    <span className="kj-carousel-meta">{archive && story.featured ? "Pilihan redaksi · " : ""}{story.category}</span>
+                    <h3>{story.title}</h3>
                     <div className="kj-carousel-bottom">
-                      <span className="kj-carousel-person">{story.participants} · {story.year}</span>
-                      <Link href={`/kisah-juara/${story.slug}`} className="kj-carousel-read" tabIndex={clone ? -1 : undefined}>Baca kisah <Icon name="arrow" size={15}/></Link>
+                      <span className="kj-carousel-person">{story.participants} · {archive ? story.achievement : story.year}</span>
                     </div>
                   </div>
-                </article>
+                </Link>
               </div>
             );
           })}
@@ -249,7 +248,7 @@ export function StoryHome({stories = getPublicStories().slice(0, 5)}: {stories?:
           <button type="button" className="kj-carousel-pause" onClick={() => setAutoplay((playing) => !playing)} aria-label={autoplay ? "Jeda rotasi otomatis" : "Aktifkan rotasi otomatis"}>{autoplay ? "Jeda" : "Putar"}</button>
         </div>}
       </div>
-      {isSampleCollection(stories) && <p className="kj-demo-note"><Icon name="info" size={13}/> Kisah simulasi, belum berdasarkan wawancara nyata.</p>}
+      {!archive && isSampleCollection(stories) && <p className="kj-demo-note"><Icon name="info" size={13}/> Kisah simulasi, belum berdasarkan wawancara nyata.</p>}
     </section>
   );
 }

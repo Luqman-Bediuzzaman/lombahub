@@ -54,14 +54,14 @@ export function AppFrame({ children }: { children: ReactNode }) {
         {knowledge.map((item) => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={`nav-link ${active(item.href) ? "active" : ""}`}><Icon name={item.icon} size={17}/><span>{item.label}</span></Link>)}
       </nav>
       <div className="sidebar-bottom">
-        <Link href="/about" className="sidebar-about" onClick={() => setMobileOpen(false)}>Tentang Jejakarsa <Icon name="arrowUpRight" size={13}/></Link>
+        <Link href="/about" className="sidebar-about" onClick={() => setMobileOpen(false)}>Tentang Jejakarsa <Icon name="chevronRight" size={13}/></Link>
         <div className="sidebar-foot">{catalogMode === "live" ? "Katalog terbit" : catalogMode==="unavailable"?"Katalog tidak tersedia":"Data contoh"}</div>
       </div>
     </>
   );
 
   return (
-    <div className="app-layout">
+    <div className={`app-layout${pathname.startsWith("/admin") ? "" : " public-interface"}`}>
       <aside className="desktop-sidebar">{sidebar}</aside>
       {mobileOpen && <div className="mobile-scrim" onClick={() => setMobileOpen(false)} />}
       <aside className={`mobile-sidebar ${mobileOpen ? "open" : ""}`}>{sidebar}</aside>

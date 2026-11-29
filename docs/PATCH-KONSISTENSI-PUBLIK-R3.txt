@@ -1,0 +1,53 @@
+JEJAKARSA V3 — KONSISTENSI PUBLIK R3
+
+Basis: ZIP V3 asli + Patch Koreksi Visual + Konsistensi Publik R2.
+R3 bersifat kumulatif terhadap R2; dapat dipasang langsung pada V3 yang sudah
+memakai Patch Koreksi Visual, maupun V3 + R2. Tidak perlu R2 terpisah.
+Cadangkan proyek dan hentikan server. Ekstrak isi ZIP ke root proyek. Timpa
+berkas terkait. Tidak perlu menghapus file, migrasi SQL, npm ci, atau mengubah env.
+
+PERUBAHAN R3
+- OpportunityCard: satu tautan asli (Next Link) untuk area seluruh kartu.
+  Grid memiliki satu tautan pada tile pembungkus poster dan badan kartu.
+  Tombol Simpan dan Bandingkan tetap tombol tersendiri, tidak bersarang dalam tautan.
+  Hit area di luar alur layout; subgrid dan penjajaran metadata dipertahankan.
+- Hapus tautan teks Lihat detail dari kartu. Status profil tetap tampil jika relevan;
+  footer kosong tidak mengambil tinggi tambahan.
+- StoryHome: satu Link untuk slide lengkap, bukan tiga tautan terpisah. Tidak ada
+  teks Baca kisah di dalam slide. Tidak menambah animasi hover slide; mekanisme
+  carousel sebelumnya tetap. StoryCard tidak menampilkan panah yang redundan.
+- Banner Panduan Beranda dan kartu Panduan: seluruh blok adalah tautan, hapus
+  Baca panduan redundan. Banner mempertahankan warna dan diberi lift ringan.
+- Hero, Isi profil, Lihat semua, tombol aksi terpisah, tautan eksternal dipertahankan.
+  Navigasi internal memakai chevron tanpa batang; panah eksternal tetap.
+- CSS khusus elemen yang dihapus dibersihkan; tidak ada library tambahan.
+
+PERILAKU DARI R2 YANG TETAP
+- Beranda: maksimal 9 lomba yang lolos kebijakan asli; 3 per kelompok desktop,
+  2 di layar menengah, 2 vertikal di HP. Kontrol hanya bila lebih dari satu kelompok.
+  Swipe native pada layar sentuh, tombol dan indikator kelompok pada desktop.
+  Tidak ada autoplay pada pilihan lomba. Tidak mengubah seleksi 21 hari.
+- Lomba Serupa menggunakan OpportunityCard yang sama, algoritma pencarian asli.
+- Kisah Juara Beranda/arsip menggunakan StoryHome yang sama.
+
+PENGUJIAN
+- 30 kelompok audit-regression lulus (SQLite sementara dan stub framework).
+- Sintaks TS/TSX dan impor lokal diperiksa oleh audit.
+- CSS parse: globals, visual-kisah, public-discovery lulus.
+- Chromium: 320,390,768,910,1440 px dengan markup dari komponen dan CSS asli
+  serta data sintetis. Hit testing poster, judul, penyelenggara, fakta, status,
+  tombol independen, slide kisah, banner panduan; fokus Enter pada link; tidak
+  ada nested link/button atau overflow horizontal pada kasus uji. Handler
+  Simpan/Bandingkan diuji via mock provider. Bukan uji React/Next.js lengkap.
+- Belum diuji: build/typecheck penuh karena dependensi npm tidak tersedia,
+  integrasi router React, swipe perangkat nyata, dan Vercel produksi.
+
+SETELAH PASANG
+node scripts/audit-regression.cjs
+npm run typecheck
+npm run build
+npm run dev
+
+Periksa klik seluruh area kartu dan dua tombol tersendiri, serta swipe jika
+terdapat >1 kelompok. Jangan mengubah algoritma demi memunculkan carousel jika
+jumlah lomba yang lolos kebijakan memang kurang.

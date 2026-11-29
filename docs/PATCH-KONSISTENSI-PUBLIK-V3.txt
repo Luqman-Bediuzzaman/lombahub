@@ -1,0 +1,40 @@
+JEJAKARSA V3 — Konsistensi kartu, carousel, dan tombol publik
+Basis: .jejakarsa-localV3.zip + Jejakarsa_V3_Patch_Koreksi_Visual.zip.
+Pasang setelah Koreksi Visual. Jangan memasang patch visual lama sesudahnya.
+
+KEPUTUSAN DESAIN
+1. Hero, posisi Kisah Juara pada Beranda, palet, bentuk kartu Grid/List Cari Lomba, dan urutan bagian tidak diganti.
+2. Lomba serupa di Detail Lomba memakai OpportunityCard compact listStyle yang sudah dipakai Beranda. Data related tidak berubah.
+3. Pilihan lomba memakai carousel per kelompok, bukan scroll bebas per kartu atau daftar yang terus bertambah. Maksimal 9 pilihan dari fungsi getHomeDiscovery yang sama. Aturan minimum 21 hari, ranking, profil dan penyaringan lama tetap. Pada viewport >1200px: tiga kartu per halaman; 681–1200px: dua kartu; <=680px: dua kartu bertumpuk vertikal. Halaman akhir boleh lebih sedikit, kartu desktop ditengahkan tanpa memperlebar. Panah dan titik memilih halaman, swipe native scroll-snap. Tidak ada autoplay lomba. Kontrol disembunyikan jika hanya satu halaman. Tinggi carousel stabil mengikuti kelompok tertinggi, sehingga halaman akhir dengan satu kartu bisa menyisakan ruang. Perubahan ini menambah jumlah hasil Beranda, tidak mengubah katalog.
+4. Halaman Kisah Juara memakai komponen StoryHome yang sama dengan Beranda; maksimal lima kisah unggulan, prioritas pilihan redaksi di halaman arsip. Judul halaman tidak diulang, tautan lihat semua tidak muncul di arsip. Informasi pencapaian tetap ditampilkan pada slide arsip; Beranda tetap memakai tahun. Arsip, pencarian, filter dan aturan featuredSlug yang ada tidak berubah. Rotasi kisah, jeda, panah, swipe, dan preferensi reduced-motion lama dipertahankan.
+5. Panah lurus = navigasi dalam Jejakarsa; serong = tautan sumber/layanan eksternal. Tombol utama berisi warna, sekunder border/teks sesuai hierarki. Ukuran tombol utama Beranda (panduan, tersimpan, bagikan prestasi) diselaraskan 44px/12px. Style umum tombol publik diselaraskan 36/40/44px (sm/md/lg), dengan pengecualian khusus halaman dan layar kecil. Tidak semua tombol harus sama ukuran: ikon, filter dan link ringkas punya fungsi berbeda. Admin dikecualikan dari style baru.
+
+FILE
+app/public-discovery.css
+app/kisah-juara/page.tsx
+app/playbook/page.tsx
+components/app-frame.tsx
+components/home-content.tsx
+components/home-opportunity-carousel.tsx (baru)
+components/opportunity-card.tsx
+components/opportunity-detail-client.tsx
+components/stories/story-home.tsx
+components/stories/story-card.tsx
+
+PENGUJIAN
+- 30 kelompok audit-regression lulus menggunakan TypeScript global dan stub framework/SQLite sementara.
+- 12 kombinasi jumlah kartu (1,2,3,4,7,9) dan ukuran kelompok (2,3), handler klik/onScroll diuji dengan mock hooks.
+- Chromium: markup komponen hasil transpile dan CSS asli, lebar 320,390,680,768,910,1440; semua kelompok tersnap ke posisi halaman, kartu sejajar, tidak ada overflow halaman. Empat viewport tambahan untuk kartu terkait dan slide satu kisah pada Beranda/arsip.
+- npm ci --offline tidak berhasil karena paket undici-types belum ada di cache. Typecheck/build Next.js lengkap dan integrasi React serta perangkat HP nyata belum diuji. Jangan menganggap pengujian terisolasi sebagai pengujian produksi.
+
+PEMASANGAN
+Hentikan server. Cadangkan berkas jika ada perubahan lokal setelah Koreksi Visual. Ekstrak patch ke root lombahub v3, timpa berkas yang sesuai. Tidak ada SQL, dependensi baru, perubahan env, database, API, admin, atau lib. Jalankan node scripts/audit-regression.cjs, npm run typecheck, npm run build, npm run dev. Uji dengan data minimal 4 lomba yang memenuhi kebijakan Beranda; jika hasil kurang, panah tidak muncul. Uji klik dan swipe serta ukuran mobile, kemudian cek tombol simpan/bandingkan masih berfungsi. Baru commit/push jika lolos.
+
+
+PENYEMPURNAAN INTERNAL (R2)
+- Pasang ZIP R2 sebagai pengganti ZIP Konsistensi Publik sebelumnya, di atas Koreksi Visual. Tidak ada berkas yang perlu dihapus.
+- app/globals.css: hanya blok aturan kartu ringkas yang sebelumnya khusus Beranda diperluas ke Lomba Serupa, agar dekorasi, flex dan subgrid dipakai bersama.
+- app/public-discovery.css: hapus blok CSS Lomba Serupa yang menduplikasi aturan Beranda; gabungkan selector identitas dan hover.
+- components/opportunity-card.tsx: hitung getFitSignals hanya jika penjelasan benar-benar ditampilkan. assessEligibility untuk status kartu tetap berjalan; algoritma seleksi tidak berubah.
+- app/opportunities/[slug]/page.tsx, lib/home-discovery.ts, lib/recommendations.ts dan penyimpanan tetap identik. Lomba serupa tetap maksimum dua dari katalog dengan bidang/disiplin sama, bukan rekomendasi personal baru.
+- globals.css berasal dari ZIP V3 pengguna. Jika sudah diedit manual setelah itu, gabungkan perubahan pada blok kartu ringkas saja atau cadangkan sebelum menimpa.

@@ -1,6 +1,6 @@
 import type { SVGProps, ReactNode } from "react";
 
-type IconName = "info" | "compass" | "search" | "bookmark" | "layers" | "scale" | "check" | "checkCircle" | "alert" | "xCircle" | "arrow" | "arrowUpRight" | "clock" | "wallet" | "users" | "map" | "filter" | "sliders" | "calendar" | "file" | "sparkles" | "menu" | "close" | "plus" | "minus" | "external" | "chevron" | "grid" | "list" | "chart" | "book" | "settings" | "target" | "flag" | "lightbulb" | "clipboard" | "download" | "shield" | "pin" | "copy" | "edit" | "bell" | "home" | "user" | "trash" | "trophy";
+type IconName = "info" | "compass" | "search" | "bookmark" | "layers" | "scale" | "check" | "checkCircle" | "alert" | "xCircle" | "chevronRight" | "chevronLeft" | "arrow" | "arrowUpRight" | "clock" | "wallet" | "users" | "map" | "filter" | "sliders" | "calendar" | "file" | "sparkles" | "menu" | "close" | "plus" | "minus" | "external" | "chevron" | "grid" | "list" | "chart" | "book" | "settings" | "target" | "flag" | "lightbulb" | "clipboard" | "download" | "shield" | "pin" | "copy" | "edit" | "bell" | "home" | "user" | "trash" | "trophy";
 
 const paths: Record<IconName, ReactNode> = {
   info: <><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></>,
@@ -14,6 +14,8 @@ const paths: Record<IconName, ReactNode> = {
   alert: <><path d="M12 3 2.8 19h18.4L12 3Z"/><path d="M12 9v4m0 3h.01"/></>,
   xCircle: <><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></>,
   arrow: <><path d="M4 12h15m-6-6 6 6-6 6"/></>,
+  chevronRight: <path d="m10 7 5 5-5 5"/>,
+  chevronLeft: <path d="m14 7-5 5 5 5"/>,
   arrowUpRight: <><path d="M7 17 17 7M7 7h10v10"/></>,
   clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
   wallet: <><rect x="3" y="5" width="18" height="15" rx="2"/><path d="M3 8h18m-5 5h5"/></>,

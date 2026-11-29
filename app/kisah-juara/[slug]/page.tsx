@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Link from "next/link";
-import { Icon } from "@/components/icons";
+import { BackLink } from "@/components/ui";
 import { StoryArticle } from "@/components/stories/story-article";
 import { StoryCard } from "@/components/stories/story-card";
 import { publicStories } from "@/lib/editorial/store";
@@ -28,7 +27,7 @@ export default async function StoryDetailPage({ params }: { params: Promise<{ sl
   if (!story) notFound();
   const related = stories.filter((item) => item.slug !== story.slug && (item.category === story.category || item.participantType === story.participantType)).slice(0,2);
   return <div className="page-stack page-compact kj-detail-page">
-    <div className="back-link-row"><Link href="/kisah-juara"><Icon name="arrow" size={14}/> Kembali ke Kisah Juara</Link></div>
+    <BackLink href="/kisah-juara" destination="Kisah Juara"/>
     <StoryArticle story={story}/>
     {related.length > 0 && <section className="kj-related"><div className="kj-archive-heading"><h2>Kisah lainnya</h2></div><div className="kj-story-grid">{related.map((item) => <StoryCard key={item.slug} story={item}/>)}</div></section>}
   </div>;

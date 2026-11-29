@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import type { Competition } from "@/lib/types";
 import { posterSources } from "./poster-sources";
@@ -26,11 +25,7 @@ export function OpportunityGridPoster({ competition }: { competition: Competitio
   const lengthClass = titleLength > 68 ? "is-extra-long" : titleLength > 40 ? "is-long" : "";
 
   return (
-    <Link
-      href={`/opportunities/${competition.slug}`}
-      className="explore-grid-poster-link"
-      aria-label={`Buka detail ${competition.title}`}
-    >
+    <div className="explore-grid-poster-link">
       <div className={`explore-grid-poster ${hasPoster ? "has-original" : `tone-${tone}`}`}>
         {hasPoster ? (
           // img biasa agar URL penyelenggara dapat digunakan tanpa mengubah next.config.
@@ -39,6 +34,7 @@ export function OpportunityGridPoster({ competition }: { competition: Competitio
             className="explore-grid-poster-original"
             src={imageUrl}
             alt={`Poster ${competition.title}`}
+            draggable={false}
             loading="lazy"
             decoding="async"
             onError={() => setFailedUrl(imageUrl)}
@@ -56,6 +52,6 @@ export function OpportunityGridPoster({ competition }: { competition: Competitio
           </div>
         )}
       </div>
-    </Link>
+    </div>
   );
 }

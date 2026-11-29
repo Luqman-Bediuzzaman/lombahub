@@ -1,0 +1,19 @@
+JEJAKARSA V3 — KOREKSI VISUAL TERARAH
+Basis: .jejakarsa-localV3.zip, bukan V4. Menggantikan Patch Visual Publik dan Refinement Visual.
+
+PERMINTAAN
+- Hero persis V3: judul, tombol Cari Lomba, Baca Panduan, watermark j. yang terpotong; tanpa paragraf tambahan dan tanpa gerakan watermark.
+- Kisah Juara kembali ke posisi asli (sebelum hero), jika data cerita tersedia; tidak mengganti desain arsip atau mekanisme carousel.
+- Tidak menampilkan kalimat 21 hari di Beranda. Batas rekomendasi 21 hari tetap berlaku dalam lib/home-discovery.ts.
+- Kartu ringkas Beranda, Grid dan List: Daftar s/d [tanggal], biaya, Individu/Tim. Ukuran anggota tetap tersedia di detail, bandingkan dan data asli. Gratis (daftar) digunakan ketika feeNote tersedia agar tidak menyatakan seluruh tahapan gratis. Satuan biaya tetap dipertahankan.
+- Status profil berbentuk kapsul sesuai hasil pemeriksaan asli: hijau, amber, merah. Tidak menambah kalimat rekomendasi atau hitungan kesesuaian.
+- Pita fakta hijau muda; metadata mengalir dan membungkus jika ruang sempit. Tidak memaksakan dua kolom metadata yang terpisah jauh. Grid poster tetap 4:5 dan dua kolom di HP; footer dan fakta sejajar dalam baris yang sama di browser dengan subgrid.
+
+BATAS PERUBAHAN
+Home, Explore, halaman Kisah Juara dan komponen carousel dipulihkan persis V3 sumber, untuk menimpa sisa remake terdahulu. Layout hanya mengimpor CSS koreksi; opportunity-card.tsx mengubah penyajian compact posterGrid/listStyle saja, dan public-discovery.css menampung CSS terarah. CSS carousel refinement sebelumnya dipertahankan. Tidak ada perubahan pada globals.css, lib/, API, admin, database, profil, mesin rekomendasi, dependensi, atau konfigurasi. Tidak ada migrasi. Tidak memulihkan perubahan lokal lain yang tidak disertakan dalam ZIP sumber.
+
+PASANG
+Hentikan server. Cadangkan berkas yang telah disunting sendiri sejak ZIP V3. Ekstrak ZIP ini dan salin isi app/, components/, docs/ ke root lombahub v3; timpa berkas dengan path yang sama. Jangan membuat app/app atau components/components. Jangan pasang ulang dua patch visual terdahulu setelah ini. Jalankan npm run typecheck; npm run build; npm run dev. Buka URL localhost sesuai port di terminal dan refresh Ctrl+Shift+R.
+
+VERIFIKASI
+Audit regresi asli V3: 30 kelompok lulus dengan stub framework. Uji markup kartu dari TSX yang ditranspilasi dan data sintetis: label ringkas, urutan home asli, serta CSS diuji pada Chromium 320,360,390,768,910,1440 (18 kombinasi home/grid/list); tidak ada overflow halaman, pita fakta/footer sejajar pada baris sama, watermark tidak bergerak saat hover. Poster placeholder dan hero markup terisolasi, bukan aplikasi lengkap. Font jaringan tidak digunakan. Build Next.js lengkap, typecheck proyek, interaksi React/ponsel fisik belum diuji karena dependensi npm proyek tidak tersedia. Uji lokal diperlukan sebelum push.

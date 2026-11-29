@@ -100,9 +100,7 @@
   font: 400 var(--kj-visual-meta)/1.5 'DM Sans', sans-serif;
   color: #60705b; margin: 0; white-space: normal; overflow-wrap: anywhere;
 }
-.kj-home.kj-showcase .kj-carousel-read {
-  font-size: .8125rem; min-height: 32px;
-}
+
 .kj-page.page-compact .kj-feature-copy .button { font-size: .8125rem; }
 /* Hanya sampul otomatis pada detail yang dipersempit. Foto asli dan grid artikel
    tetap mengikuti V2. Header dan sampul memiliki sumbu tengah yang sama. */
@@ -126,7 +124,7 @@
   .kj-page.page-compact .kj-feature { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .kj-home.kj-showcase .kj-carousel-copy,
   .kj-page.page-compact .kj-feature-copy { padding: 13px 15px; gap: 8px; }
-  .kj-home.kj-showcase .kj-carousel-read { min-height: 44px; }
+
   .kj-home.kj-showcase .kj-carousel-arrow { top: min(80px, 30%); }
 }
 

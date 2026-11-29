@@ -1,0 +1,247 @@
+/* V3: only compact cards on home and catalog, plus hero action feedback.
+   Original hero watermark and section order come from V3, not the remake. */
+.dashboard-page .home-hero .hero-watermark {
+  pointer-events: none;
+  user-select: none;
+  transition: none;
+  transform: none;
+  animation: none;
+}
+.dashboard-page .home-hero .hero-text-link {
+  transition: color .16s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .dashboard-page .home-hero .hero-text-link:hover {
+    color: var(--olive-dark);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+.dashboard-page .home-hero .hero-actions .button:active { transform: translateY(1px); }
+
+.opportunity-card.opportunity-card-refined { --refined-inset: 16px; }
+.opportunity-card.opportunity-card-refined.opportunity-list-card { --refined-inset: 14px; }
+.opportunity-card.opportunity-card-refined .opportunity-meta-line {
+  color: #596853;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.opportunity-card-refined .opportunity-identity { min-width: 0; }
+.opportunity-card.opportunity-card-refined .opportunity-title-link h3 {
+  font-size: 15px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.opportunity-card.opportunity-card-refined .opportunity-organizer {
+  color: #596655;
+  font-size: 12px;
+  line-height: 1.45;
+}
+/* Facts share a single compact, lightly tinted band. Natural wrap, no empty
+   half-width columns and no fixed heights. Full details remain on detail page. */
+.opportunity-card.opportunity-card-refined .opportunity-facts {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: center;
+  align-content: center;
+  margin: 0 calc(-1 * var(--refined-inset));
+  padding: 8px var(--refined-inset);
+  gap: 5px 12px;
+  border-top: 1px solid #e3e8de;
+  background: #f1f5eb;
+  color: #42563b;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.opportunity-card-refined .opportunity-facts > div {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  align-items: center;
+  gap: 4px;
+}
+.opportunity-card-refined .opportunity-facts > div > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.opportunity-card-refined .opportunity-facts svg { flex: 0 0 auto; color: #60754e; }
+.opportunity-card.opportunity-card-refined .eligibility-strip {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px 6px;
+  min-height: 36px;
+  margin-inline: calc(-1 * var(--refined-inset));
+  padding: 4px var(--refined-inset);
+}
+.opportunity-card.opportunity-card-refined .eligibility-strip-main {
+  width: auto;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.opportunity-card.opportunity-card-refined .eligibility-strip .badge {
+  min-height: 22px;
+  max-width: 100%;
+  border-radius: 999px;
+  padding: 3px 8px;
+  font: 600 11px/1.25 'DM Sans', Arial, sans-serif;
+  white-space: normal;
+}
+.opportunity-card-refined .eligibility-strip .badge i { flex: 0 0 5px; }
+.opportunity-card-refined .eligibility-strip .badge-green { background: #e8f0e2; border-color: #d3e2ca; color: #3e6236; }
+.opportunity-card-refined .eligibility-strip .badge-amber { background: #f7efe0; border-color: #ebdcc1; color: #805b2c; }
+.opportunity-card-refined .eligibility-strip .badge-red { background: #f8eae8; border-color: #eed7d3; color: #91443d; }
+/* Balance shorter titles on shared compact grids. */
+:is(.dashboard-page, .detail-related) .opportunity-grid > .opportunity-card-refined .opportunity-identity {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-block: 4px;
+}
+.explore-grid-with-posters .opportunity-card-refined .opportunity-card-body { flex: 1; }
+.explore-grid-with-posters .explore-grid-tile .opportunity-card-refined .eligibility-strip { margin-top: 0; }
+@supports (grid-template-rows: subgrid) {
+  .explore-grid-with-posters .explore-grid-tile {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+  .explore-grid-with-posters .explore-grid-tile > .opportunity-card-refined {
+    display: grid;
+    grid-row: span 3;
+    grid-template-rows: subgrid;
+    row-gap: 0;
+  }
+}
+/* Preserve existing story refinement without moving sections or changing cards. */
+.kj-home.kj-showcase .kj-carousel-copy { justify-content: flex-start; }
+.kj-home.kj-showcase .kj-carousel-copy h3 { margin-block: auto; }
+.kj-home.kj-showcase .kj-carousel-bottom { margin-top: auto; flex-wrap: nowrap; align-items: flex-end; }
+.kj-home.kj-showcase .kj-carousel-person { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kj-page .kj-card-archive .kj-card-footer { margin-top: auto; }
+
+@media (max-width: 680px) {
+  .explore-grid-with-posters .opportunity-card.opportunity-card-refined { --refined-inset: 6px; }
+  .explore-grid-with-posters .opportunity-card.opportunity-card-refined .opportunity-title-link h3 { font-size: 13px; }
+  .explore-grid-with-posters .opportunity-card.opportunity-card-refined .opportunity-meta-line { font-size: 10px; }
+  .explore-grid-with-posters .opportunity-card.opportunity-card-refined .opportunity-organizer,
+  .explore-grid-with-posters .opportunity-card.opportunity-card-refined .opportunity-facts { font-size: 11px; }
+  .explore-grid-with-posters .opportunity-card.opportunity-card-refined .opportunity-facts {
+    flex-direction: column;
+    align-items: stretch;
+    align-content: stretch;
+    justify-content: center;
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .explore-grid-with-posters .opportunity-card.opportunity-card-refined .eligibility-strip .badge { font-size: 10px; padding-inline: 5px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.dashboard-page,.explore-page,.detail-related) .opportunity-card-refined .opportunity-card-actions .mini-icon-button:hover { background: #edf2e8; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page .home-hero .hero-actions .button,
+  .dashboard-page .home-hero .hero-text-link,
+  .opportunity-card-refined, .opportunity-card-refined .mini-icon-button { transition: none; }
+  .dashboard-page .home-hero .hero-actions .button:hover,
+  .dashboard-page .home-hero .hero-actions .button:active,
+  .opportunity-card-refined:hover { transform: none; }
+}
+
+/* Follow-up V3: paged home discovery and shared public action language. */
+.home-lomba-carousel { min-width: 0; }
+.home-lomba-viewport {
+  display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+  scrollbar-width: none; overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y; padding-block: 3px 7px;
+}
+.home-lomba-viewport::-webkit-scrollbar { display: none; }
+.home-lomba-slide { flex: 0 0 100%; min-width: 0; scroll-snap-align: center; scroll-snap-stop: always; }
+.home-lomba-grid { height: 100%; align-content: start; }
+.home-lomba-grid[data-columns="2"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.home-lomba-grid[data-columns="3"] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+/* Center an incomplete final desktop group without stretching its cards. */
+@media (min-width: 681px) {
+  .home-lomba-grid[data-count="1"][data-columns="2"] { grid-template-columns: minmax(0,calc((100% - 13px)/2)); justify-content: center; }
+  .home-lomba-grid[data-count="1"][data-columns="3"] { grid-template-columns: minmax(0,calc((100% - 26px)/3)); justify-content: center; }
+  .home-lomba-grid[data-count="2"][data-columns="3"] { grid-template-columns: repeat(2,minmax(0,calc((100% - 26px)/3))); justify-content: center; }
+}
+@media (max-width: 680px) {
+  .home-lomba-grid[data-columns] { grid-template-columns: minmax(0,1fr); }
+}
+.home-lomba-controls { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 2px; }
+.home-lomba-arrow { display: grid; place-items: center; width: 36px; height: 36px; border: 1px solid #dfe7da; background: #fff; color: #47603d; border-radius: 50%; transition: background .16s, border-color .16s; }
+.home-lomba-arrow.is-prev svg { transform: rotate(90deg); }
+.home-lomba-arrow.is-next svg { transform: rotate(-90deg); }
+.home-lomba-arrow:disabled { opacity: .38; cursor: default; }
+.home-lomba-arrow:not(:disabled):hover { background: #edf2e8; border-color: #bdccb3; }
+.home-lomba-dots { display: flex; flex-wrap: wrap; justify-content: center; gap: 0; }
+.home-lomba-dots button { display: grid; place-items: center; width: 27px; height: 36px; padding: 0; background: transparent; border: 0; }
+.home-lomba-dots button span { width: 7px; height: 7px; border-radius: 99px; background: #cbd6c5; transition: width .16s, background .16s; }
+.home-lomba-dots button.is-active span { width: 21px; background: #58754c; }
+/* Internal navigation uses chevrons. External links keep diagonal arrows.
+   Buttons, secondary links and icon-only controls retain distinct roles. */
+.public-interface .button { font-size: 12px; }
+.public-interface .button-sm { min-height: 36px; }
+.public-interface .button-md { min-height: 40px; }
+.public-interface .button-lg { min-height: 44px; }
+.public-interface .section-link { font-size: 12px; min-height: 32px; }
+.public-interface .dashboard-page .hero-text-link { font-size: 12px; min-height: 44px; }
+.public-interface .dashboard-page .home-profile-link,
+.public-interface .dashboard-page .home-closing-card .button { font-size: 12px; min-height: 44px; padding-inline: 13px; }
+.public-interface :is(.button,.section-link,.text-link,.hero-text-link,.home-lomba-arrow,.home-lomba-dots button):focus-visible { outline: 2px solid #526747; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .public-interface :is(.section-link,.text-link,.hero-text-link):hover { text-decoration: underline; text-underline-offset: 3px; }
+}
+.public-interface .button:active { transform: translateY(1px); }
+@media (max-width: 680px) {
+  .public-interface .section-link { font-size: 11px; }
+  .public-interface .dashboard-page .home-profile-link { min-height: 38px; padding-inline: 9px; font-size: 11px; }
+  .home-lomba-arrow { width: 44px; height: 44px; }
+  .home-lomba-dots button { height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .public-interface :is(.button,.home-lomba-arrow,.home-lomba-dots button span) { transition: none; }
+  .public-interface .button:hover, .public-interface .button:active { transform: none; }
+  .home-lomba-viewport { scroll-behavior: auto; }
+}
+
+/* One native link per destination; independent card actions stay above the hit area.
+   The link is out of flow so the V3 subgrid and metadata alignment remain intact. */
+.opportunity-card, .explore-grid-with-posters .explore-grid-tile { position: relative; isolation: isolate; }
+.explore-grid-with-posters .explore-grid-tile > .opportunity-card { position: static; isolation: auto; }
+.explore-grid-with-posters .explore-grid-media { isolation: auto; }
+.opportunity-card.opportunity-list-card .opportunity-card-body { z-index: auto; }
+.opportunity-card .opportunity-hit-link,
+.explore-grid-with-posters .explore-grid-tile > .opportunity-hit-link {
+  position: absolute; inset: 0; z-index: 2; border-radius: inherit; cursor: pointer;
+}
+.opportunity-card .opportunity-card-actions,
+.explore-grid-with-posters .explore-grid-actions { z-index: 3; pointer-events: none; }
+.opportunity-card-actions .mini-icon-button { pointer-events: auto; }
+.opportunity-hit-link:focus-visible { outline: 2px solid #526747; outline-offset: -3px; }
+/* Keep the row for subgrid alignment, but don't reserve a blank footer. */
+.opportunity-card.opportunity-card-refined .eligibility-strip:empty {
+  min-height: 0; margin-block: 0; padding-block: 0; border: 0; background: transparent;
+}
+.opportunity-card-refined .opportunity-facts:has(+ .eligibility-strip:empty) { border-radius: 0 0 9px 9px; }
+.explore-grid-with-posters .explore-grid-tile { transition: transform .18s, box-shadow .18s; }
+.dashboard-page .home-guide-panel { cursor: pointer; transition: transform .18s, box-shadow .18s; }
+.dashboard-page .home-guide-content h2 { margin-bottom: 0; }
+.kj-carousel-story { cursor: pointer; }
+.kj-carousel-story:focus-visible { outline: 2px solid #526747; outline-offset: -3px; }
+.dashboard-page .home-guide-panel:focus-visible { outline: 2px solid #526747; outline-offset: 3px; }
+.playbook-card:focus-visible, .kj-card:focus-visible { outline: 2px solid #526747; outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  .explore-grid-with-posters .explore-grid-tile:hover,
+  .dashboard-page .home-guide-panel:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(40,48,37,.065); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .explore-grid-with-posters .explore-grid-tile, .dashboard-page .home-guide-panel { transition: none; }
+  .explore-grid-with-posters .explore-grid-tile:hover, .dashboard-page .home-guide-panel:hover, .playbook-card:hover { transform: none; }
+}

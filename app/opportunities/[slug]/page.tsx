@@ -1,6 +1,6 @@
 import {isPlaceholderSource} from "@/lib/opportunity-evidence";
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { BackLink } from "@/components/ui";
 import { publicCatalog } from "@/lib/editorial/opportunity-store";
 import { OpportunityDetailClient } from "@/components/opportunity-detail-client";
 import { Icon } from "@/components/icons";
@@ -19,7 +19,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
   return (
     <div className="page-stack page-compact opportunity-detail-page">
       <div className="detail-entrybar">
-        <div className="back-link-row"><Link href="/explore"><Icon name="arrow" size={14}/> Kembali ke Cari Lomba</Link></div>
+        <BackLink href="/explore" destination="Cari Lomba"/>
         <div className="detail-official-info-access">
         <span>Informasi penyelenggara</span>
         {officialSourceUrl ? (

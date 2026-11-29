@@ -113,7 +113,8 @@ export const competitions: Competition[] = [
 export const categories = ["Semua", "Inovasi & Teknologi", "Riset & Karya Tulis", "Desain & UI/UX", "Bisnis & Kewirausahaan", "Pemrograman", "Esai & Karya Tulis"];
 
 export const playbooks: Playbook[] = [
-  { slug: "membaca-brief-kompetisi", title: "Membaca Panduan Lomba Tanpa Melewatkan Detail Penting", category: "Panduan praktis", readTime: "6 menit", excerpt: "Cara menemukan syarat peserta, ketentuan karya, jadwal, dan informasi yang perlu dikonfirmasi.", accent: "sage", featured: true, coverLabel: "PANDUAN" },
-  { slug: "membangun-tim-lintas-disiplin", title: "Membangun Tim Lintas Bidang untuk Mengikuti Lomba", category: "Strategi tim", readTime: "8 menit", excerpt: "Cara membagi tugas, menyepakati keputusan, dan mengatur jadwal kerja tim.", accent: "blue", featured: false, coverLabel: "TIM" },
-  { slug: "proposal-ke-prototype", title: "Dari Proposal ke Prototipe: Menjaga Gagasan Tetap Bisa Diuji", category: "Catatan pelaksanaan", readTime: "7 menit", excerpt: "Langkah menguji gagasan melalui rancangan, percobaan, dan prototipe.", accent: "amber", featured: false, coverLabel: "KARYA" },
+  { slug: "membaca-brief-kompetisi", title: "Membaca Panduan Lomba Tanpa Melewatkan Detail Penting", category: "Pendaftaran", readTime: "2 menit", excerpt: "Apa saja yang perlu diperiksa sebelum mendaftar lomba?", accent: "sage", featured: true, coverLabel: "Panduan lomba" },
+  { slug: "membangun-tim-lintas-disiplin", title: "Membentuk tim untuk lomba", category: "Tim", readTime: "2 menit", excerpt: "Memilih anggota, membagi pekerjaan, dan menyusun jadwal bersama.", accent: "blue", featured: false, coverLabel: "Kerja tim" },
+  { slug: "proposal-ke-prototype", title: "Dari proposal ke prototipe", category: "Pengembangan karya", readTime: "2 menit", excerpt: "Cara menguji gagasan sebelum menyusun laporan atau presentasi.", accent: "amber", featured: false, coverLabel: "Prototipe" },
+  { slug: "menggunakan-jejakarsa", title: "Cara menggunakan Jejakarsa", category: "Penggunaan situs", readTime: "3 menit", excerpt: "Mencari lomba, memeriksa syarat, dan mengatur persiapan dalam satu tempat.", accent: "sage", featured: false, coverLabel: "Jejakarsa" },
 ];

@@ -1,0 +1,17 @@
+JEJAKARSA V3 — DETAIL AKHIR
+Basis: .jejakarsa-localV3.zip + Koreksi Visual + Konsistensi Publik R3 + Menu Utilitas.
+Pasang di root proyek setelah Menu Utilitas. Cadangkan perubahan lokal. Tidak perlu menghapus file, memasang dependensi tambahan, atau menjalankan SQL.
+
+Perubahan:
+- BackLink bersama di components/ui.tsx, ikon chevronLeft asli di components/icons.tsx. Label terlihat Kembali; aria-label menyebut daftar tujuan. Tujuan tetap /explore, /kisah-juara, /playbook, bukan riwayat browser. Hapus rotasi CSS lama yang menyebabkan arah salah. Tinggi 36 px, 44 px pada HP; fokus keyboard dan reduced motion dipertahankan.
+- Halaman Panduan langsung berisi empat kartu. Hapus banner pengantar dan catatan umum yang mengulang isi artikel; catatan sumber resmi tetap ada dalam naskah. Dua kolom desktop, satu kolom HP. Sampul dan judul tidak menggunakan label kapital buatan. Judul panduan pertama tetap sama karena dipakai Beranda.
+- Keempat artikel dirapikan dengan bahasa Indonesia yang natural, tanpa mengarang fungsi website; slug tidak berubah. Header, cover, isi, dan CTA sejajar maksimal 700 px, isi 16 px dengan line-height 1,75. CTA Cari Lomba tetap karena merupakan tujuan berbeda, bukan tautan berulang.
+- Tidak mengubah profil, katalog, pemilihan rekomendasi, algoritma kelayakan, admin, database, ataupun komponen halaman publik selain tombol kembali dan panduan. lib/demo-data.ts hanya diubah pada playbooks.
+
+Pengujian: 30 kelompok audit-regression lulus memakai framework stub dan SQLite sementara. Markup empat detail panduan dan halaman indeks diuji Chromium pada 320, 390, 680, 768, 910, 1440 px; tidak ada overflow horizontal. Markup BackLink bersama diuji pada tiga wrapper halaman dengan CSS terkait; arah ikon, tinggi, warna dan fokus cocok. Aplikasi Next.js lengkap/typecheck belum dijalankan karena dependensi tidak terpasang di lingkungan ini; browser perangkat fisik belum diuji.
+
+Jalankan di proyek Anda:
+node scripts/audit-regression.cjs
+npm run typecheck
+npm run build
+npm run dev
