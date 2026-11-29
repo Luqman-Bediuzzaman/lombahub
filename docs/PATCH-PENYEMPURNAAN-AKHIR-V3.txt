@@ -1,0 +1,34 @@
+JEJAKARSA V3 — PENYEMPURNAAN AKHIR
+Basis: .jejakarsa-localV3.zip + Koreksi Visual + Konsistensi Publik R3 + Menu Utilitas + Detail Akhir, berurutan.
+
+1. Bandingkan
+   - lib/compare-selection.ts: satu fungsi normalisasi ID dan toggle. Hanya ID katalog penuh yang tersedia, unik, maksimal tiga. Bila katalog unavailable, jangan menghapus pilihan hanya karena katalog kosong.
+   - components/app-provider.tsx: sinkronisasi state publik dan localStorage jejakarsa-compare-v1 saat hydration dan perubahan katalog. Sidebar, kartu, detail dan tabel memakai state yang sama. Penyimpanan profil dan Tersimpan tidak dipurge.
+   - app/compare/page.tsx: hilangkan peringatan sisa ID; empty state lama tetap digunakan. Refresh katalog sekali ketika memasuki halaman Bandingkan, memakai router.refresh; bukan API baru, cron, atau polling. Saat tab lama tetap terbuka tanpa navigasi/muat ulang, perubahan server tidak disinkronkan secara real-time.
+   - Draf tanpa versi terbit, penarikan, tenggat terlewati, dan demo yang digantikan data terbit tidak tercantum dalam katalog publik live. Jika versi terbit masih ada dan aktif, ID tetap dipertahankan walaupun redaksi memiliki draf revisi.
+   - Pemilihan yang dibersihkan tidak muncul otomatis lagi ketika ID diterbitkan ulang. Pengguna dapat memilih kembali secara manual. Tidak mengubah Supabase.
+
+2. Tanggal ringkas
+   - formatCardDeadline di lib/eligibility.ts hanya mengatur tampilan. Pada kartu ringkas bersama (Beranda, Grid/List Cari Lomba, Lomba Serupa), tenggat hari ini hingga 365 hari mendatang dalam WIB tampil tanpa tahun. Tanggal yang lebih jauh atau lampau tetap memuat tahun. Tanggal invalid tampil Belum diketahui.
+   - time datetime/title/aria-label tetap menyertakan tanggal penuh; Detail Lomba, Bandingkan, Tersimpan, admin, urutan tenggat, validasi, dan aturan kedaluwarsa tetap memakai data asli.
+
+3. Visual
+   - Banner Persiapan mengikuti lomba di Panduan dipulihkan dari desain Menu Utilitas dengan ukuran ringkas; empat kartu/artikel dan naskah terakhir tetap.
+   - ParticipationSteps di Beranda dan Tentang: ikon pencarian, dokumen, timbangan, clipboard menggantikan angka dekoratif 01–04. Tetap berupa daftar berurutan semantik; tidak ada tautan palsu atau animasi baru.
+   - Persiapan Detail Lomba dan navigasi/urutan admin: nomor biasa tanpa awalan nol. Pada Kisah Juara lama/demo, nomor dekoratif bab dihilangkan dan poin pelajaran memakai bullet asli. Daftar bernomor editorial/Markdown dan jumlah/pencapaian numerik tetap.
+   - CSS lama penanda angka dekoratif dihapus/diganti. Tidak ada file yang harus dihapus manual.
+
+4. Pengujian
+   - node scripts/audit-regression.cjs: 33 kelompok PASS dengan mock framework dan SQLite sementara. Termasuk uji helper, AppProvider dengan harness hook (bukan React DOM), serta format tanggal.
+   - Strict TypeScript untuk lib/compare-selection.ts dan lib/eligibility.ts: PASS.
+   - PostCSS parse kedua stylesheet: PASS.
+   - Chromium terisolasi: 18 kombinasi (kartu grid, langkah, Panduan x 320/390/680/768/910/1440 px) tanpa overflow horizontal terdeteksi. JSX dirender dengan stub dan font eksternal tidak dimuat; bukan aplikasi Next.js penuh.
+   - npm ci offline gagal karena paket undici-types tidak tersedia dalam cache. Full npm run typecheck/build dan pengujian Vercel/Supabase produksi belum dilakukan.
+
+5. Pemasangan
+   - Cadangkan perubahan lokal. Hentikan server; salin isi ZIP ke root lombahub v3 yang sudah memakai Detail Akhir, replace berkas terkait. Jangan salin database, .env, atau dependensi; tidak ada migrasi SQL.
+   - node scripts/audit-regression.cjs
+   - npm run typecheck
+   - npm run build
+   - npm run dev
+   - Uji dengan profil/browser yang memiliki pilihan demo lama, pilihan aktif campuran, dan perbandingan tiga lomba. Deploy setelah build berhasil; buka ulang browser/refresh pada Vercel.

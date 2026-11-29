@@ -245,3 +245,6 @@
   .explore-grid-with-posters .explore-grid-tile, .dashboard-page .home-guide-panel { transition: none; }
   .explore-grid-with-posters .explore-grid-tile:hover, .dashboard-page .home-guide-panel:hover, .playbook-card:hover { transform: none; }
 }
+
+/* Preserve day/month as one unit; the label may wrap on narrow cards. */
+.opportunity-card-refined .opportunity-facts time { white-space: nowrap; }

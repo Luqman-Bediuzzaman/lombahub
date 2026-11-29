@@ -3,7 +3,8 @@ import {hasUnrepresentedD4} from "@/lib/opportunity-evidence";
 import {formatTeam} from "@/lib/team-size";
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
 import { useApp } from "@/components/app-provider";
 import type { Competition } from "@/lib/types";
 import { assessEligibility, formatCompetitionFee, formatDate } from "@/lib/eligibility";
@@ -12,6 +13,15 @@ import { Icon } from "@/components/icons";
 
 export default function ComparePage() {
   const { compareIds, toggleCompare, profile, competitions, catalogMode, hydrated } = useApp();
+  const router = useRouter();
+  // The root layout can persist across client navigation. Refresh the catalog
+  // on entering Compare, without a separate API or polling loop.
+  const refreshed = useRef(false);
+  useEffect(() => {
+    if (refreshed.current) return;
+    refreshed.current = true;
+    router.refresh();
+  }, [router]);
   const selected = compareIds.map((id) => competitions.find((item) => item.id === id)).filter((item): item is Competition => Boolean(item));
   const rows = [
     { label: "Pemeriksaan persyaratan", get: (item: Competition) => { const result = assessEligibility(item, profile); return result.state === "eligible" ? "Sesuai profil" : result.state === "not-eligible" ? "Belum sesuai" : result.state === "incomplete" ? "Profil belum lengkap" : "Perlu pemeriksaan"; } },
@@ -28,7 +38,6 @@ export default function ComparePage() {
   ];
 
   return <div className="page-stack page-compact compare-page"><PageHeading title="Bandingkan" description="Bandingkan persyaratan, biaya, dan tenggat."/>
-    {hydrated && catalogMode !== "unavailable" && compareIds.length > selected.length && <p className="small-muted">Sebagian lomba yang pernah dibandingkan sudah tidak tersedia dalam katalog terbit. Pilih lomba aktif lainnya.</p>}
     {!hydrated ? <p role="status" className="small-muted">Memuat pilihan...</p> : catalogMode === "unavailable" ? <p role="status" className="small-muted">Katalog belum dapat dimuat. Pilihanmu tetap tersimpan. Coba muat ulang halaman.</p> : selected.length === 0 ? <EmptyState icon="layers" title="Belum ada lomba yang dipilih" description="Pilih maksimal tiga lomba melalui kartu atau halaman detail." action={<Link href="/explore" className="button button-primary button-sm">Cari Lomba <Icon name="chevronRight" size={14}/></Link>}/> : <>
       <div className="compare-toolbar"><div><strong>{selected.length} dari 3 lomba dipilih</strong>{catalogMode === "demo" && <span>Data contoh</span>}</div>{selected.length < 3 && <Link href="/explore" className="button button-secondary button-sm">Tambah pilihan <Icon name="plus" size={14}/></Link>}</div>
       {selected.length === 3 && <p className="compare-scroll-hint">Geser tabel untuk melihat semua lomba.</p>}

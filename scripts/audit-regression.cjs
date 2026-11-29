@@ -15,6 +15,7 @@ function existsModule(p) { return [p,p+'.ts',p+'.tsx',p+'.js',path.join(p,'index
 const oldResolve=Module._resolveFilename, oldLoad=Module._load;
 let token, redirects=0, revalidated=[];
 let hookValues=[], hookIndex=0;
+let providerHooks=null;
 const openDatabases=new Set();
 const jsx=(type,props,key)=>({type,props:props||{},key});
 Module._resolveFilename=function(name,...args){return oldResolve.call(this,name.startsWith('@/')?path.join(root,name.slice(2)):name,...args);};
@@ -23,6 +24,7 @@ Module._load=function(name,...args){
  if(name==='server-only') return {};
  if(name.endsWith('.module.css')) return new Proxy({},{get:(_target,key)=>key==='__esModule'?false:String(key)});
  if(name==='node:sqlite'){const sqlite=oldLoad.call(this,name,...args);return {...sqlite,DatabaseSync:class extends sqlite.DatabaseSync{constructor(...params){super(...params);openDatabases.add(this);}close(){openDatabases.delete(this);return super.close();}}};}
+ if(name==='react'&&providerHooks) return providerHooks;
  if(name==='react') return {cache:fn=>fn,useMemo:fn=>fn(),useState:init=>{const i=hookIndex++;if(!(i in hookValues))hookValues[i]=init;return [hookValues[i],v=>{hookValues[i]=typeof v==='function'?v(hookValues[i]):v;}];}};
  if(name==='react/jsx-runtime') return {jsx,jsxs:jsx,Fragment:Symbol.for('audit.fragment')};
  if(name==='next/link'||name==='next/image') return ()=>null;
@@ -295,6 +297,58 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
       assert.deepEqual([focused,scrolled,prevented],[1,1,1]);
     } finally {if(previousDocument===undefined)delete global.document;else global.document=previousDocument;}
 
+  });
+  await check('Compare selection cleanup preserves valid IDs and tolerates catalog failure',()=>{
+    const {reconcileCompareIds:clean,toggleCompareId:toggle}=load('lib/compare-selection.ts');
+    const ids=['a','b','c','d'].map(id=>({id}));
+    assert.deepEqual(clean(['demo-1','demo-2'],ids,'live'),[]);
+    assert.deepEqual(clean(['a','withdrawn','b','a','c','d'],ids,'live'),['a','b','c']);
+    assert.deepEqual(clean(['a','b'],[],'live'),[]);
+    assert.deepEqual(clean(['a','b'],[],'unavailable'),['a','b']);
+    assert.deepEqual(clean(['demo-1','a'],[{id:'demo-1'}],'demo'),['demo-1']);
+    assert.deepEqual(clean({id:'a'},ids,'live'),[]);
+    assert.deepEqual(clean([null,1,'','  ','a'],ids,'live'),['a']);
+    assert.deepEqual(toggle(['withdrawn','a','b'],'c',ids,'live'),['a','b','c']);
+    assert.deepEqual(toggle(['a','b','c'],'d',ids,'live'),['a','b','c']);
+    assert.deepEqual(toggle(['a','b','c'],'b',ids,'live'),['a','c']);
+    assert.deepEqual(toggle(['a'],'withdrawn',ids,'live'),['a']);
+    assert.deepEqual(toggle(['a'],'b',ids,'unavailable'),['a']);
+  });
+  await check('AppProvider cleans browser storage and shared count on catalog changes',()=>{
+    // A deterministic hook harness exercises the actual provider, not React DOM.
+    const slots=[], pending=[]; let index=0,dirty=false;
+    const same=(a,b)=>a&&b&&a.length===b.length&&a.every((x,i)=>Object.is(x,b[i]));
+    const memo=(fn,deps)=>{const i=index++;if(!slots[i]||!same(slots[i].deps,deps))slots[i]={deps,value:fn()};return slots[i].value;};
+    providerHooks={createContext:()=>({Provider:'mock-provider'}),useContext:()=>null,useMemo:memo,useCallback:(fn,deps)=>memo(()=>fn,deps),useState:init=>{const i=index++;if(!slots[i])slots[i]={value:typeof init==='function'?init():init};return [slots[i].value,v=>{const next=typeof v==='function'?v(slots[i].value):v;if(!Object.is(next,slots[i].value)){slots[i].value=next;dirty=true;}}];},useEffect:(fn,deps)=>{const i=index++;if(!slots[i]||!same(slots[i].deps,deps)){slots[i]={deps};pending.push(fn);}}};
+    const previousStorage=global.localStorage;
+    const key='jejakarsa-compare-v1', workspaceKey='jejakarsa-workspace-v1';
+    const saved=[{competitionId:'old',status:'saved',checklist:{task:true},notes:'Jangan dihapus',updatedAt:'2026-11-01'}];
+    const store=new Map([[key,JSON.stringify(['demo-1','demo-2'])],[workspaceKey,JSON.stringify(saved)]]);
+    global.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))};
+    try {
+      const {AppProvider}=load('components/app-provider.tsx');
+      const a={...demos[0],id:'a'}, b={...demos[0],id:'b'}, c={...demos[0],id:'c'};
+      const props={children:null,fields:[],competitions:[a,b,c],catalogMode:'live'};
+      const render=()=>{let value;for(let i=0;i<10;i++){index=0;dirty=false;value=AppProvider(props).props.value;for(const effect of pending.splice(0))effect();if(!dirty)return value;}throw Error('Provider did not settle');};
+      let ctx=render();assert.deepEqual(ctx.compareIds,[]);assert.equal(store.get(key),'[]');assert.deepEqual(ctx.workspace,saved);
+      ctx.toggleCompare('a');ctx=render();ctx.toggleCompare('b');ctx=render();ctx.toggleCompare('c');ctx=render();assert.deepEqual(ctx.compareIds,['a','b','c']);
+      props.competitions=[];props.catalogMode='unavailable';ctx=render();assert.deepEqual(ctx.compareIds,['a','b','c']);assert.equal(store.get(key),'["a","b","c"]');
+      props.competitions=[b,c];props.catalogMode='live';ctx=render();assert.deepEqual(ctx.compareIds,['b','c']);assert.equal(store.get(key),'["b","c"]');
+      props.competitions=[a,b,c];ctx=render();assert.deepEqual(ctx.compareIds,['b','c']);ctx.toggleCompare('a');ctx=render();assert.deepEqual(ctx.compareIds,['b','c','a']);
+      props.competitions=[];ctx=render();assert.deepEqual(ctx.compareIds,[]);assert.equal(store.get(key),'[]');assert.deepEqual(JSON.parse(store.get(workspaceKey)),saved);
+      // First load during outage keeps previous selections until a known catalog arrives.
+      slots.length=0;store.set(key,'["demo-1","a"]');props.catalogMode='unavailable';ctx=render();assert.deepEqual(ctx.compareIds,['demo-1','a']);
+      props.catalogMode='live';props.competitions=[a];ctx=render();assert.deepEqual(ctx.compareIds,['a']);assert.equal(store.get(key),'["a"]');
+    } finally {providerHooks=null;if(previousStorage===undefined)delete global.localStorage;else global.localStorage=previousStorage;}
+  });
+  await check('Compact deadline keeps full distant dates and rejects invalid calendar days',()=>{
+    const now=new Date('2026-11-29T10:00:00Z');
+    const f=(date)=>eligibility.formatCardDeadline(date,now);
+    assert.equal(f('2026-12-27'),'27 Des');assert.equal(f('2027-01-31'),'31 Jan');
+    assert.equal(f('2027-11-29'),'29 Nov');assert.equal(f('2027-11-30'),'30 Nov 2027');
+    assert.equal(f('2026-11-28'),'28 Nov 2026');assert.equal(f('2027-02-30'),'Belum diketahui');assert.equal(f(''),'Belum diketahui');
+    assert.equal(eligibility.formatCardDeadline('2026-11-29',new Date('2026-11-29T17:00:00Z')),'29 Nov 2026');
+    assert.equal(eligibility.formatDate('2027-01-31'),'31 Jan 2027');
   });
   await check('Logout revokes local session' ,async()=>{await owner.endSession();assert.equal(await owner.isOwner(),false);assert((await fieldActions.editField(1,'','Tanpa sesi',[])).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',false)).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',true)).error);});
  } finally { process.chdir(cwd); for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);for(const db of openDatabases)db.close();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:5,retryDelay:200}); }

@@ -1,6 +1,7 @@
 import {evidenceUsable,hasUnrepresentedD4,hasUnrepresentedCampusCondition,isPlaceholderSource} from "./opportunity-evidence";
 import type { Competition, EligibilityCheck, EligibilityResult, UserProfile } from "./types";
 import { hasBudgetAnswer, hasTeamAnswer } from "./profile-context";
+import { calendarDayWib } from "./editorial/opportunity-deadline";
 
 function programMatches(program: string, rule: string, allowedPrograms: string[] = []) {
   if (rule === "all") return true;
@@ -125,6 +126,16 @@ export function daysUntil(date: string) {
 
 export function formatDate(date: string) {
   return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`));
+}
+
+/** Only summary cards abbreviate a deadline within the next 365 calendar days. */
+export function formatCardDeadline(date: string, now: Date = new Date()) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "Belum diketahui";
+  const target = new Date(`${date}T12:00:00Z`);
+  if (!Number.isFinite(target.getTime()) || target.toISOString().slice(0, 10) !== date) return "Belum diketahui";
+  const today = Date.parse(`${calendarDayWib(now)}T12:00:00Z`);
+  const days = (target.getTime() - today) / 86400000;
+  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", ...(days >= 0 && days <= 365 ? {} : { year: "numeric" as const }), timeZone: "UTC" }).format(target);
 }
 
 export function formatCompetitionFee(c: Pick<Competition,"feeStatus"|"feeAmount"|"feeCurrency"|"feeUnit"|"feeNote">):string {

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useApp } from "@/components/app-provider";
 import { Icon } from "@/components/icons";
 import { Badge } from "@/components/ui";
-import { assessEligibility, formatCompetitionFee, formatDate } from "@/lib/eligibility";
+import { assessEligibility, formatCompetitionFee, formatDate, formatCardDeadline } from "@/lib/eligibility";
 import { getFitSignals } from "@/lib/recommendations";
 import type { Competition } from "@/lib/types";
 import { hasRecommendationContext } from "@/lib/profile-context";
@@ -44,6 +44,8 @@ export function OpportunityCard({ competition, compact = false, posterGrid = fal
   const fit = !discoveryCard && hasContext ? getFitSignals(competition, profile) : null;
   const discoveryStateLabel = assessment.state === "eligible" ? "Sesuai profil" : assessment.state === "not-eligible" ? "Belum sesuai" : "Cek syarat";
   const participationLabel = competition.participation === "Individu atau Tim" ? "Individu/Tim" : competition.participation;
+  const shortDeadline = formatCardDeadline(competition.deadline);
+  const fullDeadline = shortDeadline === "Belum diketahui" ? shortDeadline : formatDate(competition.deadline);
   const fullFee = formatCompetitionFee(competition);
   const shortFee = fullFee === "Gratis (pendaftaran)" ? "Gratis (daftar)" : fullFee === "Berbayar · nominal belum diumumkan" ? "Berbayar (nominal belum ada)" : fullFee;
   const stateTone = assessment.state === "eligible" ? "green" : assessment.state === "not-eligible" ? "red" : "amber";
@@ -69,7 +71,7 @@ export function OpportunityCard({ competition, compact = false, posterGrid = fal
         {fit && (fit.reasons.length > 0 || fit.tradeoffs.length > 0) && <div className="fit-signal-row"><Icon name={fit.reasons.length > 0 ? "check" : "alert"} size={12}/><span>{fit.reasons[0] ?? fit.tradeoffs[0]}</span></div>}
       </div>
       <div className="opportunity-facts">
-        <div><Icon name="calendar" size={14}/><span>{discoveryCard ? `Daftar s/d ${formatDate(competition.deadline)}` : posterGrid ? formatDate(competition.deadline) : `Daftar sampai ${formatDate(competition.deadline)}`}</span></div>
+        <div><Icon name="calendar" size={14}/><span>{discoveryCard ? <>Daftar s/d {shortDeadline === "Belum diketahui" ? shortDeadline : <time dateTime={competition.deadline} title={fullDeadline} aria-label={fullDeadline}>{shortDeadline}</time>}</> : posterGrid ? fullDeadline : `Daftar sampai ${fullDeadline}`}</span></div>
         <div><Icon name="wallet" size={14}/><span>{discoveryCard ? shortFee : fullFee}</span></div>
         <div><Icon name="users" size={14}/><span>{discoveryCard ? participationLabel : formatTeam(competition)}</span></div>
       </div>

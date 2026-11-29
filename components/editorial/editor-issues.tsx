@@ -14,7 +14,7 @@ function jumpToSection(event:MouseEvent<HTMLAnchorElement>) {
   target.scrollIntoView({block:"start",behavior:"instant"});
 }
 export function EditorSectionNav({sections}:{sections:Record<string,string>}) {
-  return <nav className="red-section-nav red-editor-nav" aria-label="Bagian editor">{Object.entries(sections).map(([id,label],i)=><a key={id} href={`#${id}`} onClick={jumpToSection}>{String(i+1).padStart(2,"0")} {label}</a>)}</nav>;
+  return <nav className="red-section-nav red-editor-nav" aria-label="Bagian editor">{Object.entries(sections).map(([id,label],i)=><a key={id} href={`#${id}`} onClick={jumpToSection}>{i+1} {label}</a>)}</nav>;
 }
 export function EditorIssueLinks({issue,sections}:{issue:Issue;sections:Record<string,string>}) {
   return <span className="red-issue-links">{issue.sections.map(id=>sections[id]&&<a key={id} href={`#${id}`} onClick={jumpToSection} aria-label={`Ke bagian ${sections[id]}: ${issue.message}`}>Ke {sections[id]} <span aria-hidden="true">→</span></a>)}</span>;

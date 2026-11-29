@@ -5,6 +5,7 @@ import type { UserProfile, WorkspaceItem, WorkspaceStatus, Competition } from "@
 import {fieldLabel,findField,type FieldEntry,type FilterLabels} from "@/lib/editorial/fields";
 import { EMPTY_PROFILE, restoreProfile } from "@/lib/profile-context";
 import { competitions as demoCompetitions } from "@/lib/demo-data";
+import { reconcileCompareIds, toggleCompareId } from "@/lib/compare-selection";
 
 const STORAGE_KEY = "jejakarsa-workspace-v1";
 const PROFILE_KEY = "jejakarsa-profile-v1";
@@ -38,14 +39,14 @@ export function AppProvider({ children, competitions = demoCompetitions, catalog
   const [storedProfile, setProfile] = useState<UserProfile>(emptyProfile);
   const profile = useMemo(()=>({...storedProfile,preferredCategories:[...new Set((Array.isArray(storedProfile.preferredCategories)?storedProfile.preferredCategories.filter(c=>typeof c==="string"):[]).map(c=>fieldLabel(fields,c)))]}),[storedProfile,fields]);
   const [workspace, setWorkspace] = useState<WorkspaceItem[]>([]);
-  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [storedCompareIds, setCompareIds] = useState<string[]>([]);
+  const compareIds = useMemo(() => reconcileCompareIds(storedCompareIds, competitions, catalogMode), [storedCompareIds, competitions, catalogMode]);
   const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
     try {
       const savedProfile = localStorage.getItem(PROFILE_KEY);
       const savedWorkspace = localStorage.getItem(STORAGE_KEY);
-      const savedCompare = localStorage.getItem(COMPARE_KEY);
       if (savedProfile) setProfile(restoreProfile(JSON.parse(savedProfile)));
       if (savedWorkspace) {
         const loaded: WorkspaceItem[] = JSON.parse(savedWorkspace);
@@ -59,9 +60,15 @@ export function AppProvider({ children, competitions = demoCompetitions, catalog
           return { ...item, checklist };
         }));
       }
-      if (savedCompare) setCompareIds(JSON.parse(savedCompare));
     } catch {
       // Corrupt or unavailable local storage should not prevent app usage.
+    }
+    // A broken profile or workspace must not prevent reading comparison IDs.
+    try {
+      const savedCompare = localStorage.getItem(COMPARE_KEY);
+      if (savedCompare) setCompareIds(reconcileCompareIds(JSON.parse(savedCompare), competitions, catalogMode));
+    } catch {
+      // Invalid JSON or unavailable storage.
     } finally {
       setHydrated(true);
     }
@@ -69,14 +76,23 @@ export function AppProvider({ children, competitions = demoCompetitions, catalog
 
   useEffect(() => {
     if (!hydrated) return;
+    // Commit the same filtered IDs to state and storage; withdrawn IDs cannot
+    // reappear merely because a later catalog publishes that ID again.
+    if (storedCompareIds.length !== compareIds.length || storedCompareIds.some((id, i) => id !== compareIds[i])) {
+      setCompareIds(compareIds);
+    }
+    try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareIds)); } catch { /* Session remains usable. */ }
+  }, [storedCompareIds, compareIds, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
     try {
       localStorage.setItem(PROFILE_KEY, JSON.stringify(storedProfile));
       localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
-      localStorage.setItem(COMPARE_KEY, JSON.stringify(compareIds));
     } catch {
       // The current session remains usable even if persistence is unavailable.
     }
-  }, [storedProfile, workspace, compareIds, hydrated]);
+  }, [storedProfile, workspace, hydrated]);
 
   const updateProfile = useCallback((next: UserProfile) => setProfile({...next,preferredCategories:[...new Set(next.preferredCategories.map(c=>findField(fields,c)?.key??c))]}), [fields]);
   const resetProfile = useCallback(() => setProfile(emptyProfile), []);
@@ -108,13 +124,8 @@ export function AppProvider({ children, competitions = demoCompetitions, catalog
   }, []);
 
   const toggleCompare = useCallback((competitionId: string) => {
-    setCompareIds((current) => {
-      const active = current.filter(id => competitions.some(c => c.id === id));
-      return active.includes(competitionId)
-        ? active.filter(id => id !== competitionId)
-        : active.length >= 3 ? active : [...active, competitionId];
-    });
-  }, [competitions]);
+    setCompareIds(current => toggleCompareId(current, competitionId, competitions, catalogMode));
+  }, [competitions, catalogMode]);
 
   const removeFromWorkspace = useCallback((competitionId: string) => {
     setWorkspace((current) => current.filter((item) => item.competitionId !== competitionId));
