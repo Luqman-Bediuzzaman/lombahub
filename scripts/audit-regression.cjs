@@ -48,11 +48,31 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'jejakarsa-audit-'));
  const cwd=process.cwd();const env={...process.env};
  try{
-  process.chdir(tmp);for(const k of ['JEJAKARSA_DB_URL','JEJAKARSA_DB_KEY'])delete process.env[k];process.env.NODE_ENV='development';process.env.JEJAKARSA_OWNER_KEY='audit-only-key-'.repeat(4);process.env.JEJAKARSA_KATALOG_LIVE='1';
+  process.chdir(tmp);for(const k of ['JEJAKARSA_DB_URL','JEJAKARSA_DB_KEY','JEJAKARSA_LOCAL_DB_DIR'])delete process.env[k];process.env.NODE_ENV='development';process.env.JEJAKARSA_OWNER_KEY='audit-only-key-'.repeat(4);process.env.JEJAKARSA_KATALOG_LIVE='1';
   const load=n=>require(path.join(root,n));
   const d=load('lib/editorial/opportunity-deadline.ts'), model=load('lib/editorial/opportunity-model.ts'), valid=load('lib/editorial/opportunity-validate.ts'), o=load('lib/editorial/opportunity-store.ts'), sm=load('lib/editorial/model.ts'), sv=load('lib/editorial/validate.ts'), s=load('lib/editorial/store.ts'), owner=load('lib/editorial/owner.ts');
   const pa=load('app/admin/review/cari-lomba/actions.ts'), sa=load('app/admin/review/actions.ts');
   const profile=load('lib/profile-context.ts').EMPTY_PROFILE, eligibility=load('lib/eligibility.ts'), home=load('lib/home-discovery.ts'), rank=load('lib/recommendations.ts'), demos=load('lib/demo-data.ts').competitions;
+  await check('SQLite shared connection, HMR reuse, safe path and remote guard',async()=>{
+    const local=load('lib/editorial/local-db.ts');
+    assert.equal(local.localDatabasePath(),path.join(tmp,'.jejakarsa-local','editor.sqlite'));
+    const connections=await Promise.all(Array.from({length:8},()=>local.editorialDatabase()));
+    const db=connections[0];assert(connections.every(c=>c===db));assert.equal(openDatabases.size,1);
+    assert.equal(db.prepare('PRAGMA foreign_keys').get().foreign_keys,1);
+    const modulePath=path.join(root,'lib/editorial/local-db.ts');delete require.cache[modulePath];
+    assert.equal(await load('lib/editorial/local-db.ts').editorialDatabase(),db);
+    const fieldStore=load('lib/editorial/field-store.ts');
+    const before=db.prepare('SELECT total_changes() AS n').get().n;
+    for(let i=0;i<8;i++){await fieldStore.fieldCatalog();await o.publicCatalog();await s.publicStories();}
+    assert.equal(db.prepare('SELECT total_changes() AS n').get().n,before);assert.equal(openDatabases.size,1);
+    try{
+      process.env.JEJAKARSA_LOCAL_DB_DIR='relative';assert.throws(local.localDatabasePath,/absolut/);
+      process.env.JEJAKARSA_LOCAL_DB_DIR=path.join(tmp,'missing');assert.throws(local.localDatabasePath,/belum tersedia/);assert(!fs.existsSync(process.env.JEJAKARSA_LOCAL_DB_DIR));
+      delete process.env.JEJAKARSA_LOCAL_DB_DIR;
+      process.env.NODE_ENV='production';await assert.rejects(local.editorialDatabase(),/development/);
+      process.env.NODE_ENV='development';process.env.JEJAKARSA_DB_URL='https://example.invalid';await assert.rejects(local.editorialDatabase(),/development/);
+    }finally{delete process.env.JEJAKARSA_LOCAL_DB_DIR;delete process.env.JEJAKARSA_DB_URL;process.env.NODE_ENV='development';}
+  });
   await check('WIB boundary and invalid dates',()=>{assert(!d.isPastDeadlineWib('2026-12-01',new Date('2026-12-01T16:59:59Z')));assert(d.isPastDeadlineWib('2026-12-01',new Date('2026-12-01T17:00:00Z')));assert(!d.isPastDeadlineWib('2026-02-30',new Date('2026-12-01')));assert.equal(d.expiryInstantWib('2026-12-01').toISOString(),'2026-12-01T17:00:00.000Z');});
   await check('Recommendation policy, 21 days and unknown profile',()=>{const now=new Date(2026,10,1,12);const a={...demos[0],deadline:'2026-11-21',id:'a'},b={...demos[0],deadline:'2026-11-22',id:'b'};assert.equal(home.HOME_MIN_DAYS,21);assert.deepEqual(home.getHomeDiscovery([a,b],profile,now).items.map(x=>x.id),['b']);assert.notEqual(eligibility.assessEligibility(demos[0],profile).state,'eligible');assert.equal(rank.rankByFit(demos,profile).length,demos.length);});
   await check('Kisah archive search, combined filter, reset and featured story',()=>{
@@ -456,6 +476,57 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
       const body=await print.text();assert(!body.includes('SECRET_'));const script=body.match(/<script>(.*?)<\/script>/s)[1];const hash=require('node:crypto').createHash('sha256').update(script).digest('base64');assert(print.headers.get('content-security-policy').includes('sha256-'+hash));assert.equal((await route.GET(req('other'))).status,400);
       await owner.endSession();assert.equal((await route.GET(req('print'))).status,401);assert.equal((await route.GET(req('json'))).status,401);assert(await owner.signIn(process.env.JEJAKARSA_OWNER_KEY));
     }
+  });
+  await check('Recap A4 print index: bounded rows, all records, explicit revisions and fee notes',()=>{
+    const formats=load('lib/editorial/recap-formats.ts'),rec=load('lib/editorial/recap.ts');
+    const tax={available:true,version:1,fields:[],registry:{fields:[],aliases:[]}};
+    const draft={title:'Draf judul terbaru',organizer:'Panitia A',category:'Teknik',deadline:'2027-01-31',feeStatus:'Gratis',feeAmount:0,feeNote:'PRIVATE_LONG_FEE_NOTE '.repeat(40),summary:'FULL_JSON_DETAIL',edition:'2027'};
+    const live={...draft,title:'Versi terbit',slug:'live',feeCurrency:'IDR',deadlineTimezone:'WIB'};
+    const base={id:'one',version:2,updated:'2026-11-30',first_slug:'live',first_published:'2026-11-30',draft,live};
+    const long={...base,id:'two',first_slug:null,first_published:null,live:null,draft:{...draft,title:'LONG_TITLE '+ 'W'.repeat(480),organizer:'W'.repeat(500),edition:'W'.repeat(500),category:'W'.repeat(500)}};
+    const r=rec.buildRecap('opportunities',[base,long],tax,new Date('2026-11-30T05:00:00Z'));
+    const html=formats.renderRecapPrint(r);
+    assert.equal(r.entries.length,2);assert.equal(r.entries[1].draft.organizer.length,500);assert(html.includes('Versi terbit'));assert(html.includes('LONG_TITLE'));assert(!html.includes('Draf judul terbaru'));assert(html.includes('Draf berbeda'));assert(html.includes('[JSON]'));assert(html.includes('Gratis *'));assert(!html.includes('PRIVATE_LONG_FEE_NOTE'));assert(!html.includes('FULL_JSON_DETAIL'));assert(html.includes('size:A4 landscape'));assert(html.includes('margin:12mm 13mm'));assert(html.includes('@media screen and (max-width:760px)'));assert(html.includes('thead{display:table-header-group'));assert(!html.includes('Daftar penyelenggara</h2>'));assert.equal((html.match(/<thead>/g)||[]).length,2);
+    assert(r.organizers.some(o=>o.name==='Panitia A'));assert(r.entries[0].draft.feeNote.includes('PRIVATE_LONG_FEE_NOTE'));
+    const stories=rec.buildRecap('stories',[{...base,draft:{title:'Judul draf',competition:'Lomba',category:'Teknik',year:'2026',participants:'SECRET_DRAFT'},live:{title:'Judul terbit',competition:'Lomba',category:'Teknik',year:2026,slug:'story',participants:'Tim Publik',achievement:'Juara 1'}}],tax);
+    const storyHtml=formats.renderRecapPrint(stories);assert(storyHtml.includes('Tim Publik'));assert(!storyHtml.includes('SECRET_DRAFT'));assert(!storyHtml.includes('Tanda * berarti'));
+  });
+  await check('Recap JSON: unknown legacy fees stay null, fallback categories deduplicate without aliases',()=>{
+    const rec=load('lib/editorial/recap.ts');
+    const tax={available:false,version:0,fields:[],registry:{fields:[],aliases:[]}};
+    const base={id:'one',version:1,updated:'2026-11-30',first_slug:null,first_published:null,live:null,draft:{title:'A',category:'Teknik Robotika',feeStatus:'Belum diketahui',feeAmount:0}};
+    const r=rec.buildRecap('opportunities',[base,{...base,id:'two',draft:{title:'B',category:'  teknik  robotika ',feeStatus:'Gratis',feeAmount:0}},{...base,id:'three',draft:{title:'C',category:'Teknik Robotika',feeStatus:'Berbayar',feeAmount:150000}}],tax);
+    assert.equal(r.entries[0].draft.feeAmount,null);assert.equal(r.entries[1].draft.feeAmount,0);assert.equal(r.entries[2].draft.feeAmount,150000);assert.equal(r.taxonomy.fields.length,1);assert.equal(r.taxonomy.fields[0].records,3);assert.equal(r.taxonomy.fields[0].registered,false);assert.equal(r.entries[1].draft.originalCategory,'  teknik  robotika ');assert.equal(r.taxonomy.available,false);assert(r.instructions.some(t=>t.includes('Gratis pendaftaran tidak berarti seluruh tahapan gratis')));
+  });
+  await check('Shared remote pagination: capped pages, repeated cursor and public stores',async()=>{
+    const pages=load('lib/editorial/remote-pages.ts');const ids=Array.from({length:13},(_,i)=>`00000000-0000-0000-0000-${String(i+1).padStart(12,'0')}`);
+    const get=async query=>{const last=new URLSearchParams(query).get('id')?.slice(3);return ids.filter(id=>!last||id>last).slice(0,3).map(id=>({id}));};
+    assert.deepEqual((await pages.readEditorialPages(get,'id')).map(x=>x.id),ids);
+    await assert.rejects(pages.readEditorialPages(async()=>[{id:ids[0]}],'id'),/Urutan/);
+    await assert.rejects(pages.readEditorialPages(async()=>null,'id'),/Respons/);
+    const oldFetch=global.fetch;const fieldStore=load('lib/editorial/field-store.ts');
+    const live={...demos[0],deadline:'2099-12-31',publishedAt:'2026-11-30'};
+    const storyLive={...load('lib/stories.ts').getPublicStories()[0],publishedAt:'2026-11-30'};
+    try{
+      process.env.JEJAKARSA_DB_URL='https://example.invalid';process.env.JEJAKARSA_DB_KEY='audit-only';
+      global.fetch=async raw=>{
+        const url=new URL(raw),table=url.pathname.split('/').pop(),p=url.searchParams;
+        if(table==='jk_field_registry')return Response.json([{id:1,version:1,data:{fields:[],aliases:[]}}]);
+        assert(p.get('select').includes('id'));assert.equal(p.get('order'),'id.asc');
+        const last=p.get('id')?.slice(3),chunk=ids.filter(id=>!last||id>last).slice(0,3);
+        const select=p.get('select');return Response.json(chunk.map((id)=>{
+          const i=ids.indexOf(id);const updated=`2026-11-${String(i+1).padStart(2,'0')}`;
+          if(select==='id,live')return {id,live:table==='jk_stories'?{...storyLive,slug:id}:{...live,id}};
+          if(select.includes('draft:draft->>category'))return {id,draft:'Robotika',live:'Robotika'};
+          if(table==='jk_stories')return {id,title:'Test',updated};
+          return {...draft,id,version:1,updated,first_published:null,expired_at:null,published:null,publishedDeadline:null};
+        }));
+      };
+      assert.equal((await o.publicCatalog()).items.length,13);assert.equal((await s.publicStories()).length,13);
+      assert.deepEqual((await o.opportunitySummaries()).map(x=>x.id),[...ids].reverse());
+      assert.deepEqual((await s.summaries()).map(x=>x.id),[...ids].reverse());
+      const fields=await fieldStore.fieldCatalog();assert.deepEqual(fields.counts.Robotika,{opportunities:13,stories:13});
+    }finally{global.fetch=oldFetch;delete process.env.JEJAKARSA_DB_URL;delete process.env.JEJAKARSA_DB_KEY;}
   });
   await check('Logout revokes local session' ,async()=>{await owner.endSession();assert.equal(await owner.isOwner(),false);assert((await fieldActions.editField(1,'','Tanpa sesi',[])).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',false)).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',true)).error);});
  } finally { process.chdir(cwd); for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);for(const db of openDatabases)db.close();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:5,retryDelay:200}); }

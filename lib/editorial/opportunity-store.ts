@@ -2,9 +2,8 @@ import "server-only";
 import {cache} from "react";
 import {publicFieldRegistry} from "./field-store";
 import {fieldLabel} from "./fields";
-import { mkdirSync } from "node:fs";
-import path from "node:path";
-import type { DatabaseSync } from "node:sqlite";
+import { editorialDatabase as db } from "./local-db";
+import { readEditorialPages, iterateEditorialPages } from "./remote-pages";
 import { competitions as demo } from "../demo-data";
 import type { Competition } from "../types";
 import { emptyOpportunity, editorialIssues, toPublishedCompetition, type OpportunityDraft, type OpportunityRow, type OpportunitySummary } from "./opportunity-model";
@@ -27,23 +26,6 @@ async function rest(table:string,query:string,method:"GET"|"POST"|"PATCH"|"DELET
   if (!res.ok) throw new Error(`Basis data lomba tidak dapat diakses (${res.status}). Pastikan migrasi editorial/cari-lomba.sql telah dijalankan.`);
   return res.json();
 }
-let local:DatabaseSync|undefined;
-async function db():Promise<DatabaseSync> {
-  if(local) return local;
-  const { DatabaseSync }=await import("node:sqlite");
-  if(local) return local;
-  const dir=path.resolve(".jejakarsa-local");mkdirSync(dir,{recursive:true});
-  const conn=new DatabaseSync(path.join(dir,"editor.sqlite"));
-  conn.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=4000;
-    CREATE TABLE IF NOT EXISTS opportunities (id TEXT PRIMARY KEY, version INTEGER NOT NULL, data TEXT NOT NULL);
-    CREATE TABLE IF NOT EXISTS opportunity_state (name TEXT PRIMARY KEY);
-    CREATE TRIGGER IF NOT EXISTS remember_opportunity_publication AFTER UPDATE ON opportunities
-    WHEN json_extract(new.data,'$.live') IS NOT NULL BEGIN
-      INSERT OR IGNORE INTO opportunity_state VALUES('published');
-    END;`);
-  local=conn;return conn;
-}
-
 export async function readOpportunity(id:string):Promise<OpportunityRow|null> {
   if(!uuid.test(id)) return null;
   if(remote()) return ((await rest("jk_opportunities","id=eq."+id)) as OpportunityRow[])[0]||null;
@@ -68,24 +50,20 @@ export async function opportunitySummaries():Promise<OpportunitySummary[]> {
     // Read only the fields needed by the queue. In particular, leave poster binaries on the server.
     const fields=Object.keys(emptyOpportunity()).filter(k=>k!=="posterUpload");
     const select=["id","version","updated","first_published","expired_at","published:live->>slug","publishedDeadline:live->>deadline",...fields.map(k=>k+":draft->"+k)].join(",");
-    for(let offset=0;;){
-      const chunk=await rest("jk_opportunities", "select="+select+"&order=updated.desc,id&limit=50&offset="+offset) as (OpportunityDraft & {id:string;version:number;updated:string;first_published:string|null;expired_at:string|null;published:string|null;publishedDeadline:string|null})[];
-      for(const record of chunk){
-        const checks=editorialIssues(record);
-        const expired=Boolean(record.expired_at) || Boolean(record.published && isPastDeadlineWib(record.publishedDeadline));
-        rows.push({id:record.id,title:record.title||"Lomba tanpa judul",organizer:record.organizer,updated:record.updated,
-          published:!!record.published&&!expired,status:expired?"expired":record.published?"published":record.first_published?"withdrawn":"draft",
-          sourceCount:record.sources.length,attention:checks.blocking.length+checks.warnings.length,
-          version:record.version,deadline:record.deadline,expiredAt:record.expired_at??null});
-      }
-      if(chunk.length<50)break;
-      offset+=chunk.length;
+    const records=iterateEditorialPages<OpportunityDraft & {id:string;version:number;updated:string;first_published:string|null;expired_at:string|null;published:string|null;publishedDeadline:string|null}>(query=>rest("jk_opportunities",query),select,"",50);
+    for await(const record of records){
+      const checks=editorialIssues(record);
+      const expired=Boolean(record.expired_at) || Boolean(record.published && isPastDeadlineWib(record.publishedDeadline));
+      rows.push({id:record.id,title:record.title||"Lomba tanpa judul",organizer:record.organizer,updated:record.updated,
+        published:!!record.published&&!expired,status:expired?"expired":record.published?"published":record.first_published?"withdrawn":"draft",
+        sourceCount:record.sources.length,attention:checks.blocking.length+checks.warnings.length,
+        version:record.version,deadline:record.deadline,expiredAt:record.expired_at??null});
     }
   } else {
     const result=(await db()).prepare("SELECT json_remove(data,'$.draft.posterUpload','$.poster_live') AS data FROM opportunities ORDER BY json_extract(data,'$.updated') DESC").all();
     for(const row of result)add(JSON.parse(String(row.data)));
   }
-  return rows;
+  return rows.sort((a,b)=>b.updated.localeCompare(a.updated)||a.id.localeCompare(b.id));
 }
 export async function createOpportunity(id:string,draft:OpportunityDraft) {
   if(!uuid.test(id)) throw new Error("ID lomba tidak valid.");
@@ -142,12 +120,8 @@ const rawPublicCatalog=cache(async ():Promise<PublicCatalog>=>{
     throw new Error("Katalog editorial memerlukan penyimpanan server.");
   }
   if(remote()) {
-    const records:Competition[]=[];
-    for(let offset=0;;) {
-      const chunk=await rest("jk_opportunities",`select=live&live=not.is.null&order=id&limit=100&offset=${offset}`) as {live:Competition}[];
-      records.push(...chunk.map(r=>r.live));
-      if(chunk.length<100) break;offset+=chunk.length;
-    }
+    const page=await readEditorialPages<{id:string;live:Competition}>(query=>rest("jk_opportunities",query),"id,live","live=not.is.null");
+    const records=page.map(r=>r.live);
     // Pemeriksaan saat baca menjamin 00.00 WIB walau cron Vercel terlambat.
     const current=records.filter(item=>!isPastDeadlineWib(item.deadline));
     if(records.length) return {items:current.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)),mode:"live"};
@@ -185,13 +159,9 @@ export async function publishedPoster(id:string):Promise<string|null> {
 export async function expireOverdueOpportunities(now:Date=new Date()):Promise<{due:number;expired:number;skipped:number}> {
   const ids:string[]=[];
   if(remote()) {
-    // Daftar ID diambil terlebih dahulu agar penarikan tidak menggeser offset.
-    for(let offset=0;;) {
-      const chunk=await rest("jk_opportunities",`select=id,deadline:live->>deadline&live=not.is.null&order=id&limit=100&offset=${offset}`) as {id:string;deadline:string}[];
-      ids.push(...chunk.filter(r=>isPastDeadlineWib(r.deadline,now)).map(r=>r.id));
-      if(chunk.length<100)break;
-      offset+=chunk.length;
-    }
+    // Collect IDs before mutation; a cursor is independent of preceding deletions.
+    const rows=await readEditorialPages<{id:string;deadline:string}>(query=>rest("jk_opportunities",query),"id,deadline:live->>deadline","live=not.is.null");
+    ids.push(...rows.filter(r=>isPastDeadlineWib(r.deadline,now)).map(r=>r.id));
   } else {
     const rows=(await db()).prepare("SELECT id,json_extract(data,'$.live.deadline') AS deadline FROM opportunities WHERE json_extract(data,'$.live') IS NOT NULL").all();
     ids.push(...rows.filter(r=>isPastDeadlineWib(String(r.deadline??""),now)).map(r=>String(r.id)));

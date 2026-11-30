@@ -11,15 +11,15 @@ npm ci
 npm run dev
 ```
 
-Buka `http://localhost:3000`. Ruang redaksi: `/admin/review`. Jangan salin `.next` atau `node_modules` dari proyek berbeda jika melakukan instalasi bersih.
+Buka `http://localhost:3000`. Ruang redaksi: `/admin/review`. Development memakai Webpack untuk menghindari looping yang teramati pada Turbopack lokal. `npm run dev:turbo` tetap tersedia untuk diagnosis. Build produksi tetap memakai `next build` (Turbopack). Jangan salin `.next` atau `node_modules` dari proyek berbeda jika melakukan instalasi bersih.
 
 ```bash
-node scripts/audit-regression.cjs
-npm run typecheck
-npm run build
+npm run verify
 ```
 
-Tes audit menguji sumber TypeScript, aturan, SQLite, dan aksi admin dengan stub untuk API framework; bukan pengganti pengujian browser atau Supabase.
+`verify` menjalankan `audit`, `typecheck` (termasuk `next typegen`) dan `build` secara berurutan. Tes audit menguji sumber TypeScript, aturan, SQLite, dan aksi admin dengan stub untuk API framework; bukan pengganti pengujian browser atau Supabase.
+
+Jika SQLite lokal masih memicu file watcher, lihat prosedur opsional salin database ke luar proyek di [audit stabilitas V3](docs/AUDIT-STABILITAS-V3.txt). Tidak ada pemindahan otomatis dan database lama tetap menjadi default.
 
 ## Struktur aktif
 
@@ -35,7 +35,7 @@ Tes audit menguji sumber TypeScript, aturan, SQLite, dan aksi admin dengan stub 
 
 ## Operasional redaksi
 
-Lihat [panduan redaksi](docs/operasional/MULAI-REDAKSI.md), [impor naskah](docs/operasional/PANDUAN-IMPOR-NASKAH.md), [tenggat](docs/operasional/PANDUAN-TENGGAT-TERLEWATI.md), [form prestasi](docs/operasional/PETUNJUK_BAGIKAN_PRESTASI.md) dan [audit terbaru](docs/AUDIT-2026-11-27.txt).
+Lihat [panduan redaksi](docs/operasional/MULAI-REDAKSI.md), [impor naskah](docs/operasional/PANDUAN-IMPOR-NASKAH.md), [tenggat](docs/operasional/PANDUAN-TENGGAT-TERLEWATI.md), [form prestasi](docs/operasional/PETUNJUK_BAGIKAN_PRESTASI.md) dan [audit stabilitas terbaru](docs/AUDIT-STABILITAS-V3.txt).
 
 Mode lokal bisa memakai SQLite; deployment produksi memerlukan Supabase untuk redaksi. Publikasi lokal tidak otomatis masuk ke database produksi. `JEJAKARSA_KATALOG_LIVE=1` menghubungkan katalog publik ke redaksi; sebelum publikasi pertama, fallback contoh adalah perilaku asli. Katalog yang telah diluncurkan tetap kosong setelah seluruh lomba ditarik atau kedaluwarsa, tidak kembali ke demo. Kisah Juara mempunyai alur publikasi sendiri. Form pengajuan prestasi menggunakan URL Google Forms yang dikonfigurasi terpisah.
 

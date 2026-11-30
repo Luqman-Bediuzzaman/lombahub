@@ -36,6 +36,11 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".jejakarsa-local",
+    ".jejakarsa-visual-backup",
+    "jejakarsa-visual-v2",
+    "git",
+    "out"
   ]
 }

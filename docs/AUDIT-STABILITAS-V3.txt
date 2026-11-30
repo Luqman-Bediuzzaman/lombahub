@@ -1,0 +1,99 @@
+JEJAKARSA V3 — AUDIT STABILITAS DAN STRUKTUR
+Acuan: .jejakarsa-local (3)(2).zip, versi audit awal 43 kelompok.
+
+TEMUAN DAN PERUBAHAN
+1. SQLite: sebelumnya store Kisah, store lomba, dan registry bidang membuka
+   koneksi terpisah. Registry membuka/menutup koneksi dan menjalankan DDL serta
+   INSERT OR IGNORE pada setiap pembacaan. Ini menambah pekerjaan dan aktivitas
+   berkas WAL/SHM. Hubungan kausal dengan looping Turbopack belum terbukti.
+   local-db.ts sekarang memiliki satu initializer dan koneksi per runtime Node,
+   dibagikan ke tiga store, tetap dipakai saat modul dimuat ulang di runtime
+   yang sama. SQLite tetap di .jejakarsa-local/editor.sqlite secara default.
+   Schema tabel/trigger, data lama, kunci versi, foreign key dan WAL dipertahankan.
+   Ini bukan koneksi global lintas proses atau lintas server Vercel.
+2. Supabase: sebagian pembacaan daftar berhenti ketika page.length < limit.
+   PostgREST bisa membatasi jumlah baris. Sekarang satu helper cursor UUID
+   dipakai untuk katalog publik, kisah, antrean admin, penggunaan bidang,
+   penjadwal tenggat, dan rekap. Berhenti hanya pada respons kosong; menolak
+   ID malformed/berulang/tidak maju. Antrean tetap urut updated terbaru;
+   tidak menjadikan satu transaksi atomik di seluruh request. Data baru yang
+   ditambahkan di belakang cursor selama pembacaan bisa baru terlihat pada
+   request berikutnya. Pembacaan penuh tetap berbiaya linear terhadap data.
+3. Development: npm run dev = Webpack, dev:turbo = Turbopack sebagai opsi
+   diagnosis. Build produksi tidak berubah. npm run typecheck sekarang
+   menjalankan next typegen dahulu, sehingga deklarasi route dapat dibuat
+   ulang setelah cache .next dibersihkan. npm run verify menjalankan audit,
+   typecheck dan build; berhenti saat salah satunya gagal.
+4. Hygiene: .gitignore mengabaikan .env.* kecuali .env.example, next-env.d.ts
+   yang dihasilkan Next, serta sudah mengabaikan SQLite/cache/arsip. tsconfig
+   mengecualikan folder cadangan lokal. Aturan ignore tidak mengeluarkan file
+   yang telanjur tracked dari Git. Periksa git status dan git ls-files; jangan
+   commit secret atau DB. ZIP sumber acuan memuat .env.local dan SQLite;
+   jangan distribusikan. Jika secret pernah dibagikan ke pihak tak berwenang
+   atau repo publik, rotasi secret terkait, termasuk owner key/cron secret
+   bila digunakan pada deployment. Patch tidak memuat file privat.
+
+CARA MEMASANG
+- Hentikan server (Ctrl+C), buat backup perubahan/source sendiri.
+- Ekstrak ZIP patch di root proyek yang memuat package.json. Timpa file terkait.
+- Jangan hapus .jejakarsa-local, .env.local, atau konfigurasi Supabase.
+- Tidak perlu npm install bila dependensi sebelumnya sudah terpasang dan cocok
+  dengan lockfile. Tidak ada perubahan versi dependensi atau SQL.
+- Jalankan npm run verify. Target audit PASS 45 groups.
+- Jalankan npm run dev. Uji publik, admin, simpan draf, JSON, PDF. Uji build
+  dengan npm run start secara terpisah (setelah server dev dihentikan).
+- Jika ingin diagnosis Turbopack: hentikan server, npm run dev:turbo. Jangan
+  menjalankan dua server development yang menyunting database yang sama.
+
+OPSIONAL: PISAHKAN DATA LOKAL DARI SOURCE CODE
+Tidak wajib; lakukan hanya bila memang memakai SQLite dan ingin memisahkan
+folder data, terutama jika Turbopack masih looping. Hentikan SEMUA server
+Jejakarsa terlebih dahulu. Jangan jalankan prosedur ini untuk Supabase.
+Dari root proyek di PowerShell:
+  node scripts/salin-db-lokal.mjs "D:/Personal/Data/Jejakarsa"
+Script menggunakan API backup SQLite (termasuk perubahan WAL yang sudah
+commit), membuat salinan di folder tujuan luar proyek dan integrity_check.
+Tujuan dengan file DB atau pendamping yang sudah ada ditolak. Asal tidak
+dihapus. Jangan salin database dengan Explorer ketika server masih aktif.
+Setelah sukses, tambahkan SATU baris ke .env.local (sesuaikan lokasi):
+  JEJAKARSA_LOCAL_DB_DIR=D:/Personal/Data/Jejakarsa
+Jalankan npm run dev. Pastikan draft, versi terbit dan bidang sama dengan asal.
+Jika tujuan hilang atau kosong, program menolak berpindah diam-diam.
+Jangan mengedit pada dua salinan bergantian: keduanya tidak tersinkron.
+Rollback dengan menghapus baris env dan restart hanya jika belum menulis ke
+salinan baru; bila sudah, backup dan pindahkan perubahan dengan sengaja.
+Tidak ada perubahan env otomatis. Jangan menaruh folder data di tempat publik,
+cloud sync yang tidak aman, atau repository lain. Backup secara berkala.
+
+STRUKTUR DAN BATAS AUDIT
+- app/, components/, lib/, editorial/, public/, scripts/, docs/ sudah cukup
+  jelas. Tidak perlu membuat src/ atau memindahkan rute aktif. Folder editorial/
+  root berisi SQL; lib/editorial/ berisi implementasi server.
+- Root layout masih membawa seluruh katalog publik ke provider dan sidebar
+  admin memakai layout yang sama. Ini berpotensi menjadi biaya saat data besar.
+  Jangan pisah route group/paginasi UI sebelum profiling payload dan browser,
+  karena navigasi sesi, penyimpanan pengguna dan state provider bisa terpengaruh.
+- Penyimpanan gambar masih base64 di DB. Evaluasi object storage jika ukuran
+  dan trafik meningkat; memerlukan migrasi dan uji akses media, tidak diubah.
+- eslint.config.mjs ada, tetapi dependensi eslint dan eslint-config-next tidak
+  tercantum. Tidak diklaim lint lulus. Penambahan lint terpisah memerlukan
+  lockfile dan evaluasi aturan, bukan perubahan kosmetik pada patch ini.
+- .env.local acuan memiliki owner key dan cron secret; tidak ditampilkan.
+  Tidak ditemukan konfigurasi URL/key Supabase di file env acuan. Konfigurasi
+  aktual mesin dan Vercel bisa berbeda.
+- Tidak ada perubahan desain, kontrak JSON/PDF, algoritma rekomendasi,
+  aturan WIB, akses admin, struktur snapshot, URL, maupun schema Supabase.
+
+VERIFIKASI DI LINGKUNGAN AUDIT
+- Baseline 43/43. Setelah patch 45/45, memakai SQLite sementara dan stub
+  framework; tambahan menguji satu koneksi, reload modul, read-only changes,
+  path guard, remote guard, pagination capped, repeated cursor, katalog,
+  kisah, antrean, dan penggunaan bidang.
+- Salinan DB dari ZIP: integrity_check ok; isi dan schema identik setelah
+  backup dan initializer baru. Source acuan tidak dimodifikasi; pengujian
+  dilakukan pada salinan hasil ekstraksi. Tidak ada DB dalam patch.
+- Strict TypeScript untuk enam modul yang berubah dan dependensi internal
+  (global TypeScript, Node types yang tersedia, stub react/server-only): lulus.
+- npm ci offline gagal ENOTCACHED (undici-types); full Next build, typecheck
+  dengan dependency asli, browser, Windows HMR, Supabase dan Vercel belum diuji.
+  Jangan menyamakan audit ini dengan production certification.

@@ -1,0 +1,65 @@
+JEJAKARSA V3 | PENYEMPURNAAN REKAP PDF DAN JSON
+Basis: Patch Rekap Dua Format (JSON + Simpan PDF) yang terakhir.
+
+Pemasangan: ekstrak ZIP ke root proyek, timpa empat berkas terkait.
+Tidak perlu menghapus berkas, npm ci, migrasi SQL atau konfigurasi baru.
+Jika belum memasang Patch Rekap Dua Format, pasang dahulu patch tersebut
+beserta prasyaratnya. Patch ini tidak mengubah halaman publik, profil,
+penyimpanan editorial, aturan publikasi, maupun sistem navigasi.
+
+PDF
+- @page A4 landscape (297 x 210 mm), margin 12 mm atas/bawah,
+  13 mm kiri/kanan. Times New Roman 12 pt isi/tabel, judul 20 pt,
+  subjudul 15 pt. Tinos/Times/serif menjadi pengganti jika font tidak tersedia.
+- CSS layar dan cetak dipisah; tidak ada min-width layar pada cetak,
+  pembatas tinggi halaman, atau pemisahan bagian secara paksa.
+- Tabel utama 5 kolom untuk lomba, 4 kolom untuk kisah; header diulang.
+  Nama penyelenggara berada di bawah judul. Daftar penyelenggara terpisah
+  tidak dicetak kembali karena sudah tertera pada tiap lomba. Statistik dan
+  daftar penyelenggara lengkap masih tersedia pada JSON.
+- Satu baris per berkas, memakai live jika tersedia, selain itu draft.
+  Perubahan data ringkas draft vs live ditandai 'Draf berbeda'. Rincian kedua
+  versi tetap terpisah di JSON. Tanda * pada biaya berarti ada feeNote;
+  gratis pendaftaran tidak menjamin seluruh tahap gratis.
+- Teks ekstrem dipendekkan hanya pada PDF dengan penanda [JSON] (judul 280,
+  edisi 80, penyelenggara 180, bidang 120, dan metadata kisah sesuai batas
+  di kode); tidak ada pemotongan diam-diam, JSON mempertahankan teks asli.
+  Seluruh baris editorial tetap dimuat. Halaman akhir bisa tidak penuh
+  bila sisa data sedikit; tidak ada baris kosong dekoratif.
+- Daftar bidang cetak memuat yang digunakan atau benar-benar terdaftar;
+  alias, riwayat nama, pilihan bawaan lengkap tetap ada di JSON.
+- Cetak: Admin > Simpan PDF > Cetak / Simpan PDF > A4 > Lanskap >
+  Margin Default > Skala 100% > Header/footer browser nonaktif.
+  Periksa pratinjau, jangan gunakan margin kustom atau skala paksa.
+  Browser masih dapat mengubah pengaturan cetak; PDF bukan unduhan
+  biner dari server. Jika Times New Roman tersedia, font tersebut dipakai.
+
+JSON
+- Skema versi 1 dan struktur draft/live tidak diubah. Tidak ada format
+  ringkas kedua. Rekap merupakan indeks metadata, bukan backup database
+  atau JSON impor; sumber asli tetap diperlukan untuk verifikasi.
+- Nilai feeAmount untuk status Belum diketahui selalu null, termasuk data
+  lama dengan angka 0. Angka valid pada status Gratis/Berbayar dipertahankan.
+  Nilai negatif/non-finite menjadi null. Tidak ada penulisan ke database.
+- Nama kategori fallback dinormalisasi hanya menurut kapitalisasi dan spasi;
+  originalCategory menyimpan nama asli jika berbeda. Tanpa registry, tidak
+  mengarang alias, status arsip, ataupun mengaku bidang terdaftar.
+- Perubahan instruksi JSON menegaskan perbedaan biaya daftar dan tahap lanjut.
+- Tetap owner-only, no-store; sumber, draf, live dan semua status tetap ada.
+  Metadata draf dapat memuat informasi internal; periksa sebelum dibagikan.
+
+PENGUJIAN
+- 43 kelompok audit regresi lulus; memakai SQLite sementara dan mock Next.
+- TypeScript strict untuk recap.ts dan recap-formats.ts lulus.
+- Render WeasyPrint: 22 entri contoh, 100 entri contoh, data panjang ekstrem,
+  data kosong, serta 22 kisah; seluruh halaman 841.89 x 595.28 pt (A4 landscape).
+  Pemeriksaan koordinat teks dan kelengkapan penanda entri lulus.
+  22 entri dengan catatan biaya panjang: renderer sama, template lama 24
+  halaman, template baru 3 halaman. Hasil bervariasi sesuai isi nyata.
+- Pratinjau PDF memakai Tinos karena Times New Roman tidak tersedia di sini.
+  Chromium headless tidak berhasil mencetak di lingkungan pengujian.
+  Belum diuji dialog cetak Chrome Windows/Android, build Next.js lengkap,
+  Supabase/Vercel produksi, atau PDF aktual pengguna.
+- Jalankan node scripts/audit-regression.cjs (target PASS 43 groups.),
+  npm run typecheck, npm run build, npm run dev. Uji kedua admin, unduh JSON,
+  cek PDF A4 di pratinjau cetak. Tidak perlu menghapus cache pengguna.

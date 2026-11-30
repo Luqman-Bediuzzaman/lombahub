@@ -1,9 +1,8 @@
 import "server-only";
 import {publicFieldRegistry} from "./field-store";
 import {fieldLabel} from "./fields";
-import { mkdirSync } from "node:fs";
-import path from "node:path";
-import type { DatabaseSync } from "node:sqlite";
+import { editorialDatabase as db } from "./local-db";
+import { readEditorialPages } from "./remote-pages";
 import type { WinnerStory } from "../stories";
 import { getPublicStories } from "../stories";
 import type { Draft, StoryRow } from "./model";
@@ -24,21 +23,6 @@ async function rest(table:string,query:string,method="GET",data?:unknown) {
   const res=await fetch(r.base+"/rest/v1/"+table+"?"+query,{method,headers,cache:"no-store",body:data===undefined?undefined:JSON.stringify(data)});
   if (!res.ok) throw new Error("Penyimpanan redaksi tidak dapat diakses. Periksa koneksi dan konfigurasi.");
   return res.json();
-}
-let local:DatabaseSync|undefined;
-async function db() {
-  if (local) return local;
-  const {DatabaseSync}=await import("node:sqlite");
-  if (local) return local;
-  const dir=path.resolve(".jejakarsa-local");
-  mkdirSync(dir,{recursive:true});
-  local=new DatabaseSync(path.join(dir,"editor.sqlite"));
-  local.exec("PRAGMA journal_mode=WAL; PRAGMA busy_timeout=4000; PRAGMA foreign_keys=ON; CREATE TABLE IF NOT EXISTS stories (id TEXT PRIMARY KEY, version INTEGER NOT NULL,data TEXT NOT NULL); CREATE TABLE IF NOT EXISTS media (id TEXT PRIMARY KEY,story_id TEXT NOT NULL REFERENCES stories(id) ON DELETE CASCADE,jpeg TEXT NOT NULL)");
-  local.exec(`CREATE TABLE IF NOT EXISTS state (name TEXT PRIMARY KEY);
-    CREATE TRIGGER IF NOT EXISTS remember_publication AFTER UPDATE ON stories
-    WHEN json_extract(new.data,'$.live') IS NOT NULL BEGIN
-    INSERT OR IGNORE INTO state VALUES('published'); END;`);
-  return local;
 }
 export async function readRow(id:string):Promise<Row|null> {
   if (!uuid.test(id)) return null;
@@ -61,12 +45,8 @@ interface StorySummary {
 export async function summaries(): Promise<StorySummary[]> {
   if (remote()) {
     const fields = "id,title:draft->>title,participants:draft->>participants,competition:draft->>competition,campus:draft->>campus,category:draft->>category,updated,slug:live->>slug,first_slug";
-    const list: StorySummary[] = [];
-    for (;;) {
-      const page: StorySummary[] = await rest("jk_stories", `select=${fields}&order=updated.desc,id.asc&limit=100&offset=${list.length}`);
-      if (!page.length) return list;
-      list.push(...page);
-    }
+    const list=await readEditorialPages<StorySummary>(query=>rest("jk_stories",query),fields);
+    return list.sort((a,b)=>b.updated.localeCompare(a.updated)||a.id.localeCompare(b.id));
   }
   return (await db()).prepare(`
     SELECT id, json_extract(data,'$.draft.title') AS title,
@@ -85,12 +65,8 @@ async function rawPublicStories():Promise<WinnerStory[]> {
   if (!process.env.JEJAKARSA_DB_URL && !process.env.JEJAKARSA_DB_KEY && (!process.env.JEJAKARSA_OWNER_KEY || process.env.NODE_ENV==="production")) return getPublicStories();
   const stories:WinnerStory[]=[];
   if (remote()) {
-    for (let offset=0;;) {
-      const rows:{live:WinnerStory}[]=await rest("jk_stories","select=live&live=not.is.null&order=id&limit=100&offset="+offset);
-      stories.push(...rows.map(r=>r.live));
-      if (rows.length<100) break;
-      offset+=rows.length;
-    }
+    const rows=await readEditorialPages<{id:string;live:WinnerStory}>(query=>rest("jk_stories",query),"id,live","live=not.is.null");
+    stories.push(...rows.map(r=>r.live));
   } else {
     for (const row of (await db()).prepare("SELECT json_extract(data,'$.live') AS live FROM stories WHERE live IS NOT NULL").all()) stories.push(JSON.parse(String(row.live)));
   }

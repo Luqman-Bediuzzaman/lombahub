@@ -1,21 +1,20 @@
 import "server-only";
 import {cache} from "react";
-import {mkdirSync} from "node:fs";
-import path from "node:path";
+import { editorialDatabase } from "./local-db";
+import { readEditorialPages } from "./remote-pages";
 import {emptyRegistry,combineFields,findField,fieldToken,validateFieldName,filterValues,filterLabel,unresolvedField,type FieldRegistry,type FilterKind,type FieldEntry} from "./fields";
 
 type RegistryRow={id:number;version:number;data:FieldRegistry};
 type Usage={opportunities:number;stories:number};
 function config(){const base=process.env.JEJAKARSA_DB_URL?.replace(/\/$/,""),key=process.env.JEJAKARSA_DB_KEY;if(base&&key)return {base,key};if(base||key||process.env.NODE_ENV==="production")throw new Error("Penyimpanan bidang belum dikonfigurasi.");return null;}
 async function request(table:string,query:string,method="GET",data?:unknown){const c=config();if(!c)throw new Error("Konfigurasi tidak tersedia.");const headers:Record<string,string>={apikey:c.key,"Content-Type":"application/json",Prefer:"return=representation"};if(!c.key.startsWith("sb_secret_"))headers.Authorization="Bearer "+c.key;const r=await fetch(c.base+"/rest/v1/"+table+"?"+query,{method,headers,cache:"no-store",body:data===undefined?undefined:JSON.stringify(data)});if(!r.ok)throw new Error("Penyimpanan bidang tidak dapat diakses. Periksa koneksi dan editorial/migrasi-bidang.sql.");return r.json();}
-// Short-lived connection: no persistent SQLite handle added by this feature.
-async function local<T>(fn:(db:import("node:sqlite").DatabaseSync)=>T):Promise<T>{const {DatabaseSync}=await import("node:sqlite");const dir=path.resolve(".jejakarsa-local");mkdirSync(dir,{recursive:true});const db=new DatabaseSync(path.join(dir,"editor.sqlite"));try{db.exec("PRAGMA busy_timeout=4000; CREATE TABLE IF NOT EXISTS field_registry (id INTEGER PRIMARY KEY CHECK(id=1),version INTEGER NOT NULL,data TEXT NOT NULL); INSERT OR IGNORE INTO field_registry VALUES(1,1,'{\"fields\":[],\"aliases\":[]}');");return fn(db);}finally{db.close();}}
+async function local<T>(fn:(db:import("node:sqlite").DatabaseSync)=>T):Promise<T>{return fn(await editorialDatabase());}
 async function readRegistry():Promise<RegistryRow>{if(config()){const rows=await request("jk_field_registry","id=eq.1&select=id,version,data") as RegistryRow[];if(!rows[0])throw new Error("Jalankan migrasi bidang terlebih dahulu.");return rows[0];}return local(db=>{const row=db.prepare("SELECT * FROM field_registry WHERE id=1").get()!;return {id:1,version:Number(row.version),data:JSON.parse(String(row.data)) as FieldRegistry};});}
 // Public availability must not depend on optional taxonomy migration. Legacy labels stay intact if unavailable.
 export const publicFieldRegistry=cache(async ():Promise<FieldRegistry>=>{if(!process.env.JEJAKARSA_DB_URL&&!process.env.JEJAKARSA_DB_KEY&&(process.env.NODE_ENV==="production"||!process.env.JEJAKARSA_OWNER_KEY))return emptyRegistry();try{return (await readRegistry()).data;}catch(e){console.error("Daftar bidang belum dapat dimuat:",e instanceof Error?e.message:"error");return emptyRegistry();}});
 async function readUsage(){const entries:{kind:"opportunities"|"stories";draft:string;live:string}[]=[];
   if(config()){
-    for(const kind of ["opportunities","stories"] as const){for(let offset=0;;){const rows=await request("jk_"+kind,`select=id,draft:draft->>category,live:live->>category&order=id&limit=100&offset=${offset}`) as {draft:string|null;live:string|null}[];entries.push(...rows.map(r=>({kind,draft:r.draft??"",live:r.live??""})));if(rows.length<100)break;offset+=rows.length;}}
+    for(const kind of ["opportunities","stories"] as const){const rows=await readEditorialPages<{id:string;draft:string|null;live:string|null}>(query=>request("jk_"+kind,query),"id,draft:draft->>category,live:live->>category");entries.push(...rows.map(r=>({kind,draft:r.draft??"",live:r.live??""})));}
   }else await local(db=>{for(const kind of ["opportunities","stories"] as const){if(!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").get(kind))continue;const rows=db.prepare(`SELECT json_extract(data,'$.draft.category') AS draft,json_extract(data,'$.live.category') AS live FROM ${kind}`).all();entries.push(...rows.map(r=>({kind,draft:String(r.draft??""),live:String(r.live??"")})));}});
   return entries;
 }
