@@ -1,0 +1,13 @@
+JEJAKARSA V3 - WARNA BERANDA DAN RINGKASAN PROFIL
+Basis: .jejakarsa-local(3).zip (unggahan terbaru 30 November 2026).
+
+Perubahan:
+- app/globals.css: hero Beranda memakai hijau tua #29382f, banner Panduan memakai hijau muda #e9ede3. Geometri watermark j., ilustrasi buku, lingkaran, urutan bagian, dan ukuran teks dipertahankan. Warna teks dan dekorasi disesuaikan dengan latar.
+- app/public-discovery.css: tombol Cari Lomba memakai latar terang pada hero gelap; Baca Panduan dan fokus keyboard tetap terlihat; hover watermark tetap nonaktif.
+- app/globals.css: pada viewport <=680px hapus aturan yang menyembunyikan program studi, pembatas dan tiga baris ringkasan profil. Grid ringkasan diperbaiki menjadi dua kolom untuk judul dan ikon; baris data memakai lebar penuh. Ringkasan tetap di bawah formulir pada HP agar tombol simpan dapat dicapai setelah mengisi. Desktop tidak berubah.
+
+Tidak mengubah TS/TSX, penyimpanan profil, data, rekomendasi, admin, API, dependensi, maupun halaman Panduan. Tidak ada berkas yang perlu dihapus. ZIP hanya berisi dua CSS lengkap dan dokumen ini; database lokal tidak disertakan. Jika CSS telah diedit lagi setelah unggahan basis, bandingkan perubahan sebelum menimpa.
+
+Uji: 33/33 kelompok audit-regression.cjs lulus dengan stub framework dan SQLite sementara; sintaks kedua CSS lulus PostCSS. Chromium pada markup representatif terisolasi dengan CSS asli: 320, 390, 439, 680, 768, 910, 1440 px; ringkasan terlihat, tidak ada overflow horizontal pada fixture, warna sesuai dan watermark tidak bergerak. Program studi panjang diuji. Tidak menguji integrasi React penuh, build Next.js, HP fisik, atau deployment Vercel; dependensi proyek tidak terpasang di lingkungan audit.
+
+Pemasangan: hentikan server lokal. Salin app/ dan docs/ dari ZIP ke root proyek terbaru, timpa dua CSS. Jalankan node scripts/audit-regression.cjs, npm run typecheck, npm run build, npm run dev (jalankan bertahap). Uji profil kosong dan terisi di mode HP, lalu deploy bila sesuai. Tidak memerlukan migrasi SQL atau npm ci jika dependensi sudah terpasang.

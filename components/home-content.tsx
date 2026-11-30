@@ -38,7 +38,7 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
       <section className="hero-panel home-hero">
         <div className="hero-copy">
           <h1>Informasi lomba<br/><em>mahasiswa</em></h1>
-          <div className="hero-actions"><LinkButton href="/explore" size="lg">Cari Lomba <Icon name="chevronRight" size={16}/></LinkButton><Link href="/playbook" className="hero-text-link">Baca Panduan <Icon name="chevronRight" size={14}/></Link></div>
+          <div className="hero-actions"><LinkButton href="/explore" size="lg">Cari Lomba</LinkButton><Link href="/playbook" className="hero-text-link">Baca Panduan <Icon name="chevronRight" size={14}/></Link></div>
         </div>
         <span className="hero-watermark" aria-hidden="true">j.</span>
       </section>
@@ -49,7 +49,7 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
           <div className="profile-nudge-copy">
             <h2>Isi profil untuk memeriksa persyaratan lomba.</h2>
           </div>
-          <LinkButton href="/profile" variant="secondary" size="sm" className="home-profile-link">Isi profil <Icon name="chevronRight" size={13}/></LinkButton>
+          <LinkButton href="/profile" variant="secondary" size="sm" className="home-profile-link">Isi profil</LinkButton>
         </section>
       )}
 
@@ -67,7 +67,7 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
         ) : (
           <div className={styles.recommendationEmpty}>
             <p>{profileReady ? "Belum ada rekomendasi untuk profilmu saat ini." : "Belum ada rekomendasi lomba saat ini."}</p>
-            <LinkButton href="/explore" variant="secondary">Lihat semua lomba <Icon name="chevronRight" size={15}/></LinkButton>
+            <LinkButton href="/explore" variant="secondary">Lihat semua lomba</LinkButton>
           </div>
         )}
       </section>
@@ -97,7 +97,7 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
             <h2 id="home-saved-title">Lomba tersimpan</h2>
             <p>Lihat daftar lomba dan catatan persiapanmu.</p>
           </div>
-          <LinkButton href="/workspace" variant="dark">Buka Tersimpan <Icon name="chevronRight" size={15}/></LinkButton>
+          <LinkButton href="/workspace" variant="dark">Buka Tersimpan</LinkButton>
         </section>
 
         <section className={`${styles.closingCard} ${styles.prestasiCard} home-closing-card`} aria-labelledby="home-prestasi-title">
@@ -105,7 +105,7 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
             <h2 id="home-prestasi-title">Bagikan prestasi</h2>
             <p>Kirim prestasi sendiri atau usulkan prestasi teman untuk Kisah Juara.</p>
           </div>
-          <LinkButton href="/bagikan-prestasi" variant="secondary">Bagikan Prestasi <Icon name="chevronRight" size={15}/></LinkButton>
+          <LinkButton href="/bagikan-prestasi" variant="secondary">Bagikan Prestasi</LinkButton>
         </section>
       </div>
     </div>

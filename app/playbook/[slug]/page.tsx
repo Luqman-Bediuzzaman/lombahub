@@ -2,7 +2,6 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { playbooks } from "@/lib/demo-data";
 import { BackLink, Badge } from "@/components/ui";
-import { Icon } from "@/components/icons";
 
 const articles: Partial<Record<string, { lead: string; sections: { title: string; text: string }[] }>> = {
   "membangun-tim-lintas-disiplin": {
@@ -56,7 +55,7 @@ export default async function PlaybookDetailPage({ params }: { params: Promise<{
         <h2>Jika informasi belum jelas</h2><p>Jangan menebak biaya, batas peserta, atau tenggat yang tidak tercantum. Periksa bagian tanya jawab atau hubungi panitia. Simpan jawaban beserta tanggal konfirmasi. Jika ada perbedaan informasi, gunakan ketentuan resmi terbaru dari penyelenggara.</p>
         </>}
       </div>
-      <div className="article-next"><Link href="/explore" className="button button-primary">Cari Lomba <Icon name="chevronRight" size={14}/></Link></div>
+      <div className="article-next"><Link href="/explore" className="button button-primary">Cari Lomba</Link></div>
     </article>
   </div>;
 }

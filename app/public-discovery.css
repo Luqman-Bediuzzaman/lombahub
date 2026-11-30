@@ -7,12 +7,27 @@
   transform: none;
   animation: none;
 }
+.dashboard-page .home-hero .hero-actions .button-primary {
+  background: #e9ede3;
+  color: #29382f;
+  border-color: #e9ede3;
+  box-shadow: none;
+}
+.dashboard-page .home-hero .hero-actions .button-primary:hover {
+  background: #fff;
+  border-color: #fff;
+}
+.dashboard-page .home-hero .hero-actions :is(.button, .hero-text-link):focus-visible {
+  outline: 2px solid #dbe9d0;
+  outline-offset: 3px;
+}
 .dashboard-page .home-hero .hero-text-link {
+  color: #dce8d5;
   transition: color .16s ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .dashboard-page .home-hero .hero-text-link:hover {
-    color: var(--olive-dark);
+    color: #fff;
     text-decoration: underline;
     text-underline-offset: 3px;
   }

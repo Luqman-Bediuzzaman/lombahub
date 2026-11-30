@@ -651,11 +651,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .sticky-panel .full-button { margin-top: 5px; }
   .profile-layout { grid-template-columns: 1fr; }
   .profile-side-column { order: 0; }
-  .profile-summary-card { display: grid; grid-template-columns: 42px 1fr auto; align-items: center; gap: 4px 10px; }
+  .profile-summary-card { display: grid; grid-template-columns: 42px minmax(0, 1fr); align-items: center; gap: 4px 10px; }
   .profile-summary-icon { grid-row: 1 / 3; margin: 0; }
   .profile-summary-card .eyebrow { grid-column: 2; }
   .profile-summary-card h3 { grid-column: 2 / -1; margin: 0; font-size: 16px; }
-  .profile-summary-card > p, .profile-summary-line, .summary-stat { display: none; }
+  .profile-summary-card > p { grid-column: 2 / -1; }
+  .profile-summary-card .profile-summary-line { grid-column: 1 / -1; margin: 10px 0 0; }
+  .profile-summary-card .summary-stat { grid-column: 1 / -1; min-width: 0; gap: 4px 10px; }
+  .profile-summary-card .summary-stat strong { min-width: 0; }
   .profile-summary-card .privacy-note { grid-column: 1 / -1; margin: 8px 0 0; }
   .profile-summary-card > .full-button { grid-column: 1 / -1; margin-top: 9px; }
   .saved-feedback { grid-column: 1 / -1; }
@@ -1272,10 +1275,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
    SectionTitle, navigasi, halaman lain, atau logika aplikasi.
    ========================================================= */
 .dashboard-page { gap: 21px; }
-.dashboard-page .home-hero { min-height: 215px; padding: 28px 37px; }
-.dashboard-page .home-hero .hero-copy h1 { margin: 15px 0 0; }
+.dashboard-page .home-hero { min-height: 215px; padding: 28px 37px; background: #29382f; border-color: #344538; }
+.dashboard-page .home-hero .hero-copy h1 { margin: 15px 0 0; color: #f1f4ed; }
+.dashboard-page .home-hero .hero-copy h1 em { color: #bfd0ad; }
 .dashboard-page .home-hero .hero-actions { margin-top: 18px; }
-.dashboard-page .home-hero .hero-watermark { font-size: clamp(185px,22vw,295px); }
+.dashboard-page .home-hero .hero-watermark { font-size: clamp(185px,22vw,295px); color: #e9ede3; opacity: .10; }
 .dashboard-page .home-profile-nudge { display: grid; grid-template-columns: 34px minmax(0,1fr) auto; align-items: center; gap: 12px; padding: 11px 14px; }
 .dashboard-page .home-profile-nudge .profile-nudge-symbol { width: 34px; height: 34px; }
 .dashboard-page .home-profile-nudge .profile-nudge-copy h2 { margin: 0; font-size: 12px; line-height: 1.5; }
@@ -1412,7 +1416,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .dashboard-page .home-hero { padding: 19px 20px 20px; }
   .dashboard-page .home-hero .hero-copy h1 { margin: 11px 0 0; font-size: clamp(29px,8.4vw,36px); line-height: 1.08; letter-spacing: -1.5px; }
   .dashboard-page .home-hero .hero-actions { margin-top: 15px; }
-  .dashboard-page .home-hero .hero-watermark { font-size: clamp(150px,46vw,205px); opacity: .038; }
+  .dashboard-page .home-hero .hero-watermark { font-size: clamp(150px,46vw,205px); opacity: .10; }
   .dashboard-page .home-profile-nudge { grid-template-columns: 31px minmax(0,1fr) auto; gap: 9px; padding: 10px 11px; }
   .dashboard-page .home-profile-nudge .profile-nudge-symbol { width: 31px; height: 31px; }
   .dashboard-page .home-profile-nudge .profile-nudge-copy h2 { font-size: 11px; line-height: 1.45; }
@@ -1485,10 +1489,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   min-height: 192px;
   overflow: hidden;
   padding: 18px 32px;
-  border: 1px solid #344538;
+  border: 1px solid #e1e7da;
   border-radius: 12px;
-  background: #29382f;
-  color: #eff2eb;
+  background: #e9ede3;
+  color: #273328;
 }
 .dashboard-page .home-guide-panel::after {
   content: "";
@@ -1498,7 +1502,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   height: 270px;
   right: -132px;
   bottom: -185px;
-  border: 38px solid rgba(212,231,205,.055);
+  border: 38px solid rgba(67,85,59,.065);
   border-radius: 50%;
   pointer-events: none;
 }
@@ -1523,10 +1527,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   height: 155px;
   overflow: hidden;
   padding: 12px 12px 11px;
-  border: 1px solid #e0e6d9;
+  border: 1px solid #344538;
   border-radius: 5px;
-  background: #e7ebdf;
-  color: #395342;
+  background: #29382f;
+  color: #f1f4ed;
   box-shadow: 5px 7px 0 rgba(9,20,11,.16);
   transform: rotate(-3deg);
 }
@@ -1537,21 +1541,21 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   height: 130px;
   right: -88px;
   bottom: 29px;
-  border: 21px solid rgba(91,125,92,.13);
+  border: 21px solid rgba(191,208,173,.14);
   border-radius: 50%;
 }
 .dashboard-page .home-guide-book-head,
 .dashboard-page .home-guide-book-foot { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 5px; font: 500 6px/1.35 'DM Mono', monospace; letter-spacing: .45px; }
 .dashboard-page .home-guide-book-head > span:first-child { font: 800 19px/1 'Manrope', sans-serif; letter-spacing: -1.5px; }
 .dashboard-page .home-guide-book-content { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
-.dashboard-page .home-guide-book-mark { color: #6e886f; font: 600 9px 'DM Mono', monospace; }
+.dashboard-page .home-guide-book-mark { color: #bfd0ad; font: 600 9px 'DM Mono', monospace; }
 .dashboard-page .home-guide-book-content strong { font: 800 16px/.99 'Manrope', sans-serif; letter-spacing: -.9px; }
-.dashboard-page .home-guide-book-foot { border-top: 1px solid #bfcabb; padding-top: 7px; letter-spacing: 0; }
+.dashboard-page .home-guide-book-foot { border-top: 1px solid #637762; padding-top: 7px; letter-spacing: 0; }
 .dashboard-page .home-guide-content { position: relative; z-index: 1; max-width: 620px; min-width: 0; }
-.dashboard-page .home-guide-kicker { display: flex; align-items: center; gap: 8px; color: #dce8d5; font: 600 12px/1.3 'DM Sans', sans-serif; letter-spacing: 0; }
+.dashboard-page .home-guide-kicker { display: flex; align-items: center; gap: 8px; color: #536849; font: 600 12px/1.3 'DM Sans', sans-serif; letter-spacing: 0; }
 .dashboard-page .home-guide-kicker-dot { flex: 0 0 6px; width: 6px; height: 6px; border-radius: 50%; background: #a1bd8c; }
 .dashboard-page .home-guide-kicker-index { color: #93a893; margin-left: 11px; letter-spacing: .5px; }
-.dashboard-page .home-guide-content h2 { max-width: 540px; margin: 12px 0 16px; color: #f1f4ed; font: 700 clamp(18px, 2.2vw, 24px)/1.3 'Manrope', sans-serif; letter-spacing: -.7px; overflow-wrap: anywhere; }
+.dashboard-page .home-guide-content h2 { max-width: 540px; margin: 12px 0 16px; color: #273328; font: 700 clamp(18px, 2.2vw, 24px)/1.3 'Manrope', sans-serif; letter-spacing: -.7px; overflow-wrap: anywhere; }
 
 
 

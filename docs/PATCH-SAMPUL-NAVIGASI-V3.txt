@@ -1,0 +1,29 @@
+JEJAKARSA V3 — SAMPUL PANDUAN DAN NAVIGASI
+
+Basis: .jejakarsa-local(3).zip + Jejakarsa_V3_Patch_Beranda_Profil.zip.
+Pasang di root proyek setelah patch Beranda dan Profil. Cadangkan suntingan lokal.
+
+Perubahan:
+- app/globals.css: warna sampul buku Beranda mengikuti hero #29382f; teks #f1f4ed; aksen dan garis diselaraskan. Latar banner, lingkaran, ukuran, posisi, ringkasan profil tetap.
+- Hapus ikon arah dekoratif dari tombol berbingkai/berisi teks. Tautan teks tetap memiliki arah; kontrol carousel, dropdown, simpan, bandingkan, tambah, dan hapus tetap berfungsi. Termasuk tombol formulir eksternal Bagikan Prestasi (URL tidak berubah).
+- BackLink bersama: Kembali tanpa chevron, tujuan tetap daftar induk. Tambahkan BackLink di Detail Lomba setelah sumber dan sebelum Lomba Serupa, juga jika tidak ada lomba serupa.
+- Lomba Serupa memakai HomeOpportunityCarousel yang sudah ada, dengan label aksesibilitas sendiri. Filter disiplin/kategori, pengecualian lomba saat ini, dan urutan tetap. Batas hasil dinaikkan dari 2 ke 9; 3 per halaman desktop >=1201px, 2 pada layar lain, vertikal <=680px. Tidak ada autoplay; navigasi jika lebih dari satu halaman.
+- Tidak ada perubahan admin, API, penyimpanan, data, profil, atau migrasi. Tidak ada berkas yang perlu dihapus.
+
+Berkas program:
+app/about/page.tsx
+app/bagikan-prestasi/page.tsx
+app/compare/page.tsx
+app/globals.css
+app/opportunities/[slug]/page.tsx
+app/playbook/[slug]/page.tsx
+app/workspace/page.tsx
+components/home-content.tsx
+components/home-opportunity-carousel.tsx
+components/opportunity-detail-client.tsx
+components/stories/story-article.tsx
+components/ui.tsx
+
+Pengujian aktual: 33 kelompok audit-regression.cjs lulus menggunakan TypeScript global dan stub framework. Chromium memakai markup sintetis dan CSS asli pada 320,390,439,680,768,910,1440px: warna buku/banner, urutan kembali, jumlah kolom, lebar slide, perpindahan scroll dan overflow halaman lulus. Bukan uji React/Next.js terintegrasi. npm ci --offline gagal: undici-types 6.21.0 tidak tersedia dalam cache; build/typecheck lengkap belum diuji. Tidak ada pengujian Vercel atau perangkat fisik.
+
+Jalankan di proyek: node scripts/audit-regression.cjs; npm run typecheck; npm run build; npm run dev. Periksa klik Kembali, filter, dan tombol geser Lomba Serupa jika terdapat > 3 hasil desktop atau > 2 HP.

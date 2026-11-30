@@ -16,7 +16,7 @@ export function LinkButton({ href, children, variant = "primary", size = "md", c
 
 // Tautan kembali ke daftar induk, termasuk saat artikel dibuka langsung.
 export function BackLink({ href, destination }: { href: string; destination: string }) {
-  return <div className="back-link-row"><Link href={href} aria-label={`Kembali ke ${destination}`}><Icon name="chevronLeft" size={16}/> Kembali</Link></div>;
+  return <div className="back-link-row"><Link href={href} aria-label={`Kembali ke ${destination}`}>Kembali</Link></div>;
 }
 
 export function Badge({ children, tone = "neutral", dot = false }: { children: ReactNode; tone?: "neutral" | "green" | "amber" | "red" | "blue" | "dark"; dot?: boolean }) {

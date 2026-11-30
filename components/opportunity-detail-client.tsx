@@ -7,8 +7,8 @@ import { useState } from "react";
 import type { Competition } from "@/lib/types";
 import { useApp } from "@/components/app-provider";
 import { EligibilityPanel } from "@/components/eligibility-panel";
-import { OpportunityCard } from "@/components/opportunity-card";
-import { Badge, Button } from "@/components/ui";
+import { HomeOpportunityCarousel } from "@/components/home-opportunity-carousel";
+import { BackLink, Badge, Button } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { formatCompetitionFee, formatDate } from "@/lib/eligibility";
 
@@ -44,6 +44,7 @@ export function OpportunityDetailClient({ competition, related }: { competition:
         <section className="panel sticky-panel"><h3>Persiapan pribadi</h3><p>Simpan lomba untuk mencatat persiapan dan status pendaftaran.</p><Button className="full-button" onClick={() => toggleSaved(competition.id)}>{saved ? "Hapus dari daftar tersimpan" : "Simpan lomba"}</Button><div className="side-divider"/><div className="side-data-row"><span><Icon name="clock" size={15}/> Batas pendaftaran</span><strong>{formatDate(competition.deadline)}</strong></div><div className="side-data-row"><span><Icon name="wallet" size={15}/> Biaya</span><strong>{formatCompetitionFee(competition)}</strong></div><div className="side-data-row"><span><Icon name="map" size={15}/> Format</span><strong>{competition.mode}</strong></div><Link href="/profile" className="side-profile-link">Ubah profil <Icon name="chevronRight" size={13}/></Link></section>
       </aside>
     </div>
-    {related.length > 0 && <section className="content-section detail-related"><div className="section-title"><div><h2>Lomba serupa</h2></div><Link href="/explore" className="section-link">Lihat semua <Icon name="chevronRight" size={14}/></Link></div><div className="opportunity-grid">{related.map((item) => <OpportunityCard key={item.id} competition={item} compact listStyle/>)}</div></section>}
+    <BackLink href="/explore" destination="Cari Lomba"/>
+    {related.length > 0 && <section className="content-section detail-related"><div className="section-title"><div><h2>Lomba serupa</h2></div><Link href="/explore" className="section-link">Lihat semua <Icon name="chevronRight" size={14}/></Link></div><HomeOpportunityCarousel items={related} label="Lomba serupa"/></section>}
   </>;
 }

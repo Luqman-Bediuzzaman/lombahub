@@ -44,8 +44,7 @@ export default function BagikanPrestasiPage() {
           <div className={styles.optionAction}>
             {individual ? (
               <a href={individual} className={`button button-primary button-md ${styles.action}`}>
-                Buka formulir perorangan <Icon name="arrowUpRight" size={16}/>
-              </a>
+                Buka formulir perorangan</a>
             ) : <span className={styles.status}>Formulir perorangan belum dibuka.</span>}
           </div>
         </section>
@@ -58,8 +57,7 @@ export default function BagikanPrestasiPage() {
           <div className={styles.optionAction}>
             {partner ? (
               <a href={partner} className={`button button-secondary button-md ${styles.action}`}>
-                Buka formulir mitra <Icon name="arrowUpRight" size={16}/>
-              </a>
+                Buka formulir mitra</a>
             ) : <span className={styles.status}>Formulir mitra belum dibuka.</span>}
           </div>
         </section>
