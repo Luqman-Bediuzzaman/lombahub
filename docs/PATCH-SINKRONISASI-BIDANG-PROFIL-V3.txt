@@ -1,0 +1,18 @@
+JEJAKARSA V3 — SINKRONISASI BIDANG PROFIL
+Basis: .jejakarsa-local(3).zip + Beranda Profil + Sampul Navigasi + Navigasi Sesi Kisah + Mode Aplikasi Android (opsional).
+
+Penyebab: Profil menggabungkan kategori demo, katalog dan pilihan lama. Cari Lomba memakai kategori katalog saja.
+Perubahan: AppProvider menyediakan availableCategories, diturunkan dari competitions yang sudah difilter publik dan diberi label oleh publicCatalog. Profil dan Cari Lomba memakai daftar yang sama. Hanya Cari Lomba memiliki pilihan Semua. Tidak ada query database baru.
+- Bidang baru muncul pada keduanya ketika lomba yang memakai bidang tersebut terbit dan katalog dimuat ulang. Bidang tanpa lomba publik aktif tidak ditawarkan, termasuk bidang yang hanya dipakai di Kisah Juara atau draf.
+- Alias/riwayat nama yang terdaftar di admin dipakai untuk menampilkan pilihan profil dengan nama publik terbaru. Tidak menggabungkan nama yang sekadar mirip.
+- Minat lama yang tidak tersedia tetap disimpan sebagai preferensi dorman, tidak dihitung di ringkasan atau rekomendasi. Bila kategori tersedia kembali, minat kembali aktif. Hapus profil menghapus seluruh preferensi. Saat gagal memuat katalog, penyimpanan profil tidak menghapus pilihan bidang sebelumnya.
+- Contoh profil memilih maksimal tiga kategori yang benar-benar ada pada katalog saat itu.
+- Filter sesi Cari Lomba yang tidak lagi valid kembali ke Semua setelah katalog berhasil dimuat; saat gagal memuat katalog pilihan sesi tidak dihapus.
+- Data demo hanya terlihat jika mode katalog memang demo, mengikuti kebijakan lama.
+
+Berkas: app/profile/page.tsx; app/explore/page.tsx; components/app-provider.tsx; lib/profile-context.ts; scripts/audit-regression.cjs.
+Tidak ada perubahan desain, Supabase, migrasi SQL, admin, algoritma ranking, scroll, atau manifest. Ranking menerima minat aktif yang sudah dinormalisasi.
+
+Uji: 37 kelompok regresi PASS (framework stubs, SQLite lokal sementara); strict TypeScript logika profile-context lulus. Belum diuji build Next.js lengkap, browser React, atau Vercel/Supabase produksi.
+
+Pemasangan: ekstrak ke root proyek di atas patch Navigasi Sesi Kisah. Cadangkan bila ada edit sendiri. Tidak ada berkas yang harus dihapus. Jalankan node scripts/audit-regression.cjs, npm run typecheck, npm run build, npm run dev. Uji dengan katalog live di lingkungan yang sesuai: bandingkan daftar bidang Profil dengan filter Cari Lomba, ubah kategori melalui admin dan terbitkan, muat ulang kedua halaman; cek minat lama dan tombol simpan. Jangan hapus localStorage.

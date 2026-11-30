@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { Suspense, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
-import {filterLabel} from "@/lib/editorial/fields";
+import { useSessionValue } from "@/components/use-session-value";
+import { routeKey } from "@/lib/navigation-session";
+import {fieldLabel,filterLabel} from "@/lib/editorial/fields";
 import { useApp } from "@/components/app-provider";
 import { rankByFit } from "@/lib/recommendations";
 import { OpportunityCard, OpportunityCardActions } from "@/components/opportunity-card";
@@ -18,18 +20,23 @@ export default function ExplorePage() {
 function ExploreContent() {
   const searchParams = useSearchParams();
   const urlQuery = searchParams.get("q") ?? "";
-  const { profile, competitions, catalogMode, filterLabels } = useApp();
-  const categories = useMemo(() => ["Semua", ...new Set(competitions.map(c => c.category))], [competitions]);
-  const [query, setQuery] = useState(urlQuery);
-  const [category, setCategory] = useState("Semua");
-  const [fee, setFee] = useState("Semua biaya");
-  const [participation, setParticipation] = useState("Semua peserta");
-  const [mode, setMode] = useState("Semua format");
-  const [sort, setSort] = useState("relevance");
-  const [showFilters, setShowFilters] = useState(false);
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const key = routeKey("/explore", searchParams.toString());
+  const { profile, competitions, catalogMode, filterLabels, fields, availableCategories } = useApp();
+  const categories = useMemo(() => ["Semua", ...availableCategories], [availableCategories]);
+  const [query, setQuery] = useSessionValue<string>(key, "query", urlQuery);
+  const [savedCategory, setCategory] = useSessionValue<string>(key, "category", "Semua");
+  const resolvedCategory = fieldLabel(fields, savedCategory);
+  const category = categories.includes(resolvedCategory) ? resolvedCategory : "Semua";
+  useEffect(() => {
+    if (catalogMode !== "unavailable" && savedCategory !== category) setCategory(category);
+  }, [catalogMode, savedCategory, category, setCategory]);
+  const [fee, setFee] = useSessionValue<string>(key, "fee", "Semua biaya", ["Semua biaya", "Gratis", "Berbayar", "Belum diketahui"]);
+  const [participation, setParticipation] = useSessionValue<string>(key, "participation", "Semua peserta", ["Semua peserta", "Individu", "Tim"]);
+  const [mode, setMode] = useSessionValue<string>(key, "mode", "Semua format", ["Semua format", "Online", "Offline", "Hybrid"]);
+  const [sort, setSort] = useSessionValue<string>(key, "sort", "relevance", ["relevance", "fit", "deadline", "newest", "title"]);
+  const [showFilters, setShowFilters] = useSessionValue<boolean>(key, "showFilters", false);
+  const [view, setView] = useSessionValue<"grid" | "list">(key, "view", "grid", ["grid", "list"]);
 
-  useEffect(() => { setQuery(urlQuery); }, [urlQuery]);
 
   const results = useMemo(() => {
     const normalized = query.toLowerCase().trim();

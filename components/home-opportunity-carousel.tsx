@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { readRoute, readView, writeView } from "@/lib/navigation-session";
 import type { Competition } from "@/lib/types";
 import { OpportunityCard } from "@/components/opportunity-card";
 import { Icon } from "@/components/icons";
@@ -8,6 +10,7 @@ import { Icon } from "@/components/icons";
 // Same breakpoints as the existing V3 grid. On phones a page contains two
 // full-width cards, not two compressed columns. No automatic rotation.
 export function HomeOpportunityCarousel({ items, label = "Pilihan lomba" }: { items: Competition[]; label?: string }) {
+  const pathname = usePathname();
   const [pageSize, setPageSize] = useState(3);
   const [active, setActive] = useState(0);
   const viewport = useRef<HTMLDivElement>(null);
@@ -15,7 +18,7 @@ export function HomeOpportunityCarousel({ items, label = "Pilihan lomba" }: { it
   const pages = Array.from({ length: Math.ceil(items.length / pageSize) }, (_, i) => items.slice(i * pageSize, (i + 1) * pageSize));
   const pageCount = pages.length;
   const key = JSON.stringify(items.map(item => item.id));
-  const previousKey = useRef(key);
+  const previousKey = useRef("");
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1201px)");
     const update = () => setPageSize(desktop.matches ? 3 : 2);
@@ -26,7 +29,15 @@ export function HomeOpportunityCarousel({ items, label = "Pilihan lomba" }: { it
   useEffect(() => {
     const el = viewport.current;
     if (!el) return;
-    if (previousKey.current !== key) { firstIndex.current = 0; previousKey.current = key; }
+    const identity = `${pathname}:${key}`;
+    if (previousKey.current !== identity) {
+      const saved = readView<string>(pathname, "opportunityCarousel", "");
+      const anchor = readRoute(pathname).scroll?.anchor?.href;
+      const clicked = items.findIndex(item => `/opportunities/${item.slug}` === anchor);
+      const remembered = items.findIndex(item => item.id === saved);
+      firstIndex.current = Math.max(0, clicked >= 0 ? clicked : remembered);
+      previousKey.current = identity;
+    }
     const center = () => {
       const next = Math.max(0, Math.min(pageCount - 1, Math.floor(firstIndex.current / pageSize)));
       setActive(next);
@@ -39,7 +50,7 @@ export function HomeOpportunityCarousel({ items, label = "Pilihan lomba" }: { it
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [key, pageCount, pageSize]);
+  }, [key, pageCount, pageSize, pathname]);
   const goTo = (index: number) => {
     const el = viewport.current;
     if (!el || index < 0 || index >= pageCount) return;
@@ -51,6 +62,8 @@ export function HomeOpportunityCarousel({ items, label = "Pilihan lomba" }: { it
       if (!el || !el.clientWidth) return;
       const next = Math.max(0, Math.min(pageCount - 1, Math.round(el.scrollLeft / el.clientWidth)));
       firstIndex.current = next * pageSize;
+      const first = items[firstIndex.current];
+      if (first) writeView(pathname, "opportunityCarousel", first.id);
       setActive(next);
     }}>
       {pages.map((page, index) => <div className={`home-lomba-slide${page.length < pageSize ? " is-partial" : ""}`} key={index} role="group" aria-roledescription="slide" aria-label={`${index + 1} dari ${pageCount}`} inert={index !== active}>

@@ -1,0 +1,41 @@
+JEJAKARSA V3 — REKAP EDITORIAL DUA FORMAT (REVISI)
+
+Prasyarat: Patch Rekap Editorial dan Sinkronisasi Profil sudah terpasang.
+Patch ini tidak memerlukan npm install, migrasi SQL, atau perubahan konfigurasi.
+Mode aplikasi Android tidak disertakan. Tidak ada perubahan pada sistem publik.
+
+Cara menggunakan:
+- Buka Editorial Cari Lomba atau Editorial Kisah Juara setelah masuk sebagai admin.
+- Unduh JSON: struktur dan isi JSON lengkap yang sudah ada, tidak diubah.
+  Opsi ringkas dihapus dari UI dan pengolah. URL format=compact ditolak (400).
+- Simpan PDF: membuka halaman cetak khusus di tab baru. Klik Cetak / Simpan PDF,
+  pilih Simpan sebagai PDF, kertas A4 lanskap, skala 100%, dan nonaktifkan header
+  dan footer bawaan browser. PDF bukan unduhan biner langsung dari server.
+  Bila tombol cetak tidak berjalan, gunakan Ctrl+P di halaman cetak tersebut.
+
+Font: CSS menetapkan Times New Roman, Times, serif dengan teks minimal 12 pt,
+judul 23 pt, subjudul 16 pt. Font mengikuti ketersediaan di perangkat yang
+mencetak. Tidak ada font berlisensi yang disertakan. Jika Times New Roman tidak
+terpasang, browser memakai font serif pengganti. Untuk PDF dengan Times New
+Roman, cetak dari perangkat yang memiliki font tersebut (misalnya Windows).
+
+Laporan PDF berisi ringkasan, daftar lomba/kisah, bidang, penyelenggara (lomba),
+dan catatan penggunaan. Judul tabel diulang ketika berpindah halaman (sesuai
+kemampuan mesin cetak browser). Tahun lengkap dipertahankan. Nilai draf dan
+versi terbit yang berbeda dibedakan dalam satu baris. PDF bukan salinan seluruh
+JSON; rincian sumber, URL dan atribut lain tersedia pada JSON lengkap.
+
+Seluruh format memakai buildRecap yang sama, akses owner-only, no-store, dan
+proyeksi kolom lama. Data demo dan yang terhapus permanen tetap tidak disertakan.
+Rekap berisi sebagian metadata draf; periksa sebelum mengirim ke layanan AI.
+Rekap JSON bukan format impor. Jangan menjadikannya sumber resmi kompetisi.
+Tidak ada data editorial yang diubah saat mengunduh atau mencetak.
+
+Pemasangan: ekstrak ke root proyek, timpa berkas terkait. Tidak ada berkas yang
+perlu dihapus. Jika ada edit lokal setelah patch sebelumnya, cadangkan dahulu.
+Jalankan node scripts/audit-regression.cjs, npm run typecheck, npm run build,
+dan npm run dev. Uji kedua menu admin dan kedua format.
+
+Pengujian revisi: lihat hasil audit yang dilaporkan bersama ZIP. Desain cetak
+sebelumnya dipertahankan; tidak ada pengujian ulang dialog cetak atau build
+Next.js penuh pada revisi ini.

@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { Suspense, useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { useApp } from "@/components/app-provider";
+import { NavigationSession, startFreshSearch } from "@/components/navigation-session";
 
 const navigation = [
   { label: "Beranda", href: "/", icon: "home" as const },
@@ -29,7 +30,9 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const active = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    router.push(`/explore${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`);
+    const href = `/explore${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`;
+    startFreshSearch(href);
+    router.push(href);
     setMobileOpen(false);
   };
 
@@ -62,6 +65,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
 
   return (
     <div className={`app-layout${pathname.startsWith("/admin") ? "" : " public-interface"}`}>
+      <Suspense fallback={null}><NavigationSession/></Suspense>
       <aside className="desktop-sidebar">{sidebar}</aside>
       {mobileOpen && <div className="mobile-scrim" onClick={() => setMobileOpen(false)} />}
       <aside className={`mobile-sidebar ${mobileOpen ? "open" : ""}`}>{sidebar}</aside>

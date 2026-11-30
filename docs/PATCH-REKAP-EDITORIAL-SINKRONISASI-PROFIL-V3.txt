@@ -1,0 +1,34 @@
+JEJAKARSA V3 — Rekap Editorial dan Sinkronisasi Bidang Profil
+
+BASIS DAN PEMASANGAN
+Basis: .jejakarsa-local(3).zip + Patch Beranda dan Profil + Sampul dan Navigasi + Navigasi Sesi dan Kisah Juara. Patch Sinkronisasi Bidang Profil (yang belum dipasang) sudah digabung. Patch Mode Aplikasi Android tidak termasuk. Tidak perlu menghapus file atau menjalankan migrasi SQL. Hentikan dev server, ekstrak ke root proyek, timpa berkas terkait. Cadangkan suntingan lokal yang dibuat setelah basis di atas.
+
+TUJUAN
+Satu tombol Unduh rekap JSON di Editorial Cari Lomba dan satu di Kisah Juara. Keduanya berada di samping tombol pembuatan berkas. Unduhan menggunakan seluruh data redaksi yang masih tersimpan di penyimpanan yang sama (SQLite lokal atau Supabase server), bukan filter/paginasi daftar pada layar. Tidak mengambil data demo dari katalog publik. Tidak merekap berkas yang telah dihapus permanen. Bukan backup basis data atau dokumen impor. Tidak membuat entri, mengubah data, status, atau publikasi. Tidak memanggil AI dari website.
+
+FORMAT
+- generatedAt (UTC), calendarDayWib (tanggal WIB), schemaVersion, kind, scope, instructions, warnings.
+- summary: jumlah berkas seluruhnya, draft, published, withdrawn, expired, activePublicRecords, fieldCount, registeredFieldCount, organizerCount (lomba).
+- taxonomy: bidang bersama admin, key stabil, label, aliases, previousNames, archived, registered, records dan activeRecords. registered=false dapat berarti pilihan bawaan atau bidang yang baru dikenali dari isi berkas. records menghitung satu berkas sekali per bidang, baik di draft maupun live. Satu berkas dengan kategori berbeda antarsnapshot dapat masuk dua kategori. Jumlah per bidang tidak harus sama dengan total berkas. activeRecords menghitung versi terbit yang aktif pada bidang tersebut. Rekap juga berisi nilai baku filter biaya, peserta, format dan label/padanan admin. Bila registry tidak tersedia, rekap tetap memuat nama bidang dari berkas dan menandai keterbatasan; jangan menganggap daftar fallback sebagai daftar admin yang lengkap.
+- organizers: nama penyelenggara dan jumlah berkas/versi aktif. Nama dikelompokkan berdasarkan huruf besar-kecil dan spasi, tanpa penggabungan nama yang hanya mirip.
+- entries: satu objek untuk satu ID. draft berisi metadata draf terbaru; live berisi metadata versi terbit bila masih disimpan. Data tidak dicampur. status draft/published/withdrawn/expired menggunakan logika status editorial dan tenggat WIB. Tenggat draf yang sudah lewat belum otomatis berstatus expired jika tidak pernah terbit. publicActive mencerminkan status aktif versi terbit, termasuk sakelar katalog live untuk Cari Lomba. Jika cron belum menarik live yang telah kedaluwarsa, snapshot live tetap disertakan namun publicActive=false. Versi live yang sudah ditarik oleh sistem lama tidak tersedia sebagai snapshot historis; hanya draf yang masih ada.
+- metadata lomba: judul, edisi, penyelenggara, kategori/label dan key, disiplin, tema, ringkasan, hadiah, lingkup, jenjang, kepesertaan, ukuran tim, biaya dan mata uang/satuan/catatan, format, lokasi, batas daftar lengkap dengan tahun/jam/zona bila tercatat, tenggat pengumpulan, batasan institusi/wilayah, tautan registrasi/panduan, dan identitas sumber (tanpa catatan/kutipan internal). Tidak ada poster, naskah panjang, isi persyaratan rinci, bukti, atau data pengirim. Tidak menebak data yang kosong. feeAmount null berarti belum tercatat, bukan gratis.
+- metadata Kisah Juara: judul, kategori, nama kompetisi, tahun dan tingkat. Versi live menyertakan peserta, kampus, pencapaian, dan tanggal terbit yang sudah publik. Draf tidak menyertakan nama peserta/kampus, kredit, akun, isi wawancara atau foto. Judul draf masih mungkin mengandung informasi pribadi; tinjau sebelum membagikan.
+
+KEAMANAN
+Dua route GET memeriksa isOwner() secara eksplisit, tidak hanya mengandalkan layout admin. Respons unduhan menggunakan private/no-store dan Content-Disposition attachment. Tidak ada route publik atau API key baru. Field ekspor dipilih eksplisit; URL non-http(s), URL dengan kredensial userinfo, serta URL dengan parameter token/kunci/tanda tangan yang dikenali tidak disertakan. Ini bukan penyaring privasi menyeluruh: editor tetap perlu meninjau teks dan tautan internal sebelum memasukkannya ke layanan AI. Data sumber yang ada tidak otomatis dianggap telah diperiksa. Jika penyimpanan utama gagal, server mengembalikan 503, bukan berkas kosong. Daftar registry opsional dapat gagal terpisah dan diperingatkan. Unduhan dibaca saat diminta, tanpa polling, tanpa penyimpanan hasil di server. Pembacaan banyak halaman tidak merupakan transaksi atomik lintas tabel; unduh ulang jika ada suntingan bersamaan.
+
+ARSITEKTUR
+lib/editorial/recap.ts: proyeksi field yang diizinkan, pembentukan rekap, status dan statistik, normalisasi kategori serta pembacaan paginasi dengan keyset ID.
+lib/editorial/recap-download.ts: autentikasi, pengambilan penyimpanan yang sudah ada, respons unduhan dan kesalahan.
+lib/editorial/opportunity-store.ts + store.ts: masing-masing satu fungsi read metadata, memakai REST/SQLite yang ada. Tidak membuat tabel baru. Route handler tipis pada /admin/review/cari-lomba/rekap dan /admin/review/kisah-juara/rekap. Tombol memakai class button yang sudah tersedia. Patch sinkronisasi Profil memusatkan pilihan bidang publik di AppProvider.
+
+PENGGUNAAN AI
+Gunakan docs/PROMPT-TAMBAHAN-REKAP-JEJAKARSA.txt bersama Prompt Master lama. Rekap hanya indeks data internal, bukan skema import. Jangan tempel seluruh rekap ke kotak impor JSON lomba atau filter. AI tetap membaca sumber resmi. Edisi atau cabang berbeda bukan otomatis duplikat. Bila lomba sama, usulkan pembaruan ID lama, jangan buat berkas baru. Tidak ada deduplikasi otomatis yang mengubah basis data.
+
+PENGUJIAN
+node scripts/audit-regression.cjs (40 kelompok lulus di lingkungan pengujian; framework stubs, SQLite nyata sementara, mock REST).
+npm run typecheck
+npm run build
+npm run dev
+Uji manual: login, unduh rekap masing-masing; cocokkan total berkas dengan admin termasuk tenggat terlewati; cek satu lomba yang sudah terbit dan memiliki draf revisi; logout lalu coba akses URL unduhan (401); cocokkan bidang Profil dengan Cari Lomba. Build Next.js penuh dan Supabase/Vercel langsung belum diuji di lingkungan ini. Tidak memuat DB pengguna atau kredensial dalam ZIP.

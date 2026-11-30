@@ -1,18 +1,20 @@
 "use client";
 
 import {filterLabel,type FilterLabels} from "@/lib/editorial/fields";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useSessionValue } from "@/components/use-session-value";
 import { Icon } from "@/components/icons";
 import { StoryCard } from "./story-card";
 import type { WinnerStory } from "@/lib/stories";
 import { getStoryCardTitle } from "@/lib/stories";
 
-export function StoryArchive({ stories, featuredSlug, filterLabels }: { stories: WinnerStory[]; featuredSlug?: string;filterLabels?:FilterLabels }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Semua");
-  const [order, setOrder] = useState("newest");
-  const [participant, setParticipant] = useState("Semua");
-  const [showFilters, setShowFilters] = useState(false);
+export function StoryArchive({ stories, filterLabels }: { stories: WinnerStory[];filterLabels?:FilterLabels }) {
+  const key = "/kisah-juara";
+  const [query, setQuery] = useSessionValue<string>(key, "query", "");
+  const [category, setCategory] = useSessionValue<string>(key, "category", "Semua");
+  const [order, setOrder] = useSessionValue<string>(key, "order", "newest", ["newest", "oldest", "title"]);
+  const [participant, setParticipant] = useSessionValue<string>(key, "participant", "Semua", ["Semua", "Individu", "Tim"]);
+  const [showFilters, setShowFilters] = useSessionValue<boolean>(key, "showFilters", false);
   const activeFilters = category !== "Semua" || participant !== "Semua";
   const categories = useMemo(() => ["Semua", ...Array.from(new Set(stories.map((s) => s.category)))], [stories]);
   const filtered = useMemo(() => {
@@ -25,15 +27,12 @@ export function StoryArchive({ stories, featuredSlug, filterLabels }: { stories:
     if (order === "oldest") selected.sort((a, b) => a.publishedAt.localeCompare(b.publishedAt));
     else if (order === "title") selected.sort((a, b) => getStoryCardTitle(a).localeCompare(getStoryCardTitle(b), "id-ID"));
     else selected.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
-    // Saat pertama masuk, cerita unggulan tidak perlu muncul lagi tepat di bawahnya.
-    return !q && category === "Semua" && participant === "Semua" && order === "newest" && featuredSlug
-      ? selected.filter((s) => s.slug !== featuredSlug)
-      : selected;
-  }, [stories, featuredSlug, query, category, participant, order]);
+    return selected;
+  }, [stories, query, category, participant, order]);
   const clear = () => { setQuery(""); setCategory("Semua"); setParticipant("Semua"); setOrder("newest"); };
   return (
     <section className="kj-archive" aria-labelledby="kj-archive-title">
-      <div className="kj-archive-heading"><div><h2 id="kj-archive-title">Kisah lainnya</h2><p>Cari cerita berdasarkan bidang, tim, atau kompetisi yang pernah diikuti.</p></div></div>
+      <div className="kj-archive-heading"><div><h2 id="kj-archive-title">Semua kisah</h2><p>Cari cerita berdasarkan bidang, tim, atau kompetisi yang pernah diikuti.</p></div></div>
       <div className="kj-archive-search">
         <section className="explore-search-panel" aria-label="Pencarian kisah">
           <div className="explore-search-icon"><Icon name="search" size={20}/></div>

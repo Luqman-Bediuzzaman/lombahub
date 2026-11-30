@@ -25,7 +25,7 @@ Module._load=function(name,...args){
  if(name.endsWith('.module.css')) return new Proxy({},{get:(_target,key)=>key==='__esModule'?false:String(key)});
  if(name==='node:sqlite'){const sqlite=oldLoad.call(this,name,...args);return {...sqlite,DatabaseSync:class extends sqlite.DatabaseSync{constructor(...params){super(...params);openDatabases.add(this);}close(){openDatabases.delete(this);return super.close();}}};}
  if(name==='react'&&providerHooks) return providerHooks;
- if(name==='react') return {cache:fn=>fn,useMemo:fn=>fn(),useState:init=>{const i=hookIndex++;if(!(i in hookValues))hookValues[i]=init;return [hookValues[i],v=>{hookValues[i]=typeof v==='function'?v(hookValues[i]):v;}];}};
+ if(name==='react') return {cache:fn=>fn,useMemo:fn=>fn(),useLayoutEffect:()=>{},useState:init=>{const i=hookIndex++;if(!(i in hookValues))hookValues[i]=init;return [hookValues[i],v=>{hookValues[i]=typeof v==='function'?v(hookValues[i]):v;}];}};
  if(name==='react/jsx-runtime') return {jsx,jsxs:jsx,Fragment:Symbol.for('audit.fragment')};
  if(name==='next/link'||name==='next/image') return ()=>null;
  if(name==='next/server') return {NextResponse:{json:(value,opts)=>({value,status:opts?.status??200})}};
@@ -58,14 +58,44 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
   await check('Kisah archive search, combined filter, reset and featured story',()=>{
     const stories=load('lib/stories.ts').getPublicStories();const {StoryArchive}=load('components/stories/story-archive.tsx');
     function nodes(x){if(Array.isArray(x))return x.flatMap(nodes);if(!x||typeof x!=="object"||!x.props)return [];return [x,...nodes(x.props.children)];}
-    function render(){hookIndex=0;return nodes(StoryArchive({stories,featuredSlug:stories[0].slug}));}
+    function render(){hookIndex=0;return nodes(StoryArchive({stories}));}
     function results(list){return list.filter(x=>x.props.story&&x.props.archive).map(x=>x.props.story.slug);}
-    hookValues=[];let list=render();assert.equal(results(list).length,stories.length-1);assert(!results(list).includes(stories[0].slug));
+    hookValues=[];let list=render();assert.equal(results(list).length,stories.length);assert(results(list).includes(stories[0].slug));
     const button=list.find(x=>x.props["aria-controls"]==="kj-filter-panel");assert.equal(button.props["aria-expanded"],false);button.props.onClick();list=render();assert.equal(list.find(x=>x.props.id==="kj-filter-panel").props.hidden,false);
     list.filter(x=>x.type==="select")[1].props.onChange({target:{value:"Individu"}});list=render();assert.deepEqual(results(list),stories.filter(x=>x.participantType==="Individu").map(x=>x.slug));
     list.find(x=>x.type==="input").props.onChange({target:{value:"nonexistent-query-audit"}});list=render();assert.equal(results(list).length,0);
-    list.find(x=>x.type==="button"&&x.props.children?.[0]==="Reset pencarian ").props.onClick();list=render();assert.equal(results(list).length,stories.length-1);
+    list.find(x=>x.type==="button"&&x.props.children?.[0]==="Reset pencarian ").props.onClick();list=render();assert.equal(results(list).length,stories.length);
     list.find(x=>x.type==="input").props.onChange({target:{value:stories[0].participants}});assert(results(render()).includes(stories[0].slug));
+    hookValues=[];hookIndex=0;assert.deepEqual(results(nodes(StoryArchive({stories:[stories[0]]}))),[stories[0].slug]);
+  });
+  await check('Public navigation routes, safe Back origin and session expiry',()=>{
+    const n=load('lib/navigation-session.ts'), now=1700000000000;
+    assert(n.publicRoute('/opportunities/sample'));assert(n.publicRoute('/kisah-juara/sample'));assert(!n.publicRoute('/admin/review'));assert(!n.publicRoute('//external.test'));
+    assert.equal(n.routeKey('/explore','z=1&q=hello%20world'),'/explore?q=hello+world&z=1');
+    const session={id:'tab-a',touched:now,routes:{}};
+    assert(n.validSession(session,now+n.SESSION_IDLE_MS-1));assert(!n.validSession(session,now+n.SESSION_IDLE_MS));assert(!n.validSession(session,now-1));assert(!n.validSession({id:'a',touched:now,routes:[]},now));
+    const entry={session:'tab-a',from:'/explore?q=robot',to:'/opportunities/one'};
+    assert.equal(n.returnOrigin(entry,'tab-a',entry.to),entry.from);
+    assert.equal(n.returnOrigin(entry,'tab-b',entry.to),null);assert.equal(n.returnOrigin(entry,'tab-a','/opportunities/two'),null);
+    assert.equal(n.returnOrigin({...entry,from:'/admin/review'},'tab-a',entry.to),null);assert.equal(n.returnOrigin({...entry,from:'https://external.test'},'tab-a',entry.to),null);
+  });
+  await check('Scroll restoration uses card anchor, pixel fallback and document bounds',()=>{
+    const n=load('lib/navigation-session.ts');const snap={y:800,anchor:{href:'/opportunities/one',offset:90}};
+    assert.equal(n.restoreScroll(snap,2000,1200),1110);assert.equal(n.restoreScroll(snap,2000),800);assert.equal(n.restoreScroll(snap,500),500);
+    assert.equal(n.restoreScroll(undefined,2000),0);assert.equal(n.restoreScroll({y:-10},2000),0);assert.equal(n.restoreScroll({y:NaN},2000),0);assert.equal(n.restoreScroll(snap,-10),0);
+  });
+  await check('Navigation storage isolates new visits, view keys, reset and idle expiration',()=>{
+    const n=load('lib/navigation-session.ts'), store=new Map();const oldNow=Date.now;let now=1700000000000;Date.now=()=>now;
+    store.set(n.NAVIGATION_KEY,JSON.stringify({id:'cloned',touched:now,routes:{'/':{scroll:{y:999}}}}));store.set('jejakarsa.profile','unchanged');
+    global.window={performance:{getEntriesByType:()=>[{type:'navigate'}]},sessionStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)}};
+    try{
+      assert.notEqual(n.session().id,'cloned');assert.equal(n.readRoute('/').scroll,undefined);
+      n.writeView('/explore','category','Robotika');n.writeView('/explore?q=robot','query','robot');n.writeRoute('/explore',old=>({...old,scroll:{y:700}}));
+      assert.equal(n.readView('/explore','category','Semua'),'Robotika');assert.equal(n.readView('/explore?q=robot','category','Semua'),'Semua');assert.equal(n.readRoute('/explore').scroll.y,700);
+      n.writeView('/admin/review','query','secret');assert.equal(n.readRoute('/admin/review').views,undefined);
+      n.resetRoute('/explore?q=robot');assert.equal(n.readView('/explore?q=robot','query',''),'');assert.equal(n.readRoute('/explore').scroll.y,700);
+      now+=n.SESSION_IDLE_MS;assert.equal(n.readRoute('/explore').scroll,undefined);assert.equal(store.get('jejakarsa.profile'),'unchanged');
+    }finally{delete global.window;Date.now=oldNow;}
   });
   await check('Cron rejects missing/wrong secret',async()=>{const {GET}=load('app/api/cron/tenggat-lomba/route.ts');delete process.env.CRON_SECRET;assert.equal((await GET(new Request('https://example.org/cron'))).status,401);process.env.CRON_SECRET='audit-only';assert.equal((await GET(new Request('https://example.org/cron',{headers:{authorization:'Bearer wrong'}}))).status,401);});
   await check('Admin rejects unauthenticated actions and bad owner key',async()=>{assert.equal(await owner.isOwner(),false);assert.equal(await owner.signIn('wrong'),false);assert((await pa.writeOpportunity(randomUUID(),1,'delete')).error);assert((await sa.writeStory(randomUUID(),1,'delete')).error);assert(await owner.signIn(process.env.JEJAKARSA_OWNER_KEY));assert(await owner.isOwner());});
@@ -314,6 +344,20 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
     assert.deepEqual(toggle(['a'],'withdrawn',ids,'live'),['a']);
     assert.deepEqual(toggle(['a'],'b',ids,'unavailable'),['a']);
   });
+  await check('Catalog fields and profile preferences share published labels, aliases and dormant values',()=>{
+    const {catalogCategories,activePreferredCategories,savePreferredCategories}=load('lib/profile-context.ts');
+    const fields=[{key:'Robotika',label:'Robotika Maritim',aliases:['Marine Robotics'],history:['Robotika Lama']},{key:'Draf saja',label:'Draf saja',aliases:[]}];
+    const available=catalogCategories([{category:'Robotika Maritim'},{category:'Analisis Data'},{category:'Robotika Maritim'},{category:'Semua'},{category:''}]);
+    assert.deepEqual(available,['Robotika Maritim','Analisis Data']);
+    const previous=['Robotika Lama','Marine Robotics','Pemrograman','Draf saja',null,42];
+    assert.deepEqual(activePreferredCategories(previous,fields,available),['Robotika Maritim']);
+    assert.deepEqual(savePreferredCategories(previous,['Analisis Data','Draf saja'],fields,available,false),['Pemrograman','Draf saja','Analisis Data']);
+    assert.deepEqual(savePreferredCategories(['Robotika','Pemrograman'],['Marine Robotics'],fields,available,false),['Pemrograman','Robotika']);
+    assert.deepEqual(savePreferredCategories(['Robotika','Pemrograman'],[],[],[],true),['Robotika','Pemrograman']);
+    assert.deepEqual(savePreferredCategories(['Robotika','Pemrograman'],[],fields,[],false),['Robotika','Pemrograman']);
+    assert.deepEqual(activePreferredCategories(['Robotika','Pemrograman'],fields,[]),[]);
+    assert.deepEqual(activePreferredCategories(['Robotika','Pemrograman'],fields,['Pemrograman','Robotika Maritim']),['Robotika Maritim','Pemrograman']);
+  });
   await check('AppProvider cleans browser storage and shared count on catalog changes',()=>{
     // A deterministic hook harness exercises the actual provider, not React DOM.
     const slots=[], pending=[]; let index=0,dirty=false;
@@ -323,16 +367,20 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
     const previousStorage=global.localStorage;
     const key='jejakarsa-compare-v1', workspaceKey='jejakarsa-workspace-v1';
     const saved=[{competitionId:'old',status:'saved',checklist:{task:true},notes:'Jangan dihapus',updatedAt:'2026-11-01'}];
-    const store=new Map([[key,JSON.stringify(['demo-1','demo-2'])],[workspaceKey,JSON.stringify(saved)]]);
+    const profileKey='jejakarsa-profile-v1';
+    const store=new Map([[key,JSON.stringify(['demo-1','demo-2'])],[workspaceKey,JSON.stringify(saved)],[profileKey,JSON.stringify({...profile,preferredCategories:['Pemrograman','Robotika Lama']})]]);
     global.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))};
     try {
       const {AppProvider}=load('components/app-provider.tsx');
-      const a={...demos[0],id:'a'}, b={...demos[0],id:'b'}, c={...demos[0],id:'c'};
-      const props={children:null,fields:[],competitions:[a,b,c],catalogMode:'live'};
+      const a={...demos[0],id:'a',category:'Robotika Maritim'}, b={...demos[0],id:'b',category:'Analisis Data'}, c={...demos[0],id:'c',category:'Analisis Data'};
+      const props={children:null,fields:[{key:'Robotika',label:'Robotika Maritim',aliases:[],history:['Robotika Lama']}],competitions:[a,b,c],catalogMode:'live'};
       const render=()=>{let value;for(let i=0;i<10;i++){index=0;dirty=false;value=AppProvider(props).props.value;for(const effect of pending.splice(0))effect();if(!dirty)return value;}throw Error('Provider did not settle');};
       let ctx=render();assert.deepEqual(ctx.compareIds,[]);assert.equal(store.get(key),'[]');assert.deepEqual(ctx.workspace,saved);
+      assert.deepEqual(ctx.availableCategories,['Robotika Maritim','Analisis Data']);assert.deepEqual(ctx.profile.preferredCategories,['Robotika Maritim']);
+      ctx.updateProfile({...ctx.profile,preferredCategories:['Analisis Data']});ctx=render();assert.deepEqual(ctx.profile.preferredCategories,['Analisis Data']);assert.deepEqual(JSON.parse(store.get(profileKey)).preferredCategories,['Pemrograman','Analisis Data']);
       ctx.toggleCompare('a');ctx=render();ctx.toggleCompare('b');ctx=render();ctx.toggleCompare('c');ctx=render();assert.deepEqual(ctx.compareIds,['a','b','c']);
       props.competitions=[];props.catalogMode='unavailable';ctx=render();assert.deepEqual(ctx.compareIds,['a','b','c']);assert.equal(store.get(key),'["a","b","c"]');
+      assert.deepEqual(ctx.availableCategories,[]);ctx.updateProfile({...ctx.profile,studyProgram:'Teknik Elektro'});ctx=render();assert.deepEqual(JSON.parse(store.get(profileKey)).preferredCategories,['Pemrograman','Analisis Data']);
       props.competitions=[b,c];props.catalogMode='live';ctx=render();assert.deepEqual(ctx.compareIds,['b','c']);assert.equal(store.get(key),'["b","c"]');
       props.competitions=[a,b,c];ctx=render();assert.deepEqual(ctx.compareIds,['b','c']);ctx.toggleCompare('a');ctx=render();assert.deepEqual(ctx.compareIds,['b','c','a']);
       props.competitions=[];ctx=render();assert.deepEqual(ctx.compareIds,[]);assert.equal(store.get(key),'[]');assert.deepEqual(JSON.parse(store.get(workspaceKey)),saved);
@@ -349,6 +397,65 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
     assert.equal(f('2026-11-28'),'28 Nov 2026');assert.equal(f('2027-02-30'),'Belum diketahui');assert.equal(f(''),'Belum diketahui');
     assert.equal(eligibility.formatCardDeadline('2026-11-29',new Date('2026-11-29T17:00:00Z')),'29 Nov 2026');
     assert.equal(eligibility.formatDate('2027-01-31'),'31 Jan 2027');
+  });
+  await check('Editorial recap: all statuses, separate live/draft, taxonomy, safe projection and WIB boundary',async()=>{
+    const recap=load('lib/editorial/recap.ts');
+    const taxonomy={available:true,version:9,fields:[{key:'old',label:'Robotika',aliases:['Robotics'],history:['Old Name'],archived:false},{key:'unused',label:'Belum dipakai',aliases:[],archived:true}],registry:{fields:[{key:'old',label:'Robotika',aliases:['Robotics'],history:['Old Name']},{key:'unused',label:'Belum dipakai',aliases:[],archived:true}],aliases:[{kind:'feeStatus',value:'Gratis',alias:'Free'}],labels:{mode:{Online:'Daring'}}}};
+    const now=new Date('2026-11-30T17:00:00Z');
+    const base={id:'x',version:2,updated:'2026-11-30',first_slug:null,first_published:null,expired_at:null,draft:{title:'Draf baru',category:'Old Name',organizer:'Panitia A',deadline:'2026-12-30',feeStatus:'Belum diketahui',feeAmount:null,posterUpload:'SECRET_POSTER',submitter:'SECRET_PERSON',verificationNote:'SECRET_NOTE',sources:[{title:'Panduan',url:'https://example.org/guide',kind:'Panduan',checkedAt:'2026-11-30',note:'SECRET_SOURCE'},{title:'Privat',url:'https://example.org/file?token=SECRET_TOKEN'}]},live:null};
+    const published={...base,id:'p',first_slug:'old-slug',first_published:'2026-11-29',live:{title:'Versi terbit',category:'Robotics',organizer:'Panitia A',deadline:'2026-12-01',slug:'old-slug',feeAmount:0,feeCurrency:'IDR',deadlineTimezone:'WIB'}};
+    const result=recap.buildRecap('opportunities',[base,published,{...published,id:'e',live:{...published.live,deadline:'2026-11-30'}},{...base,id:'w',first_slug:'withdrawn'},{...base,id:'c',expired_at:'2026-11-30'}],taxonomy,now);
+    assert.deepEqual([result.summary.totalRecords,result.summary.draft,result.summary.published,result.summary.withdrawn,result.summary.expired,result.summary.activePublicRecords],[5,1,1,1,2,1]);
+    assert.equal(result.entries[1].draft.title,'Draf baru');assert.equal(result.entries[1].live.title,'Versi terbit');assert.equal(result.entries[1].live.currency,'IDR');assert.equal(result.entries[1].live.timezone,'WIB');assert.equal(result.entries[1].live.category,'Robotika');assert.equal(result.entries[1].publicPath,'/opportunities/old-slug');assert.equal(result.entries[2].publicActive,false);
+    assert.equal(result.entries[0].draft.feeAmount,null);assert.equal(result.entries[0].draft.sources[1].url,null);assert(!JSON.stringify(result).includes('SECRET_'));assert.equal(result.summary.organizerCount,1);assert.equal(result.taxonomy.fields.find(f=>f.key==='old').records,5);assert.equal(result.taxonomy.fields.find(f=>f.key==='old').activeRecords,1);assert(result.taxonomy.fields.find(f=>f.key==='unused').archived);assert.equal(result.taxonomy.filterOptions.mode[0].label,'Daring');
+    const fallback=recap.buildRecap('opportunities',[published],{...taxonomy,available:false},now,false);assert.equal(fallback.entries[0].live.category,'Robotics');assert.equal(fallback.summary.activePublicRecords,0);assert.equal(fallback.taxonomy.version,null);assert(fallback.warnings.length>=3);
+    const story=recap.buildRecap('stories',[{...base,draft:{title:'Private draft',competition:'Lomba',category:'old',participants:'SECRET_PERSON',body:'SECRET_BODY'},live:{title:'Published',category:'old',participants:'Public team',achievement:'Juara',featured:1,slug:'story',body:'SECRET_BODY'}}],taxonomy,now);
+    assert.equal(story.entries[0].live.participants,'Public team');assert.equal(story.entries[0].live.featured,true);assert(!JSON.stringify(story).includes('SECRET_'));
+  });
+  await check('Recap pagination follows all remote rows and refuses malformed or failed reads',async()=>{
+    const recap=load('lib/editorial/recap.ts');
+    const ids=Array.from({length:103},(_,i)=>`00000000-0000-0000-0000-${String(i+1).padStart(12,'0')}`);let calls=0;
+    const rows=await recap.readRecapPages('opportunities',async query=>{calls++;assert(query.includes('order=id.asc'));assert(!query.includes('posterUpload'));assert(!query.includes('poster_live'));assert(query.includes('d_category:draft->category'));const last=query.split('&id=gt.')[1];const start=last?ids.indexOf(last)+1:0;return ids.slice(start,start+37).map(id=>({id,version:1,d_title:'Test',d_sources:[],live_slug:null}));});
+    assert.equal(calls,4);assert.deepEqual(rows.map(r=>r.id),ids);assert.equal(rows[0].draft.title,'Test');assert.equal(rows[0].live,null);
+    await assert.rejects(recap.readRecapPages('stories',async()=>[{id:'invalid'}]));
+    await assert.rejects(recap.readRecapPages('stories',async()=>{throw Error('connection');}));
+    assert(!recap.recapRemoteSelect('stories').includes('body'));assert(!recap.recapLocalSelect('stories').includes('credits'));
+  });
+  await check('Owner-only JSON download reads actual SQLite, includes all records and does not mutate data',async()=>{
+    const opRoute=load('app/admin/review/cari-lomba/rekap/route.ts'), storyRoute=load('app/admin/review/kisah-juara/rekap/route.ts');
+    const oid=randomUUID(),storyId=randomUUID();
+    await o.createOpportunity(oid,{...draft,title:'Export integration',posterUpload:'SECRET_IMAGE',sources:[{id:'s',title:'Guide',url:'https://example.org/guide',kind:'Panduan',checkedAt:tomorrow,note:'SECRET_NOTE'}]});
+    await s.createRow(storyId,{...sd,title:'Draft export integration',participants:'SECRET_PARTICIPANT',body:[{kind:'p',spans:[{text:'SECRET_STORY'}]}]});
+    const before=await o.readOpportunity(oid),beforeStory=await s.readRow(storyId);
+    const op=await opRoute.GET(),story=await storyRoute.GET();assert.equal(op.status,200);assert.equal(story.status,200);assert.match(op.headers.get('content-disposition'),/attachment; filename="Jejakarsa-Rekap-Cari-Lomba-\d{4}-\d{2}-\d{2}\.json"/);assert.match(op.headers.get('cache-control'),/no-store/);assert.match(story.headers.get('x-robots-tag'),/noindex/);
+    const body=await op.text(),storyBody=await story.text();assert(!body.includes('SECRET_'));assert(!storyBody.includes('SECRET_'));
+    const data=JSON.parse(body),stories=JSON.parse(storyBody);assert.equal(data.summary.totalRecords,(await o.opportunitySummaries()).length);assert.equal(stories.summary.totalRecords,(await s.summaries()).length);
+    const item=data.entries.find(e=>e.id===oid);assert.equal(item.status,'draft');assert.equal(item.draft.title,'Export integration');assert(Array.isArray(item.draft.sources));assert.equal(item.draft.sources[0].url,'https://example.org/guide');assert.equal(item.live,null);assert.equal(stories.entries.find(e=>e.id===storyId).draft.competition,sd.competition);
+    const liveEntry=data.entries.find(e=>e.live);assert(liveEntry&&typeof liveEntry.live.title==='string');assert(Array.isArray(liveEntry.live.level));
+    assert.deepEqual(await o.readOpportunity(oid),before);assert.deepEqual(await s.readRow(storyId),beforeStory);
+    await owner.endSession();assert.equal((await opRoute.GET()).status,401);assert.equal((await storyRoute.GET()).status,401);assert(await owner.signIn(process.env.JEJAKARSA_OWNER_KEY));
+    // A storage outage must never create a fake empty download.
+    const prev=global.fetch;try{process.env.JEJAKARSA_DB_URL='https://example.invalid';process.env.JEJAKARSA_DB_KEY='audit-secret';global.fetch=async()=>new Response('',{status:503});const failed=await opRoute.GET();assert.equal(failed.status,503);assert.equal(failed.headers.get('content-disposition'),null);assert(!(await failed.text()).includes('audit-secret'));}finally{global.fetch=prev;delete process.env.JEJAKARSA_DB_URL;delete process.env.JEJAKARSA_DB_KEY;}
+  });
+  await check('Recap formats: full JSON, print safety, private access and rejected formats',async()=>{
+    const formats=load('lib/editorial/recap-formats.ts'), rec=load('lib/editorial/recap.ts');
+    const taxonomy={available:true,fields:[],registry:{fields:[],labels:[],aliases:[]},version:1};
+    const row={id:'x',version:1,updated:'2026-11-30',first_slug:null,first_published:null,draft:{title:'<script>alert(1)</script>',organizer:'Panitia',category:'Teknik',deadline:'2027-01-31',summary:'FULL_JSON_DETAIL',feeNote:'FULL_JSON_DETAIL',sources:[{title:'Panduan',url:'https://example.org/guide',kind:'Panduan'}]},live:null};
+    const recap=rec.buildRecap('opportunities',[row],taxonomy,new Date('2026-11-30T05:00:00Z'));
+    const html=formats.renderRecapPrint(recap);
+    assert.equal(formats.recapFormat(null),'json');assert.equal(formats.recapFormat('json'),'json');assert.equal(formats.recapFormat('print'),'print');assert.equal(formats.recapFormat('compact'),null);
+    assert.equal(recap.entries.length,1);assert.equal(recap.entries[0].draft.deadline,'2027-01-31');assert.equal(recap.entries[0].live,null);assert.equal(recap.entries[0].draft.summary,'FULL_JSON_DETAIL');assert.equal(recap.entries[0].draft.sources[0].url,'https://example.org/guide');
+    assert(html.includes('&lt;script&gt;alert(1)&lt;/script&gt;'));assert(!html.includes('<script>alert(1)</script>'));assert(html.includes('31/01/2027'));assert(html.includes('12pt'));assert(html.includes('Times New Roman'));assert(html.includes('A4 landscape'));
+    for(const [kind,pathName] of [['opportunities','cari-lomba'],['stories','kisah-juara']]){
+      const route=load(`app/admin/review/${pathName}/rekap/route.ts`);const req=f=>new Request(`https://example.org/rekap?format=${f}`);
+      const full=await route.GET(req('json')),defaultJson=await route.GET(),print=await route.GET(req('print'));
+      assert.equal(full.status,200);assert.equal(defaultJson.status,200);assert.equal(print.status,200);assert.match(full.headers.get('content-disposition'),/\.json"$/);assert.match(print.headers.get('content-type'),/text\/html/);assert.match(print.headers.get('cache-control'),/no-store/);
+      const fullData=await full.json(),defaultData=await defaultJson.json();assert.equal(fullData.kind,kind);assert.deepEqual(fullData.entries,defaultData.entries);assert.deepEqual(fullData.taxonomy,defaultData.taxonomy);assert(!JSON.stringify(fullData).includes('SECRET_'));
+      const retired=await route.GET(req('compact'));assert.equal(retired.status,400);assert.equal(retired.headers.get('content-disposition'),null);
+      const page=fs.readFileSync(path.join(root,`app/admin/review/${pathName}/page.tsx`),'utf8');assert(!page.includes('format=compact'));assert.equal((page.match(/>Unduh JSON<\/a>/g)||[]).length,1);assert.equal((page.match(/>Simpan PDF<\/a>/g)||[]).length,1);
+      const body=await print.text();assert(!body.includes('SECRET_'));const script=body.match(/<script>(.*?)<\/script>/s)[1];const hash=require('node:crypto').createHash('sha256').update(script).digest('base64');assert(print.headers.get('content-security-policy').includes('sha256-'+hash));assert.equal((await route.GET(req('other'))).status,400);
+      await owner.endSession();assert.equal((await route.GET(req('print'))).status,401);assert.equal((await route.GET(req('json'))).status,401);assert(await owner.signIn(process.env.JEJAKARSA_OWNER_KEY));
+    }
   });
   await check('Logout revokes local session' ,async()=>{await owner.endSession();assert.equal(await owner.isOwner(),false);assert((await fieldActions.editField(1,'','Tanpa sesi',[])).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',false)).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',true)).error);});
  } finally { process.chdir(cwd); for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);for(const db of openDatabases)db.close();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:5,retryDelay:200}); }

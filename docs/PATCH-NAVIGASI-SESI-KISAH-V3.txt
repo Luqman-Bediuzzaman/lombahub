@@ -1,0 +1,98 @@
+JEJAKARSA V3 - NAVIGASI SESI DAN ARSIP KISAH JUARA
+Basis: .jejakarsa-local(3).zip + Patch Beranda dan Profil + Patch Sampul dan Navigasi.
+Pasang dengan menimpa berkas di root proyek, bukan membuat folder app/app.
+Tidak perlu menghapus file, menginstal dependensi baru, atau mengubah Supabase.
+Jika ada suntingan pribadi setelah basis ini, bandingkan dan gabungkan sebelum menimpa.
+
+PERILAKU
+- Navigasi publik mengingat konteks per tab dan rute (termasuk query URL).
+- Kembali dari Detail Lomba, Kisah atau Panduan memakai riwayat asli jika entri
+  detail itu tercatat berasal dari halaman publik Jejakarsa dalam sesi yang sama.
+  Jika tidak, gunakan tautan induk yang sudah tersedia. Tidak menuju situs luar.
+- Menu publik yang pernah dikunjungi memulihkan scroll terakhir. Detail baru
+  mulai di atas; browser Back/Forward mencoba memulihkan detail yang pernah dibaca.
+- Posisi kartu terakhir yang diklik menjadi acuan ketika tersedia; koordinat
+  scroll menjadi cadangan dan dibatasi oleh tinggi dokumen saat ini.
+- Cari Lomba: query, filter, sort, Grid/List dan panel filter diingat.
+- Kisah Juara: query, filter, sort dan panel filter diingat.
+- Tersimpan: pilihan filter status diingat, data pengguna tidak diubah.
+- Carousel pilihan lomba: kelompok diingat melalui ID lomba; jika kartu yang
+  terakhir diklik masih tersedia, kelompoknya diprioritaskan.
+- Carousel Kisah Juara: cerita yang terakhir dibuka melalui slide dapat dipulihkan.
+  Rotasi otomatis tetap seperti sebelumnya.
+- Pencarian global baru mereset konteks hasil pencarian tujuan.
+- Tab baru / kunjungan dokumen baru memulai sesi baru. Refresh biasa memulihkan
+  konteks jika tersedia. Sesi yang dipulihkan browser dapat bertahan hingga 24 jam
+  tanpa aktivitas penyimpanan. Tidak ada timer yang menggulir halaman terbuka.
+- Scroll dipulihkan tanpa animasi; anchor/hash eksplisit tidak ditimpa.
+- Pemulihan dibatasi waktunya dan dihentikan saat pengguna memberi input.
+- Tidak ada polling, API, database, dependensi, atau pencatatan server baru.
+- Maksimum 60 snapshot rute; hanya satu key sessionStorage baru:
+  jejakarsa.navigation.v1. Jika penyimpanan ditolak, fallback memori satu dokumen.
+- Tidak mengubah localStorage profil, catatan, daftar tersimpan atau Bandingkan.
+
+KISAH JUARA
+- Hapus pengecualian featuredSlug pada arsip.
+- Semua cerita yang diberikan oleh sumber publik (termasuk cerita simulasi sesuai
+  kebijakan katalog lama) masuk arsip, lalu ditapis oleh filter/pencarian.
+- Arsip tampil walaupun hanya satu cerita; jika nol tetap gunakan empty state lama.
+- Judul "Kisah lainnya" menjadi "Semua kisah". Carousel tetap dipertahankan.
+- Uji regresi lama disesuaikan karena sebelumnya mengharapkan satu cerita hilang.
+
+BERKAS
+lib/navigation-session.ts: validasi, storage dan kebijakan pemulihan.
+components/navigation-session.tsx: koordinator navigasi publik; capture tautan,
+  history marker terpisah tanpa mengganti field Next, pemulihan scroll.
+components/use-session-value.ts: state filter sementara yang SSR-safe.
+components/back-link.tsx: tombol Kembali dengan fallback induk.
+components/ui.tsx: ekspor ulang BackLink agar pemanggil lama tetap kompatibel.
+components/app-frame.tsx: mount koordinator dalam Suspense; pencarian global baru.
+app/layout.tsx: data-scroll-behavior sesuai CSS smooth yang sudah ada.
+app/explore/page.tsx: state filter katalog per sesi.
+app/kisah-juara/page.tsx dan components/stories/story-archive.tsx: arsip lengkap.
+app/workspace/page.tsx: state filter status per sesi.
+components/home-opportunity-carousel.tsx: kelompok berdasarkan ID.
+components/stories/story-home.tsx: pilih kembali cerita yang diklik bila relevan.
+scripts/audit-regression.cjs: perbarui ekspektasi arsip dan tambah 3 kelompok uji.
+
+PENGUJIAN YANG DILAKUKAN
+- Audit: 36 kelompok PASS, termasuk SQLite lokal sementara, arsip, kebijakan
+  sesi, validasi origin, clamp scroll, isolasi key, reset dan kedaluwarsa.
+  Framework React/Next pada audit menggunakan stub.
+- TypeScript strict untuk lib/navigation-session.ts: PASS.
+- npm ci --offline gagal karena undici-types tidak tersedia di cache.
+- Uji Chromium halaman simulasi gagal memulai navigasi (ERR_BLOCKED_BY_ADMINISTRATOR).
+- Typecheck dan build Next.js lengkap, React/Next browser nyata, HP fisik dan
+  Vercel belum diverifikasi. Tidak ada jaminan integrasi sebelum pengujian tersebut.
+
+UJI MANUAL SEBELUM DEPLOY
+1. Hentikan server, timpa berkas patch, lalu jalankan:
+   node scripts/audit-regression.cjs
+   npm run typecheck
+   npm run build
+   npm run dev
+2. Cari Lomba: pilih filter, List, scroll ke tengah, buka lomba lalu tekan Kembali
+   di atas atau bawah. Pastikan filter, mode dan posisi kartu pulih. Ulangi dengan
+   Back browser, Forward browser, serta detail ke Lomba Serupa dan Kembali.
+3. Beranda: pilih kelompok carousel berikutnya, buka kartu, Kembali. Pastikan
+   menuju Beranda, bukan Cari Lomba. Coba Beranda -> Profil -> Beranda.
+4. Buka detail dari Tersimpan atau Bandingkan; Kembali menuju halaman asal.
+5. Buka URL detail di tab baru; mulai dari atas, Kembali menuju daftar induk.
+   Refresh biasa pada halaman panjang dan pastikan posisi masih sama.
+6. Kisah Juara: dengan dua cerita terbit, Semua kisah menampilkan dua. Cari
+   judul cerita unggulan, gunakan filter gabungan dan reset; buka satu cerita
+   lalu Kembali. Jika hanya satu cerita, pencarian dan arsip tetap terlihat.
+7. Gunakan pencarian global dengan kata baru atau kata sama; hasil mulai bersih.
+8. Uji lebar HP dan laptop, swipe carousel, dan pastikan tidak ada scroll melompat
+   setelah Anda mulai menggulir. Uji membuka tautan di tab baru (Ctrl+klik).
+9. Uji tab yang disembunyikan dan dibuka kembali; tidak boleh tiba-tiba ke atas.
+   Kunjungan baru setelah penutupan normal tab harus mulai dari atas.
+10. Uji admin draf, sumber dan publikasi seperti biasa; tidak ada perubahan
+    logika admin. Jika typecheck/build gagal, jangan deploy, periksa pesan error.
+
+BATASAN
+- Restore per rute, bukan rekonstruksi semua riwayat dan isi formulir. Jika konten
+  dihapus, posisi menggunakan fallback; jika browser memulihkan tab tertutup,
+  sessionStorage dapat ikut dipulihkan hingga kebijakan idle mengakhirinya.
+- Tidak menghapus query pencarian dari URL, dan tidak merekam perubahan admin.
+- Penggunaan history browser dan jadwal rendering Next perlu divalidasi lokal.

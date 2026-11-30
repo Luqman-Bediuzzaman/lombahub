@@ -209,3 +209,10 @@ export async function expireOverdueOpportunities(now:Date=new Date()):Promise<{d
   }
   return {due:ids.length,expired,skipped};
 }
+
+/** Owner-only recap caller; reads projected metadata without fetching poster binaries. */
+export async function opportunityRecapRows() {
+  const {readRecapPages,recapLocalSelect}=await import("./recap");
+  if(remote())return readRecapPages("opportunities",query=>rest("jk_opportunities",query));
+  return (await db()).prepare(recapLocalSelect("opportunities")).all().map(row=>JSON.parse(String(row.recap)) as import("./recap").RecapRow);
+}

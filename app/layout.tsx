@@ -22,5 +22,5 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   let unavailable=false;
   try { catalog=await publicCatalog(); } catch (err) { console.error("Cari Lomba editorial unavailable:",err);unavailable=true; }
   const registry=await publicFieldRegistry();
-  return <html lang="id"><body><AppProvider filterLabels={registry.labels} fields={registry.fields.filter(f=>catalog.items.some(item=>item.category===f.label||item.category===f.key))} competitions={catalog.items} catalogMode={unavailable?"unavailable":catalog.mode}><AppFrame>{children}</AppFrame></AppProvider></body></html>;
+  return <html lang="id" data-scroll-behavior="smooth"><body><AppProvider filterLabels={registry.labels} fields={registry.fields.filter(f=>catalog.items.some(item=>item.category===f.label||item.category===f.key))} competitions={catalog.items} catalogMode={unavailable?"unavailable":catalog.mode}><AppFrame>{children}</AppFrame></AppProvider></body></html>;
 }

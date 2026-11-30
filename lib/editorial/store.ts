@@ -140,3 +140,10 @@ export async function readMedia(id:string,owner:boolean) {
   const conn=await db();
   return conn.prepare("SELECT jpeg FROM media JOIN stories ON stories.id=media.story_id WHERE media.id=? AND (?=1 OR media.id IN (SELECT value FROM json_each(stories.data,'$.live_media')))").get(id,Number(owner))?.jpeg as string??null;
 }
+
+/** Owner-only recap caller; no body, credit profiles, photos or media are fetched. */
+export async function storyRecapRows() {
+  const {readRecapPages,recapLocalSelect}=await import("./recap");
+  if(remote())return readRecapPages("stories",query=>rest("jk_stories",query));
+  return (await db()).prepare(recapLocalSelect("stories")).all().map(row=>JSON.parse(String(row.recap)) as import("./recap").RecapRow);
+}

@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useSessionValue } from "@/components/use-session-value";
 import { useApp } from "@/components/app-provider";
 import { EmptyState, PageHeading } from "@/components/ui";
 import { Icon } from "@/components/icons";
@@ -13,7 +14,7 @@ const statusOrder: WorkspaceStatus[] = ["saved", "evaluating", "preparing", "sub
 
 export default function WorkspacePage() {
   const { workspace, updateStatus, toggleChecklist, updateNotes, removeFromWorkspace, hydrated, competitions, catalogMode } = useApp();
-  const [filter, setFilter] = useState<WorkspaceStatus | "all">("all");
+  const [filter, setFilter] = useSessionValue<WorkspaceStatus | "all">("/workspace", "filter", "all", ["all", ...statusOrder]);
   const enriched = useMemo(() => workspace.map((entry) => ({ entry, competition: competitions.find((item) => item.id === entry.competitionId) })).filter((item) => item.competition), [workspace, competitions]);
   const visible = enriched.filter(({ entry }) => filter === "all" || entry.status === filter);
   const completedTasks = enriched.reduce((total, item) => total + (item.competition?.checklistItems ?? item.competition?.checklist.map(title=>({id:title,title})) ?? []).filter(step=>item.entry.checklist[step.id]).length, 0);

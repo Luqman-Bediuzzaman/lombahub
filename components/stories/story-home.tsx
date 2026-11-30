@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { getPublicStories, isSampleCollection, type WinnerStory } from "@/lib/stories";
 import { StoryCover } from "./story-cover";
+import { readRoute } from "@/lib/navigation-session";
 
 const INTERVAL_MS = 5000;
 
@@ -22,6 +23,7 @@ export function StoryHome({stories = getPublicStories().slice(0, 5), archive = f
   const viewportRef = useRef<HTMLDivElement>(null);
   const slidesRef = useRef<(HTMLDivElement | null)[]>([]);
   const physicalRef = useRef(start);
+  const restoredStory = useRef(false);
   const movingRef = useRef(false);
   const scrollEndRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [active, setActive] = useState(0);
@@ -115,6 +117,12 @@ export function StoryHome({stories = getPublicStories().slice(0, 5), archive = f
       scrollToPosition(physicalRef.current, "instant");
       movingRef.current = false;
     };
+    if (!restoredStory.current) {
+      restoredStory.current = true;
+      const anchor = readRoute(archive ? "/kisah-juara" : "/").scroll?.anchor?.href;
+      const index = stories.findIndex(story => `/kisah-juara/${story.slug}` === anchor);
+      if (index >= 0) physicalRef.current = start + index;
+    }
     const frame = window.requestAnimationFrame(center);
     const observer = new ResizeObserver(() => {
       const nextWidth = viewport?.clientWidth ?? 0;

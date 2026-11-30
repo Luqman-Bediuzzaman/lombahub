@@ -60,7 +60,7 @@ export default async function StoryDesk({ searchParams }: { searchParams: Promis
   return <section className={styles.desk}>
     <Link href="/admin/review" className={styles.back}>← Ruang redaksi</Link>
     <header className={styles.heading}><h1>Kisah Juara</h1>
-      <form action={startStory}><button className="button button-primary">Buat kisah</button></form>
+      <div className="red-actions"><a className="button button-secondary" href={path + "/rekap"}>Unduh JSON</a><a className="button button-secondary" href={path + "/rekap?format=print"} target="_blank" rel="noopener noreferrer">Simpan PDF</a><form action={startStory}><button className="button button-primary">Buat kisah</button></form></div>
     </header>
     <FieldManager initial={await safeFieldCatalog()}/>
     {all.length === 0 ? <div className={styles.empty}><h2>Belum ada kisah</h2><p>Pilih “Buat kisah” untuk mulai menulis hasil wawancara pertama.</p></div> :

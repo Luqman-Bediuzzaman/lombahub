@@ -30,7 +30,7 @@ export default async function KisahJuaraPage() {
       <span>Punya pengalaman dari lomba yang pernah kamu ikuti?</span>
       <Link href="/bagikan-prestasi">Bagikan prestasi <Icon name="chevronRight" size={14}/></Link>
     </p>
-    {featured && stories.length > 1 && <StoryArchive stories={stories} featuredSlug={featured.slug} filterLabels={(await publicFieldRegistry()).labels}/>}
+    {stories.length > 0 && <StoryArchive stories={stories} filterLabels={(await publicFieldRegistry()).labels}/>}
     <aside className="kj-editorial-note panel" aria-label="Catatan redaksi"><Icon name="shield" size={17}/><p>Kisah nyata diterbitkan setelah pemeriksaan pencapaian dan persetujuan narasumber.</p></aside>
   </div>;
 }
