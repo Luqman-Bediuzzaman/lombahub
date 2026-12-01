@@ -3,8 +3,7 @@ import {hasUnrepresentedD4} from "@/lib/opportunity-evidence";
 import {formatTeam} from "@/lib/team-size";
 
 import Link from "next/link";
-import { useEffect, useRef, type CSSProperties } from "react";
-import { useRouter } from "next/navigation";
+import type { CSSProperties } from "react";
 import { useApp } from "@/components/app-provider";
 import type { Competition } from "@/lib/types";
 import { assessEligibility, formatCompetitionFee, formatDate } from "@/lib/eligibility";
@@ -13,15 +12,6 @@ import { Icon } from "@/components/icons";
 
 export default function ComparePage() {
   const { compareIds, toggleCompare, profile, competitions, catalogMode, hydrated } = useApp();
-  const router = useRouter();
-  // The root layout can persist across client navigation. Refresh the catalog
-  // on entering Compare, without a separate API or polling loop.
-  const refreshed = useRef(false);
-  useEffect(() => {
-    if (refreshed.current) return;
-    refreshed.current = true;
-    router.refresh();
-  }, [router]);
   const selected = compareIds.map((id) => competitions.find((item) => item.id === id)).filter((item): item is Competition => Boolean(item));
   const rows = [
     { label: "Pemeriksaan persyaratan", get: (item: Competition) => { const result = assessEligibility(item, profile); return result.state === "eligible" ? "Sesuai profil" : result.state === "not-eligible" ? "Belum sesuai" : result.state === "incomplete" ? "Profil belum lengkap" : "Perlu pemeriksaan"; } },

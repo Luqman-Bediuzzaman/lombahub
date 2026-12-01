@@ -1,0 +1,66 @@
+JEJAKARSA V3 — SINKRONISASI TERSIMPAN DAN BANDINGKAN
+
+Prasyarat: Patch Stabilitas dan Arsitektur (audit 45) telah terpasang. ZIP
+sumber yang diterima untuk revisi ini identik dengan ZIP sebelum stabilitas;
+patch stabilitas diterapkan pada salinan kerja sebelum revisi dan pengujian.
+Jangan menimpa proyek aktif dengan ZIP sumber lama. Ekstrak patch ini pada
+root proyek aktif, timpa berkas yang sama. Tidak ada dependensi, SQL, .env,
+data SQLite, perubahan CSS, atau perubahan format JSON/PDF dalam patch ini.
+
+Temuan:
+- AppProvider sebelumnya memberikan workspace mentah pada sidebar. Halaman
+  Tersimpan menyingkirkan ID tanpa data lomba, tetapi penyimpanan dan angka
+  sidebar tetap memuat ID tersebut. Uji lama secara eksplisit mengharapkan
+  workspace lama tetap ada ketika katalog berubah, sehingga bug lolos audit.
+- Bandingkan sudah melakukan rekonsiliasi saat props katalog berubah. Namun
+  root layout dapat tetap dipakai antar navigasi; refresh sebelumnya hanya
+  berada di halaman Bandingkan, bukan sumber pembaruan bersama.
+
+Kebijakan baru:
+1. Gunakan semua ID katalog publik (bukan hasil pencarian/filter, rekomendasi,
+   atau daftar draf). Jika mode demo/live berhasil dibaca, hapus pilihan yang
+   tidak ada, baik dari state maupun localStorage. Data contoh ikut hilang
+   ketika penerbitan lomba asli mengganti katalog; berlaku juga untuk lomba
+   yang ditarik, kedaluwarsa atau dihapus dan tidak muncul lagi di katalog.
+2. Apabila ID tetap valid, pertahankan status, catatan, checklist dan waktu
+   pembaruan. Checklist judul lama tetap dapat bermigrasi ke ID stabil.
+   Pilihan Bandingkan masih dibatasi maksimal tiga lomba. ID duplikat dan
+   record rusak dinormalisasi; tombol tidak dapat menyimpan ID yang hilang.
+3. Pada mode unavailable, katalog kosong tidak membuktikan lomba ditarik.
+   Simpan pilihan dan catatan yang valid; sembunyikan angka navigasi sampai
+   katalog kembali tersedia. Tidak ada penghapusan karena outage.
+4. Catatan/checklist pada entri yang benar-benar keluar dari katalog ikut
+   dihapus dari localStorage, sesuai permintaan. Publikasi ulang ID tersebut
+   tidak mengembalikan pilihan yang sudah dibersihkan. Ini bukan arsip.
+5. CatalogRefresh memanggil router.refresh saat navigasi menuju Beranda,
+   Cari Lomba, Tersimpan, Bandingkan, Profil atau detail lomba dan saat
+   pengguna kembali fokus ke tab publik. Fokus/visibility berdekatan
+   digabungkan dalam 1,5 detik. Tidak ada interval polling atau reload browser.
+   Admin tetap memakai revalidatePath/router.refresh dari aksi editorial.
+   Tidak menjanjikan update real-time saat tab dibiarkan diam, dan tidak
+   menambahkan sinkronisasi pilihan antar-tab secara real-time. Penyegaran
+   biasa tidak menulis ulang JSON lokal bila nilainya tidak berubah.
+
+Uji sebelum push:
+- Hentikan server, ekstrak patch, npm run verify. Target PASS 47 groups.
+- npm run dev; pada data demo, simpan dan bandingkan beberapa lomba.
+- Publikasikan lomba asli dari editorial (uji pada SQLite atau staging, jangan
+  mengubah data produksi hanya demi uji). Kembali ke Cari Lomba/Tersimpan/
+  Bandingkan. Angka dan daftar demo harus hilang tanpa clear localStorage.
+- Simpan lomba asli yang valid. Ubah catatan/checklist; filter Cari Lomba
+  sampai tidak terlihat: pilihan tersebut harus tetap ada.
+- Pada katalog uji, tarik lomba tersimpan. Kembali ke tab publik/halaman
+  terkait; daftar, badge dan localStorage harus bersih untuk ID tersebut.
+- Pastikan pilihan lain tetap ada. Publikasi ulang tidak menghidupkan kembali
+  pilihan lama; pengguna boleh menyimpan ulang.
+- Periksa tab yang tidak dioperasikan: tidak ada permintaan refresh periodik.
+- Setelah deployment, buka/muat ulang website sekali agar browser memakai
+  bundle terbaru, lalu uji hasilnya. LocalStorage lama dibersihkan otomatis.
+
+Validasi lingkungan pengerjaan: 47 kelompok audit lulus dengan SQLite uji
+nyata dan stub framework; pengujian provider menggunakan harness hook,
+termasuk JSX badge desktop/mobile, snapshot demo/live/withdraw/republish/
+expired dari SQLite, outage, data rusak, checklist, dan lifecycle refresh.
+Strict TypeScript pada helper selection lulus. Full Next typecheck/build
+belum dijalankan karena npm ci offline gagal pada paket undici-types.
+Browser, Windows, Supabase dan Vercel nyata belum diuji di lingkungan ini.

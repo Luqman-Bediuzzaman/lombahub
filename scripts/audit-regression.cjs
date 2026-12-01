@@ -16,6 +16,7 @@ const oldResolve=Module._resolveFilename, oldLoad=Module._load;
 let token, redirects=0, revalidated=[];
 let hookValues=[], hookIndex=0;
 let providerHooks=null;
+let auditPath="/", auditRouter={refresh:()=>{},push:()=>{}};
 const openDatabases=new Set();
 const jsx=(type,props,key)=>({type,props:props||{},key});
 Module._resolveFilename=function(name,...args){return oldResolve.call(this,name.startsWith('@/')?path.join(root,name.slice(2)):name,...args);};
@@ -30,7 +31,7 @@ Module._load=function(name,...args){
  if(name==='next/link'||name==='next/image') return ()=>null;
  if(name==='next/server') return {NextResponse:{json:(value,opts)=>({value,status:opts?.status??200})}};
  if(name==='next/headers') return {cookies:async()=>({set:(_k,v)=>{token=v},get:()=>token?{value:token}:undefined,delete:()=>{token=undefined}})};
- if(name==='next/navigation') return {redirect:()=>{redirects++;throw Error('TEST_REDIRECT')}};
+ if(name==='next/navigation') return {redirect:()=>{redirects++;throw Error('TEST_REDIRECT')},usePathname:()=>auditPath,useRouter:()=>auditRouter};
  if(name==='next/cache') return {revalidatePath:(...args)=>revalidated.push(args)};
  return oldLoad.call(this,name,...args);
 };
@@ -119,13 +120,14 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
   });
   await check('Cron rejects missing/wrong secret',async()=>{const {GET}=load('app/api/cron/tenggat-lomba/route.ts');delete process.env.CRON_SECRET;assert.equal((await GET(new Request('https://example.org/cron'))).status,401);process.env.CRON_SECRET='audit-only';assert.equal((await GET(new Request('https://example.org/cron',{headers:{authorization:'Bearer wrong'}}))).status,401);});
   await check('Admin rejects unauthenticated actions and bad owner key',async()=>{assert.equal(await owner.isOwner(),false);assert.equal(await owner.signIn('wrong'),false);assert((await pa.writeOpportunity(randomUUID(),1,'delete')).error);assert((await sa.writeStory(randomUUID(),1,'delete')).error);assert(await owner.signIn(process.env.JEJAKARSA_OWNER_KEY));assert(await owner.isOwner());});
-  await check('Demo before first publication',async()=>{assert.equal((await o.publicCatalog()).mode,'demo');assert((await s.publicStories()).every(x=>x.status==='sample'));});
+  let demoSnapshot,liveSnapshot,withdrawnSnapshot,republishedSnapshot,expiredSnapshot;
+  await check('Demo before first publication',async()=>{demoSnapshot=await o.publicCatalog();assert.equal(demoSnapshot.mode,'demo');assert((await s.publicStories()).every(x=>x.status==='sample'));});
   const id=randomUUID();const tomorrow=new Date(Date.now()+3*86400000).toISOString().slice(0,10);
   const draft={...model.emptyOpportunity(),title:'Uji katalog',organizer:'Panitia uji',category:'Teknik',discipline:'Teknik Elektro',summary:'Ringkasan uji',description:'Deskripsi uji',deadline:tomorrow,sources:[{id:'source-1',title:'Sumber uji',url:'https://example.org/guide',kind:'Panduan',checkedAt:tomorrow,note:''}]};
   await check('Opportunity validation and publication gate',()=>{assert(model.editorialIssues(model.emptyOpportunity()).blocking.length>0);assert.throws(()=>valid.validateOpportunity({...draft,deadline:'2026-02-30'}));assert.throws(()=>valid.validateOpportunity({...draft,registrationUrl:'javascript:alert(1)'}));assert.equal(model.editorialIssues(valid.validateOpportunity(draft)).blocking.length,0);});
   let row;
-  await check('Opportunity draft, publish, stale version, draft/live separation',async()=>{await o.createOpportunity(id,model.emptyOpportunity());row=await o.readOpportunity(id);assert.equal(row.live,null);let result=await pa.writeOpportunity(id,row.version,'publish',draft);assert(!result.error,result.error);row=await o.readOpportunity(id);assert.equal(row.live.title,draft.title);assert.equal((await o.publicCatalog()).mode,'live');assert((await o.publicCatalog()).items.some(x=>x.id===id));assert((await pa.writeOpportunity(id,1,'save',draft)).error);result=await pa.writeOpportunity(id,row.version,'save',{...draft,title:'Draf baru'});assert(!result.error,result.error);row=await o.readOpportunity(id);assert.equal(row.draft.title,'Draf baru');assert.equal(row.live.title,'Uji katalog');assert(revalidated.length>0);});
-  await check('Opportunity withdraw, republish permalink, expire and delete',async()=>{const slug=row.live.slug;let r=await pa.writeOpportunity(id,row.version,'withdraw');assert(!r.error,r.error);assert.equal((await o.publicCatalog()).items.length,0);row=await o.readOpportunity(id);r=await pa.writeOpportunity(id,row.version,'publish',{...draft,title:'Judul revisi'});assert(!r.error,r.error);row=await o.readOpportunity(id);assert.equal(row.live.slug,slug);assert((await pa.writeOpportunity(id,row.version,'delete')).error);const expired=await o.expireOverdueOpportunities(new Date(tomorrow+'T17:00:00Z'));assert.equal(expired.expired,1);assert.equal((await o.expireOverdueOpportunities(new Date(tomorrow+'T17:00:00Z'))).expired,0);row=await o.readOpportunity(id);assert.equal(row.live,null);assert(row.expired_at);assert.equal((await o.opportunitySummaries())[0].status,'expired');assert(!(await pa.writeOpportunity(id,row.version,'delete')).error);assert.equal(await o.readOpportunity(id),null);assert.equal((await o.publicCatalog()).mode,'live');});
+  await check('Opportunity draft, publish, stale version, draft/live separation',async()=>{await o.createOpportunity(id,model.emptyOpportunity());row=await o.readOpportunity(id);assert.equal(row.live,null);let result=await pa.writeOpportunity(id,row.version,'publish',draft);assert(!result.error,result.error);row=await o.readOpportunity(id);assert.equal(row.live.title,draft.title);liveSnapshot=await o.publicCatalog();assert.equal(liveSnapshot.mode,'live');assert(liveSnapshot.items.some(x=>x.id===id));assert((await pa.writeOpportunity(id,1,'save',draft)).error);result=await pa.writeOpportunity(id,row.version,'save',{...draft,title:'Draf baru'});assert(!result.error,result.error);row=await o.readOpportunity(id);assert.equal(row.draft.title,'Draf baru');assert.equal(row.live.title,'Uji katalog');assert(revalidated.length>0);});
+  await check('Opportunity withdraw, republish permalink, expire and delete',async()=>{const slug=row.live.slug;let r=await pa.writeOpportunity(id,row.version,'withdraw');assert(!r.error,r.error);withdrawnSnapshot=await o.publicCatalog();assert.equal(withdrawnSnapshot.items.length,0);row=await o.readOpportunity(id);r=await pa.writeOpportunity(id,row.version,'publish',{...draft,title:'Judul revisi'});assert(!r.error,r.error);row=await o.readOpportunity(id);assert.equal(row.live.slug,slug);republishedSnapshot=await o.publicCatalog();assert((await pa.writeOpportunity(id,row.version,'delete')).error);const expired=await o.expireOverdueOpportunities(new Date(tomorrow+'T17:00:00Z'));assert.equal(expired.expired,1);assert.equal((await o.expireOverdueOpportunities(new Date(tomorrow+'T17:00:00Z'))).expired,0);row=await o.readOpportunity(id);assert.equal(row.live,null);assert(row.expired_at);assert.equal((await o.opportunitySummaries())[0].status,'expired');expiredSnapshot=await o.publicCatalog();assert.equal(expiredSnapshot.items.length,0);assert(!(await pa.writeOpportunity(id,row.version,'delete')).error);assert.equal(await o.readOpportunity(id),null);assert.equal((await o.publicCatalog()).mode,'live');});
   const sid=randomUUID(), mid=randomUUID();const sd={...sm.emptyDraft(),title:'Kisah uji',category:'Teknik',participants:'Tim uji',competition:'Lomba uji',achievement:'Juara uji',year:'2026',level:'Nasional',body:[{kind:'p',spans:[{text:'Naskah uji'}]}],achievementChecked:true,publicationApproved:true};
   await check('Story validation and photo access before/after publish',async()=>{assert(sm.publicationIssue({...sd,publicationApproved:false}));assert.equal(sm.publicationIssue(sv.validateDraft(sd)),'');await s.createRow(sid,sm.emptyDraft());await s.addMedia(mid,sid,'/9j/AA==');assert.equal(await s.readMedia(mid,false),null);assert(await s.readMedia(mid,true));const draftWithPhoto={...sd,photo:'/api/kisah-media/'+mid};let r=await sa.writeStory(sid,1,'publish',draftWithPhoto);assert(!r.error,r.error);let sr=await s.readRow(sid);assert.equal(sr.live.title,sd.title);assert(await s.readMedia(mid,false));assert((await sa.writeStory(sid,1,'save',sd)).error);const slug=sr.live.slug;r=await sa.writeStory(sid,sr.version,'withdraw');assert(!r.error,r.error);assert.equal(await s.readMedia(mid,false),null);assert.equal((await s.publicStories()).length,0);sr=await s.readRow(sid);r=await sa.writeStory(sid,sr.version,'publish',{...sd,title:'Kisah revisi'});assert(r.error);r=await sa.writeStory(sid,sr.version,'save',{...sd,title:'Kisah revisi'});assert(!r.error,r.error);sr=await s.readRow(sid);assert.equal(sr.draft.publicationApproved,false);r=await sa.writeStory(sid,sr.version,'publish',{...sr.draft,publicationApproved:true});assert(!r.error,r.error);sr=await s.readRow(sid);assert.equal(sr.live.slug,slug);r=await sa.writeStory(sid,sr.version,'delete');assert(!r.error,r.error);assert.equal(await s.readRow(sid),null);assert.equal(await s.mediaOwner(mid),null);});
   const fields=load('lib/editorial/fields.ts'), fieldStore=load('lib/editorial/field-store.ts'), fieldActions=load('app/admin/review/field-actions.ts'), importer=load('lib/editorial/opportunity-import.ts'), team=load('lib/team-size.ts');
@@ -383,19 +385,19 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
     const slots=[], pending=[]; let index=0,dirty=false;
     const same=(a,b)=>a&&b&&a.length===b.length&&a.every((x,i)=>Object.is(x,b[i]));
     const memo=(fn,deps)=>{const i=index++;if(!slots[i]||!same(slots[i].deps,deps))slots[i]={deps,value:fn()};return slots[i].value;};
-    providerHooks={createContext:()=>({Provider:'mock-provider'}),useContext:()=>null,useMemo:memo,useCallback:(fn,deps)=>memo(()=>fn,deps),useState:init=>{const i=index++;if(!slots[i])slots[i]={value:typeof init==='function'?init():init};return [slots[i].value,v=>{const next=typeof v==='function'?v(slots[i].value):v;if(!Object.is(next,slots[i].value)){slots[i].value=next;dirty=true;}}];},useEffect:(fn,deps)=>{const i=index++;if(!slots[i]||!same(slots[i].deps,deps)){slots[i]={deps};pending.push(fn);}}};
+    providerHooks={createContext:()=>({Provider:'mock-provider'}),useContext:()=>null,useMemo:memo,useRef:init=>{const i=index++;if(!slots[i])slots[i]={current:init};return slots[i];},useCallback:(fn,deps)=>memo(()=>fn,deps),useState:init=>{const i=index++;if(!slots[i])slots[i]={value:typeof init==='function'?init():init};return [slots[i].value,v=>{const next=typeof v==='function'?v(slots[i].value):v;if(!Object.is(next,slots[i].value)){slots[i].value=next;dirty=true;}}];},useEffect:(fn,deps)=>{const i=index++;if(!slots[i]||!same(slots[i].deps,deps)){slots[i]={deps};pending.push(fn);}}};
     const previousStorage=global.localStorage;
     const key='jejakarsa-compare-v1', workspaceKey='jejakarsa-workspace-v1';
     const saved=[{competitionId:'old',status:'saved',checklist:{task:true},notes:'Jangan dihapus',updatedAt:'2026-11-01'}];
     const profileKey='jejakarsa-profile-v1';
     const store=new Map([[key,JSON.stringify(['demo-1','demo-2'])],[workspaceKey,JSON.stringify(saved)],[profileKey,JSON.stringify({...profile,preferredCategories:['Pemrograman','Robotika Lama']})]]);
-    global.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v))};
+    let writes=0;global.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>{writes++;store.set(k,String(v));}};
     try {
       const {AppProvider}=load('components/app-provider.tsx');
       const a={...demos[0],id:'a',category:'Robotika Maritim'}, b={...demos[0],id:'b',category:'Analisis Data'}, c={...demos[0],id:'c',category:'Analisis Data'};
       const props={children:null,fields:[{key:'Robotika',label:'Robotika Maritim',aliases:[],history:['Robotika Lama']}],competitions:[a,b,c],catalogMode:'live'};
       const render=()=>{let value;for(let i=0;i<10;i++){index=0;dirty=false;value=AppProvider(props).props.value;for(const effect of pending.splice(0))effect();if(!dirty)return value;}throw Error('Provider did not settle');};
-      let ctx=render();assert.deepEqual(ctx.compareIds,[]);assert.equal(store.get(key),'[]');assert.deepEqual(ctx.workspace,saved);
+      let ctx=render();assert.deepEqual(ctx.compareIds,[]);assert.equal(store.get(key),'[]');assert.deepEqual(ctx.workspace,[]);assert.equal(store.get(workspaceKey),'[]');
       assert.deepEqual(ctx.availableCategories,['Robotika Maritim','Analisis Data']);assert.deepEqual(ctx.profile.preferredCategories,['Robotika Maritim']);
       ctx.updateProfile({...ctx.profile,preferredCategories:['Analisis Data']});ctx=render();assert.deepEqual(ctx.profile.preferredCategories,['Analisis Data']);assert.deepEqual(JSON.parse(store.get(profileKey)).preferredCategories,['Pemrograman','Analisis Data']);
       ctx.toggleCompare('a');ctx=render();ctx.toggleCompare('b');ctx=render();ctx.toggleCompare('c');ctx=render();assert.deepEqual(ctx.compareIds,['a','b','c']);
@@ -403,11 +405,63 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
       assert.deepEqual(ctx.availableCategories,[]);ctx.updateProfile({...ctx.profile,studyProgram:'Teknik Elektro'});ctx=render();assert.deepEqual(JSON.parse(store.get(profileKey)).preferredCategories,['Pemrograman','Analisis Data']);
       props.competitions=[b,c];props.catalogMode='live';ctx=render();assert.deepEqual(ctx.compareIds,['b','c']);assert.equal(store.get(key),'["b","c"]');
       props.competitions=[a,b,c];ctx=render();assert.deepEqual(ctx.compareIds,['b','c']);ctx.toggleCompare('a');ctx=render();assert.deepEqual(ctx.compareIds,['b','c','a']);
-      props.competitions=[];ctx=render();assert.deepEqual(ctx.compareIds,[]);assert.equal(store.get(key),'[]');assert.deepEqual(JSON.parse(store.get(workspaceKey)),saved);
+      props.competitions=[];ctx=render();assert.deepEqual(ctx.compareIds,[]);assert.equal(store.get(key),'[]');assert.deepEqual(JSON.parse(store.get(workspaceKey)),[]);
       // First load during outage keeps previous selections until a known catalog arrives.
       slots.length=0;store.set(key,'["demo-1","a"]');props.catalogMode='unavailable';ctx=render();assert.deepEqual(ctx.compareIds,['demo-1','a']);
       props.catalogMode='live';props.competitions=[a];ctx=render();assert.deepEqual(ctx.compareIds,['a']);assert.equal(store.get(key),'["a"]');
+      const selectSnapshot=snapshot=>{props.catalogMode=snapshot.mode;props.competitions=snapshot.items;return render();};
+      const savedItem=(competitionId,notes='Catatan asli')=>({competitionId,status:'preparing',checklist:{task:true},notes,updatedAt:'2026-11-01'});
+      const idsOf=items=>items.map(item=>item.competitionId);
+      // Actual snapshots collected from the real SQLite publication lifecycle above.
+      const demoId=demoSnapshot.items[0].id, realId=liveSnapshot.items[0].id;
+      slots.length=0;store.set(key,JSON.stringify([demoId]));store.set(workspaceKey,JSON.stringify([savedItem(demoId)]));
+      ctx=selectSnapshot(demoSnapshot);assert.deepEqual(idsOf(ctx.workspace),[demoId]);assert.deepEqual(ctx.compareIds,[demoId]);
+      const {AppFrame}=load('components/app-frame.tsx');
+      const nodes=x=>Array.isArray(x)?x.flatMap(nodes):x&&typeof x==='object'&&x.props?[x,...nodes(x.props.children)]:[];
+      function badges(context){const oldState=providerHooks.useState,oldContext=providerHooks.useContext;providerHooks.useContext=()=>context;providerHooks.useState=init=>[init,()=>{}];try{return nodes(AppFrame({children:null})).filter(n=>n.props.className==='nav-count').map(n=>n.props.children);}finally{providerHooks.useState=oldState;providerHooks.useContext=oldContext;}}
+      assert.deepEqual(badges(ctx),[1,1,1,1]); // desktop and mobile share the same source
+      ctx=selectSnapshot(liveSnapshot);assert.deepEqual(ctx.workspace,[]);assert.deepEqual(ctx.compareIds,[]);assert.deepEqual(badges(ctx),[]);assert.equal(store.get(key),'[]');assert.equal(store.get(workspaceKey),'[]');
+      ctx.toggleSaved(demoId);ctx.toggleCompare(demoId);ctx=render();assert.deepEqual(ctx.workspace,[]);assert.deepEqual(ctx.compareIds,[]);
+      ctx.toggleSaved(realId);ctx.toggleCompare(realId);ctx=render();ctx.updateNotes(realId,'Catatan yang valid');ctx.updateStatus(realId,'preparing');ctx=render();
+      const validSaved=JSON.parse(store.get(workspaceKey));assert.deepEqual(idsOf(ctx.workspace),[realId]);assert.deepEqual(ctx.compareIds,[realId]);assert.deepEqual(badges(ctx),[1,1,1,1]);
+      const writesBeforeRefresh=writes;ctx=selectSnapshot({...liveSnapshot,items:liveSnapshot.items.map(item=>({...item}))});assert.equal(writes,writesBeforeRefresh);assert.deepEqual(JSON.parse(store.get(workspaceKey)),validSaved);
+      // During a real outage retain stored choices, but do not show unverified counts.
+      ctx=selectSnapshot({mode:'unavailable',items:[]});assert.deepEqual(JSON.parse(store.get(workspaceKey)),validSaved);assert.deepEqual(ctx.compareIds,[realId]);assert.deepEqual(badges(ctx),[]);
+      ctx=selectSnapshot(liveSnapshot);assert.equal(ctx.workspace[0].notes,'Catatan yang valid');assert.equal(ctx.workspace[0].status,'preparing');assert.deepEqual(badges(ctx),[1,1,1,1]);
+      ctx=selectSnapshot(withdrawnSnapshot);assert.deepEqual(ctx.workspace,[]);assert.deepEqual(ctx.compareIds,[]);assert.deepEqual(badges(ctx),[]);assert.equal(store.get(workspaceKey),'[]');assert.equal(store.get(key),'[]');
+      ctx=selectSnapshot(republishedSnapshot);assert.deepEqual(ctx.workspace,[]);assert.deepEqual(ctx.compareIds,[]);ctx.toggleSaved(realId);ctx.toggleCompare(realId);ctx=render();assert.deepEqual(idsOf(ctx.workspace),[realId]);assert.deepEqual(ctx.compareIds,[realId]);
+      ctx=selectSnapshot(expiredSnapshot);assert.deepEqual(ctx.workspace,[]);assert.deepEqual(ctx.compareIds,[]);assert.deepEqual(badges(ctx),[]);
+      // A malformed profile must not block the other two storage keys on startup.
+      slots.length=0;store.set(profileKey,'{broken');store.set(workspaceKey,JSON.stringify([savedItem(realId)]));store.set(key,JSON.stringify([realId]));ctx=selectSnapshot(liveSnapshot);assert.deepEqual(idsOf(ctx.workspace),[realId]);assert.deepEqual(ctx.compareIds,[realId]);
+
     } finally {providerHooks=null;if(previousStorage===undefined)delete global.localStorage;else global.localStorage=previousStorage;}
+  });
+  await check('Workspace reconciliation: malformed entries, legacy checks, invalid IDs and valid notes',()=>{
+    const {reconcileWorkspace:clean,toggleWorkspaceItem:toggle}=load('lib/workspace-selection.ts');
+    const a={...demos[0],id:'a',checklistItems:[{id:'stable',title:'Legacy title'}]}, b={...demos[0],id:'b'};
+    const old={competitionId:'a',status:'preparing',checklist:{'Legacy title':true},notes:'Keep',updatedAt:'2026-11-01'};
+    const lost={...old,competitionId:'gone'};
+    const entries=[null,42,{},old,{...old,notes:'duplicate'},lost];
+    const kept=clean(entries,[a,b],'live');assert.equal(kept.length,1);assert.deepEqual(kept[0],{...old,checklist:{'Legacy title':true,stable:true}});
+    assert.equal(clean(kept,[a,b],'live')[0],kept[0]);assert.deepEqual(clean(entries,[],'unavailable'),[old,lost]);assert.deepEqual(clean(entries,[],'live'),[]);
+    assert.deepEqual(clean({bad:true},[a],'live'),[]);assert.deepEqual(clean([{competitionId:'b',checklist:{x:'true',y:false}}],[b],'live'),[{competitionId:'b',status:'saved',checklist:{y:false},notes:'',updatedAt:''}]);
+    assert.deepEqual(toggle(kept,'gone',[a,b],'live'),kept);assert.deepEqual(toggle(kept,'b',[],'unavailable'),kept);assert.deepEqual(toggle(kept,'a',[a,b],'live'),[]);assert.deepEqual(toggle(kept,'b',[a,b],'live').map(x=>x.competitionId),['a','b']);
+    assert.deepEqual(clean([{...old,checklist:{'Legacy title':true,stable:false}}],[a],'live')[0].checklist,{'Legacy title':true,stable:false});
+  });
+  await check('Catalog refresh is event-driven, coalesces focus and never loops on same-path renders',()=>{
+    const oldWindow=global.window,oldDoc=global.document,oldNow=Date.now,oldPath=auditPath,oldRouter=auditRouter;
+    let now=10000,calls=0,index=0,cleanup;const refs=[], listeners=new Map();let deps;
+    function events(prefix){return {addEventListener:(name,fn)=>listeners.set(prefix+name,fn),removeEventListener:(name,fn)=>{assert.equal(listeners.get(prefix+name),fn);listeners.delete(prefix+name);}};}
+    global.window=events('w:');global.document={...events('d:'),visibilityState:'visible'};Date.now=()=>now;auditPath='/';auditRouter={refresh:()=>calls++};
+    providerHooks={useRef:init=>{const i=index++;return refs[i]??(refs[i]={current:init});},useEffect:(fn,next)=>{if(!deps||next.some((v,i)=>v!==deps[i])){cleanup?.();deps=next;cleanup=fn();}}};
+    const file=path.join(root,'components/catalog-refresh.tsx');delete require.cache[require.resolve(file)];
+    try{const {CatalogRefresh}=load('components/catalog-refresh.tsx');const render=()=>{index=0;CatalogRefresh();};render();assert.equal(calls,0);render();assert.equal(calls,0);
+      auditPath='/explore';render();assert.equal(calls,1);render();assert.equal(calls,1);auditRouter={refresh:()=>calls++};render();assert.equal(calls,1);
+      listeners.get('w:focus')();listeners.get('d:visibilitychange')();assert.equal(calls,1);now+=2000;listeners.get('d:visibilitychange')();listeners.get('w:focus')();assert.equal(calls,2);
+      global.document.visibilityState='hidden';now+=2000;listeners.get('w:focus')();listeners.get('d:visibilitychange')();assert.equal(calls,2);global.document.visibilityState='visible';listeners.get('d:visibilitychange')();assert.equal(calls,3);
+      auditPath='/admin/review';render();assert.equal(listeners.size,0);assert.equal(calls,3);auditPath='/workspace';render();assert.equal(calls,4);auditPath='/compare';render();assert.equal(calls,5);
+      now+=2000;listeners.get('w:pageshow')({persisted:false});assert.equal(calls,5);listeners.get('w:pageshow')({persisted:true});assert.equal(calls,6);cleanup();cleanup=undefined;assert.equal(listeners.size,0);
+    }finally{cleanup?.();providerHooks=null;auditPath=oldPath;auditRouter=oldRouter;Date.now=oldNow;if(oldWindow===undefined)delete global.window;else global.window=oldWindow;if(oldDoc===undefined)delete global.document;else global.document=oldDoc;}
   });
   await check('Compact deadline keeps full distant dates and rejects invalid calendar days',()=>{
     const now=new Date('2026-11-29T10:00:00Z');

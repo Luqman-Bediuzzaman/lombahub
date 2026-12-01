@@ -1,11 +1,12 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { UserProfile, WorkspaceItem, WorkspaceStatus, Competition } from "@/lib/types";
 import {type FieldEntry,type FilterLabels} from "@/lib/editorial/fields";
 import { EMPTY_PROFILE, restoreProfile, catalogCategories, activePreferredCategories, savePreferredCategories } from "@/lib/profile-context";
 import { competitions as demoCompetitions } from "@/lib/demo-data";
 import { reconcileCompareIds, toggleCompareId } from "@/lib/compare-selection";
+import { reconcileWorkspace, toggleWorkspaceItem } from "@/lib/workspace-selection";
 
 const STORAGE_KEY = "jejakarsa-workspace-v1";
 const PROFILE_KEY = "jejakarsa-profile-v1";
@@ -40,34 +41,29 @@ export function AppProvider({ children, competitions = demoCompetitions, catalog
   const [storedProfile, setProfile] = useState<UserProfile>(emptyProfile);
   const availableCategories = useMemo(() => catalogCategories(competitions), [competitions]);
   const profile = useMemo(() => ({ ...storedProfile, preferredCategories: activePreferredCategories(storedProfile.preferredCategories, fields, availableCategories) }), [storedProfile, fields, availableCategories]);
-  const [workspace, setWorkspace] = useState<WorkspaceItem[]>([]);
+  const [storedWorkspace, setWorkspace] = useState<WorkspaceItem[]>([]);
+  const workspace = useMemo(() => reconcileWorkspace(storedWorkspace, competitions, catalogMode), [storedWorkspace, competitions, catalogMode]);
   const [storedCompareIds, setCompareIds] = useState<string[]>([]);
   const compareIds = useMemo(() => reconcileCompareIds(storedCompareIds, competitions, catalogMode), [storedCompareIds, competitions, catalogMode]);
   const [hydrated, setHydrated] = useState(false);
+  // Refreshing the catalog must not rewrite unchanged choices (especially
+  // when another tab is open on this origin).
+  const lastWorkspaceJson = useRef<string | null>(null);
+  const lastCompareJson = useRef<string | null>(null);
 
   useEffect(() => {
     try {
       const savedProfile = localStorage.getItem(PROFILE_KEY);
-      const savedWorkspace = localStorage.getItem(STORAGE_KEY);
       if (savedProfile) setProfile(restoreProfile(JSON.parse(savedProfile)));
-      if (savedWorkspace) {
-        const loaded: WorkspaceItem[] = JSON.parse(savedWorkspace);
-        setWorkspace(loaded.map(item => {
-          const competition = competitions.find(c => c.id === item.competitionId);
-          if (!competition?.checklistItems) return item;
-          const checklist = { ...item.checklist };
-          for (const step of competition.checklistItems) {
-            if (!(step.id in checklist)) checklist[step.id] = Boolean(checklist[step.title]);
-          }
-          return { ...item, checklist };
-        }));
-      }
-    } catch {
-      // Corrupt or unavailable local storage should not prevent app usage.
-    }
-    // A broken profile or workspace must not prevent reading comparison IDs.
+    } catch { /* Invalid profile must not prevent reading selections. */ }
+    try {
+      const savedWorkspace = localStorage.getItem(STORAGE_KEY);
+      lastWorkspaceJson.current = savedWorkspace;
+      if (savedWorkspace) setWorkspace(reconcileWorkspace(JSON.parse(savedWorkspace), competitions, catalogMode));
+    } catch { /* Invalid workspace must not prevent reading comparison IDs. */ }
     try {
       const savedCompare = localStorage.getItem(COMPARE_KEY);
+      lastCompareJson.current = savedCompare;
       if (savedCompare) setCompareIds(reconcileCompareIds(JSON.parse(savedCompare), competitions, catalogMode));
     } catch {
       // Invalid JSON or unavailable storage.
@@ -83,18 +79,29 @@ export function AppProvider({ children, competitions = demoCompetitions, catalog
     if (storedCompareIds.length !== compareIds.length || storedCompareIds.some((id, i) => id !== compareIds[i])) {
       setCompareIds(compareIds);
     }
-    try { localStorage.setItem(COMPARE_KEY, JSON.stringify(compareIds)); } catch { /* Session remains usable. */ }
+    const json = JSON.stringify(compareIds);
+    if (json !== lastCompareJson.current) {
+      try { localStorage.setItem(COMPARE_KEY, json); lastCompareJson.current = json; } catch { /* Session remains usable. */ }
+    }
   }, [storedCompareIds, compareIds, hydrated]);
 
   useEffect(() => {
     if (!hydrated) return;
-    try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(storedProfile));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(workspace));
-    } catch {
-      // The current session remains usable even if persistence is unavailable.
+    // The exposed workspace, persisted workspace, and badge count use the same
+    // reconciled snapshot. Do not let a removed ID return on republication.
+    if (storedWorkspace.length !== workspace.length || storedWorkspace.some((item, i) => item !== workspace[i])) {
+      setWorkspace(workspace);
     }
-  }, [storedProfile, workspace, hydrated]);
+    const json = JSON.stringify(workspace);
+    if (json !== lastWorkspaceJson.current) {
+      try { localStorage.setItem(STORAGE_KEY, json); lastWorkspaceJson.current = json; } catch { /* Session remains usable. */ }
+    }
+  }, [storedWorkspace, workspace, hydrated]);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(storedProfile)); } catch { /* Session remains usable. */ }
+  }, [storedProfile, hydrated]);
 
   const updateProfile = useCallback((next: UserProfile) => setProfile(previous => ({ ...next, preferredCategories: savePreferredCategories(previous.preferredCategories, next.preferredCategories, fields, availableCategories, catalogMode === "unavailable") })), [fields, availableCategories, catalogMode]);
   const resetProfile = useCallback(() => setProfile(emptyProfile), []);
@@ -102,16 +109,8 @@ export function AppProvider({ children, competitions = demoCompetitions, catalog
   const isSaved = useCallback((competitionId: string) => workspace.some((item) => item.competitionId === competitionId), [workspace]);
 
   const toggleSaved = useCallback((competitionId: string) => {
-    setWorkspace((current) => {
-      const existing = current.find((item) => item.competitionId === competitionId);
-      if (existing) return current.filter((item) => item.competitionId !== competitionId);
-      const competition = competitions.find((item) => item.id === competitionId);
-      const checklist: Record<string, boolean> = {};
-      if (competition?.checklistItems) competition.checklistItems.forEach(step => { checklist[step.id] = false; });
-      else competition?.checklist.forEach(task => { checklist[task] = false; });
-      return [...current, { competitionId, status: "saved", checklist, notes: "", updatedAt: new Date().toISOString() }];
-    });
-  }, [competitions]);
+    setWorkspace(current => toggleWorkspaceItem(current, competitionId, competitions, catalogMode));
+  }, [competitions, catalogMode]);
 
   const updateStatus = useCallback((competitionId: string, status: WorkspaceStatus) => {
     setWorkspace((current) => current.map((item) => item.competitionId === competitionId ? { ...item, status, updatedAt: new Date().toISOString() } : item));

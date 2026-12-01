@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { useApp } from "@/components/app-provider";
+import { CatalogRefresh } from "@/components/catalog-refresh";
 import { NavigationSession, startFreshSearch } from "@/components/navigation-session";
 
 const navigation = [
@@ -47,8 +48,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
         {navigation.map((item) => (
           <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={`nav-link ${active(item.href) ? "active" : ""}`} aria-current={pathname === item.href ? "page" : undefined}>
             <Icon name={item.icon} size={17}/><span>{item.label}</span>
-            {item.count && workspace.length > 0 && <span className="nav-count">{workspace.length}</span>}
-            {item.compare && compareIds.length > 0 && <span className="nav-count">{compareIds.length}</span>}
+            {item.count && catalogMode !== "unavailable" && workspace.length > 0 && <span className="nav-count">{workspace.length}</span>}
+            {item.compare && catalogMode !== "unavailable" && compareIds.length > 0 && <span className="nav-count">{compareIds.length}</span>}
           </Link>
         ))}
       </nav>
@@ -66,6 +67,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div className={`app-layout${pathname.startsWith("/admin") ? "" : " public-interface"}`}>
       <Suspense fallback={null}><NavigationSession/></Suspense>
+      <CatalogRefresh/>
       <aside className="desktop-sidebar">{sidebar}</aside>
       {mobileOpen && <div className="mobile-scrim" onClick={() => setMobileOpen(false)} />}
       <aside className={`mobile-sidebar ${mobileOpen ? "open" : ""}`}>{sidebar}</aside>
