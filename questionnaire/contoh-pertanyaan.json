@@ -1,0 +1,59 @@
+{
+  "schemaVersion": 1,
+  "questions": [
+    {
+      "key": "tujuan",
+      "label": "Apa tujuan utama kamu membuka Jejakarsa?",
+      "kind": "single",
+      "required": true,
+      "options": ["Mencari informasi lomba", "Memeriksa persyaratan lomba", "Mencari inspirasi dari Kisah Juara", "Sekadar menjelajahi website", "Lainnya"]
+    },
+    {
+      "key": "hasil",
+      "label": "Apakah kamu berhasil menemukan informasi yang kamu butuhkan?",
+      "kind": "dropdown",
+      "required": true,
+      "options": ["Ya, sepenuhnya", "Sebagian", "Belum berhasil", "Belum memiliki tujuan tertentu"]
+    },
+    {
+      "key": "kemudahan",
+      "label": "Seberapa mudah kamu menggunakan Jejakarsa?",
+      "kind": "scale",
+      "required": true,
+      "scaleStart": 1,
+      "scaleStyle": "slider",
+      "allowNA": false,
+      "options": ["Sangat sulit", "Sulit", "Netral", "Mudah", "Sangat mudah"]
+    },
+    {
+      "key": "manfaat",
+      "label": "Seberapa membantu informasi Jejakarsa dalam memilih lomba?",
+      "kind": "scale",
+      "required": true,
+      "scaleStart": 1,
+      "scaleStyle": "buttons",
+      "allowNA": true,
+      "options": ["Sangat tidak membantu", "Tidak membantu", "Netral", "Membantu", "Sangat membantu"]
+    },
+    {
+      "key": "kendala",
+      "label": "Bagian mana yang menurutmu masih sulit digunakan?",
+      "kind": "multi",
+      "required": true,
+      "options": ["Navigasi", "Pencarian dan filter", "Detail lomba", "Profil dan rekomendasi", "Tersimpan dan Bandingkan", "Kisah Juara", "Tampilan atau kecepatan", "Tidak ada kendala", "Lainnya"],
+      "exclusive": "Tidak ada kendala"
+    },
+    {
+      "key": "fitur",
+      "label": "Fitur apa yang paling membantu kamu, jika ada?",
+      "kind": "short",
+      "required": false
+    },
+    {
+      "key": "saran",
+      "label": "Apa yang paling kamu harapkan untuk diperbaiki atau ditambahkan?",
+      "kind": "text",
+      "required": false
+    }
+  ]
+}

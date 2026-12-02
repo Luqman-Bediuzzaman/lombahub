@@ -1,55 +1,73 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {usePathname} from 'next/navigation';
+import {createPortal} from 'react-dom';
+import {mayInvite,queuedPresentation,nextRetry,CONFIG_REFRESH_MS,QUIET_REFRESH_MS,RETRY_MS,EDIT_GRACE_MS} from './invitation';
 import {QUESTIONS,QUESTION_VERSION,choices,choiceLabel,validAnswer,validateAnswers,LIMIT_TEXT,type Answers} from './questions';
 import {configFor,timeEligible,type FormConfig} from './form-config';
-import {COOLDOWN,eligibleTime,publicPath,safePath,terminal,SESSION_IDLE,type Campaign,type Result,type Operation} from './policy';
+import {publicPath,safePath,terminal,SESSION_IDLE,type Campaign,type Result,type Operation} from './policy';
 import {identity,readState,remember,campaignKey,loadClock,tickClock,saveClock,type BrowserIdentity,type Clock} from './browser';
 import styles from './feedback.module.css';
 import {ScaleField} from './ScaleField';
 
 type Mode='idle'|'invite'|'form'|'message';
-async function api<T>(body?:unknown):Promise<T>{const r=await fetch('/api/feedback',{method:body===undefined?'GET':'POST',cache:'no-store',credentials:'same-origin',headers:body===undefined?undefined:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:AbortSignal.timeout(15000)});const data=await r.json();if(!r.ok)throw Error(typeof data.error==='string'?data.error:'Questionnaire belum tersedia.');return data as T;}
-const editing=()=>{const a=document.activeElement;return !!a?.closest('input,textarea,select,[contenteditable="true"]')||!!document.querySelector('dialog[open]');};
+async function api<T>(body?:unknown):Promise<T>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('/api/feedback',{method:body===undefined?'GET':'POST',cache:'no-store',credentials:'same-origin',headers:body===undefined?undefined:{'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),signal:controller.signal});const data=await r.json();if(!r.ok)throw Error(typeof data.error==='string'?data.error:'Questionnaire belum tersedia.');return data as T;}finally{clearTimeout(timer);}}
+const editing=(lastInteraction:number)=>{const a=document.activeElement;const focused=!!a?.closest('input,textarea,select,[contenteditable="true"]');const keyboard=!!window.visualViewport&&window.visualViewport.height<window.innerHeight*.75;return !!document.querySelector('dialog[open]')||(focused&&(keyboard||Date.now()-lastInteraction<EDIT_GRACE_MS));};
 export default function FeedbackWidget({blocked=false}:{blocked?:boolean}){
  const pathname=usePathname();const path=pathname||'/';
  const [mode,setMode]=useState<Mode>('idle');const [campaign,setCampaign]=useState<Campaign|null>(null);const [answers,setAnswers]=useState<Answers>({});const [step,setStep]=useState(0);const [pending,setPending]=useState(false);const [notice,setNotice]=useState('');const [persistent,setPersistent]=useState(true);
- const offerConfig=useRef<{id:string;config:FormConfig}|null>(null),lastConfig=useRef(0),attemptedCampaign=useRef<string|null>(null),configBusy=useRef(false),refreshRef=useRef<(()=>Promise<void>)|null>(null);
+ const offerConfig=useRef<{id:string;config:FormConfig}|null>(null),lastConfig=useRef(0),nextAttempt=useRef(0),configBusy=useRef(false),refreshRef=useRef<(()=>Promise<void>)|null>(null);
+ const queuedOffer=useRef<{campaign:Campaign;expires:number}|null>(null);
  const clock=useRef<Clock|null>(null), current=useRef({path,blocked,mode}), ident=useRef<BrowserIdentity|null>(null), busy=useRef(false), mounted=useRef(false), generation=useRef(0), activeCampaign=useRef<Campaign|null>(null), source=useRef<'manual'|'invite'>('invite'), dialog=useRef<HTMLDialogElement>(null), heading=useRef<HTMLHeadingElement>(null), lastFocus=useRef<HTMLElement|null>(null);
  current.current={path,blocked,mode};activeCampaign.current=campaign;
  const changeMode=(value:Mode)=>{current.current.mode=value;setMode(value);};
  const status=async(c:Campaign,id:BrowserIdentity,op:Operation,values?:Answers,origin:'manual'|'invite'=source.current)=>api<Result>({campaignId:c.id,browserId:id.id,version:c.question_version,op,source:origin,...(values?{answers:values}:{})});
  const valid=(run:number)=>mounted.current&&generation.current===run&&publicPath(current.current.path);
+ const isEditing=()=>editing(clock.current?.interaction??Date.now());
+ const setOfferConfig=(c:Campaign|null)=>{const next=c?{id:c.id,config:configFor(c)}:null;if(next?.id!==offerConfig.current?.id){nextAttempt.current=0;queuedOffer.current=null;}if(!next?.config.automatic)queuedOffer.current=null;offerConfig.current=next;};
  const start=async(manual:boolean)=>{
   if(busy.current||current.current.mode!=='idle'||!publicPath(current.current.path))return;
-  busy.current=true;const run=++generation.current;setPending(true);if(manual)setNotice('');
+  busy.current=true;const run=++generation.current;setPending(true);if(manual){queuedOffer.current=null;setNotice('');}
   try{
-   const {campaign:c}=await api<{campaign:Campaign|null}>();if(!valid(run))return;
+   const {campaign:c}=await api<{campaign:Campaign|null}>();if(!valid(run))return;setOfferConfig(c);lastConfig.current=Date.now();
    if(!c){if(manual){setNotice('Survei sedang tidak aktif. Terima kasih atas perhatianmu.');changeMode('message');}return;}
-   const cfg=configFor(c);if(!manual&&(!clock.current||!timeEligible(cfg,clock.current.active,clock.current.visible,clock.current.engaged))){if(!manual){offerConfig.current={id:c.id,config:cfg};attemptedCampaign.current=null;if(clock.current){clock.current.attemptedId=undefined;clock.current.attempted=false;saveClock(clock.current);}}return;}
+   const cfg=configFor(c);if(!manual&&(!clock.current||!timeEligible(cfg,clock.current.active,clock.current.visible,clock.current.engaged)))return;
    const id=await identity();if(!valid(run))return;ident.current=id;setPersistent(id.persistent);
-   if(!manual&&!id.persistent)return; // no persistent storage: never repeatedly interrupt.
+   if(!manual&&!id.persistent){nextAttempt.current=nextRetry(Date.now(),'storage',cfg.cooldownMinutes);return;} // no persistent storage: never repeatedly interrupt.
    const local=readState(c.id);
    if(local?.state==='submitted'){if(manual){setNotice('Kamu sudah mengisi survei periode ini. Terima kasih!');changeMode('message');}return;}
    if(!manual&&(terminal(local?.state)||(local?.until??0)>Date.now()))return;
-   if(!manual&&(!safePath(current.current.path)||current.current.blocked||editing()||document.visibilityState!=='visible'))return;
+   if(!manual&&(!safePath(current.current.path)||current.current.blocked||isEditing()||document.visibilityState!=='visible'))return;
    const r=await status(c,id,manual?'status':'offer',undefined,manual?'manual':'invite');if(!valid(run))return;
    if(r.outcome==='submitted'){remember(c.id,'submitted',0);if(manual){setNotice('Kamu sudah mengisi survei periode ini. Terima kasih!');changeMode('message');}return;}
    if(!manual&&r.outcome==='declined'){remember(c.id,'declined',0);return;}
    if(manual&&r.outcome!=='eligible'&&r.outcome!=='declined'){setNotice('Survei sedang tidak tersedia. Coba kembali nanti.');changeMode('message');return;}
-   if(!manual&&r.outcome!=='offered')return;
-   if(!manual){remember(c.id,'offered',Date.now()+configFor(c).cooldownMinutes*60000);if(!safePath(current.current.path)||current.current.blocked||editing()||document.visibilityState!=='visible')return;}
+   if(!manual&&r.outcome!=='offered'){nextAttempt.current=nextRetry(Date.now(),r.outcome,cfg.cooldownMinutes);if(r.outcome==='wait')remember(c.id,'later',nextAttempt.current);if(r.outcome==='inactive')offerConfig.current=null;return;}
+   if(!manual){remember(c.id,'offered',Date.now()+cfg.cooldownMinutes*60000);if(!safePath(current.current.path)||current.current.blocked||isEditing()||document.visibilityState!=='visible'){queuedOffer.current={campaign:c,expires:Date.now()+300000};return;}}
    if(activeCampaign.current?.id!==c.id){setAnswers({});setStep(0);}
    setCampaign(c);activeCampaign.current=c;source.current=manual?'manual':'invite';changeMode(manual?'form':'invite');
-  }catch(e){if(manual&&valid(run)){setNotice(e instanceof Error?e.message:'Questionnaire belum tersedia.');changeMode('message');}}
+  }catch(e){if(!manual)nextAttempt.current=Date.now()+RETRY_MS;if(manual&&valid(run)){setNotice(e instanceof Error?e.message:'Questionnaire belum tersedia.');changeMode('message');}}
   finally{busy.current=false;if(mounted.current)setPending(false);}
  };
  useEffect(()=>{
-  mounted.current=true;clock.current=loadClock(Date.now(),current.current.path);attemptedCampaign.current=clock.current.attemptedId??null;
-  const touch=()=>{const c=clock.current;if(c){const now=Date.now();if(now-c.interaction>=SESSION_IDLE){c.active=0;c.visible=0;c.engaged=false;c.attempted=false;c.attemptedId=undefined;attemptedCampaign.current=null;c.last=now;}c.interaction=now;}};
-  const refreshConfig=async()=>{if(configBusy.current||Date.now()-lastConfig.current<60000||!publicPath(current.current.path)||document.visibilityState!=='visible')return;configBusy.current=true;lastConfig.current=Date.now();try{const {campaign:c}=await api<{campaign:Campaign|null}>();if(mounted.current){offerConfig.current=c?{id:c.id,config:configFor(c)}:null;}}catch{offerConfig.current=null;}finally{configBusy.current=false;}};
+  mounted.current=true;clock.current=loadClock(Date.now(),current.current.path);
+  const touch=()=>{const c=clock.current;if(c){const now=Date.now();if(now-c.interaction>=SESSION_IDLE){c.active=0;c.visible=0;c.engaged=false;c.attempted=false;c.attemptedId=undefined;c.last=now;}c.interaction=now;}};
+  const refreshConfig=async()=>{const cfg=offerConfig.current;const local=cfg?readState(cfg.id):null;const interval=cfg&&(!cfg.config.automatic||terminal(local?.state))?QUIET_REFRESH_MS:CONFIG_REFRESH_MS;if(configBusy.current||busy.current||Date.now()-lastConfig.current<interval||!publicPath(current.current.path)||document.visibilityState!=='visible'||current.current.mode!=='idle')return;configBusy.current=true;lastConfig.current=Date.now();const run=generation.current;try{const {campaign:c}=await api<{campaign:Campaign|null}>();if(mounted.current&&run===generation.current)setOfferConfig(c);}catch{/* Keep the last known config; start() must revalidate it before offering. */}finally{configBusy.current=false;}};
   refreshRef.current=refreshConfig;void refreshConfig();
-  const update=()=>{const c=clock.current;if(!c)return;const next=tickClock(c,Date.now(),document.visibilityState==='visible'&&publicPath(current.current.path));clock.current=next;if(next.active===0&&next.visible===0&&c.visible>0)attemptedCampaign.current=null;if(Math.floor(next.last/10000)!==Math.floor(c.last/10000))saveClock(next);const cfg=offerConfig.current;if(cfg&&attemptedCampaign.current!==cfg.id&&timeEligible(cfg.config,next.active,next.visible,next.engaged)&&safePath(current.current.path)&&!current.current.blocked&&current.current.mode==='idle'&&!editing()&&document.visibilityState==='visible'&&!busy.current){attemptedCampaign.current=cfg.id;next.attempted=true;next.attemptedId=cfg.id;saveClock(next);void start(false);}};
+  const update=()=>{
+   const c=clock.current;if(!c)return;
+   const now=Date.now(),visible=document.visibilityState==='visible'&&publicPath(current.current.path);
+   const next=tickClock(c,now,visible);clock.current=next;if(Math.floor(next.last/10000)!==Math.floor(c.last/10000))saveClock(next);
+   const cfg=offerConfig.current,context={path:current.current.path,blocked:current.current.blocked,editing:isEditing(),visible,idle:current.current.mode==='idle',busy:busy.current||configBusy.current};
+   const queued=queuedOffer.current;
+   if(queued){
+    const decision=queuedPresentation(now,queued.expires,readState(queued.campaign.id),context,!!cfg&&cfg.id===queued.campaign.id&&cfg.config.automatic);
+    if(decision==='drop')queuedOffer.current=null;
+    else if(decision==='show'){queuedOffer.current=null;const offered=queued.campaign;if(activeCampaign.current?.id!==offered.id){setAnswers({});setStep(0);}setCampaign(offered);activeCampaign.current=offered;source.current='invite';changeMode('invite');return;}
+   }
+   if(!queuedOffer.current&&cfg&&mayInvite(cfg.config,next,readState(cfg.id),now,nextAttempt.current,context)){nextAttempt.current=now+RETRY_MS;void start(false);}
+   else if(visible&&now-lastConfig.current>=CONFIG_REFRESH_MS)void refreshConfig();
+  };
   const changed=(e:StorageEvent)=>{const c=activeCampaign.current;if(!c||e.key!==campaignKey(c.id))return;const s=readState(c.id);if(s?.state==='submitted'){generation.current++;changeMode('idle');setAnswers({});setStep(0);setPending(false);}else if(s?.state==='declined'&&source.current==='invite'&&(current.current.mode==='invite'||current.current.mode==='form')){generation.current++;changeMode('idle');setPending(false);}};
   const visibility=()=>{if(document.visibilityState==='visible')void refreshConfig();if(clock.current){clock.current.last=Date.now();saveClock(clock.current);}};
   for(const e of ['pointerdown','keydown','scroll','touchstart'])window.addEventListener(e,touch,{passive:true});
@@ -59,7 +77,7 @@ export default function FeedbackWidget({blocked=false}:{blocked?:boolean}){
  // One timer for the lifetime of the mounted public shell. Refs supply current route and state.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
- useEffect(()=>{if(clock.current&&clock.current.path!==path){clock.current.engaged=true;clock.current.path=path;void refreshRef.current?.();clock.current.interaction=Date.now();saveClock(clock.current);}if(mode==='invite'&&(!safePath(path)||blocked)){changeMode('idle');}if(!publicPath(path)){generation.current++;changeMode('idle');}},[path,blocked,mode]);
+ useEffect(()=>{if(clock.current&&clock.current.path!==path){clock.current.engaged=true;clock.current.path=path;void refreshRef.current?.();clock.current.interaction=Date.now();saveClock(clock.current);}if(mode==='invite'&&(!safePath(path)||blocked)){if(campaign)queuedOffer.current={campaign,expires:Date.now()+300000};changeMode('idle');}if(!publicPath(path)){queuedOffer.current=null;generation.current++;changeMode('idle');}},[path,blocked,mode]);
  useEffect(()=>{if(mode==='form'||mode==='message'){const d=dialog.current;if(d&&!d.open){lastFocus.current=document.activeElement instanceof HTMLElement?document.activeElement:null;if(typeof d.showModal!=='function'){changeMode('idle');return;}d.showModal();}heading.current?.focus();}else if(dialog.current?.open){dialog.current.close();lastFocus.current?.focus();}},[mode,step]);
  async function dismiss(decline=false){if(busy.current)return;const c=campaign,id=ident.current;changeMode('idle');setNotice('');if(c&&id){busy.current=true;setPending(true);remember(c.id,decline?'declined':'later',Date.now()+configFor(c).cooldownMinutes*60000);try{const r=await status(c,id,decline?'decline':'later');if(r.outcome==='submitted')remember(c.id,'submitted',0);}catch{/* local choice respected even if network unavailable */}finally{busy.current=false;if(mounted.current)setPending(false);}}}
  async function submit(){if(pending||busy.current||!campaign||!ident.current)return;const c=campaign,id=ident.current;try{const cleaned=validateAnswers(answers,configFor(c).questions);if(new TextEncoder().encode(JSON.stringify(cleaned)).length>14000)throw Error('Jawaban terlalu panjang. Ringkas jawaban bebas lalu kirim kembali.');}catch(e){setNotice(e instanceof Error?e.message:'Lengkapi jawaban.');return;}const run=++generation.current;busy.current=true;setPending(true);setNotice('');try{const r=await status(c,id,'submit',answers);if(r.outcome==='submitted')remember(c.id,'submitted',0);if(!valid(run))return;if(r.outcome==='submitted'){setAnswers({});setStep(0);setNotice('Terima kasih! Jawabanmu sudah tersimpan.');changeMode('message');}else setNotice(r.outcome==='inactive'?'Periode survei telah ditutup. Jawaban tidak dikirim.':r.outcome==='limit'?'Survei sudah mencapai batas respons.':'Jawaban belum tersimpan. Coba buka kembali melalui Beri masukan.');}catch(e){if(valid(run))setNotice(e instanceof Error?e.message:'Gagal mengirim. Coba lagi.');}finally{busy.current=false;if(mounted.current)setPending(false);}}
@@ -67,7 +85,7 @@ export default function FeedbackWidget({blocked=false}:{blocked?:boolean}){
  const cfg=campaign?configFor(campaign):null;const questions=cfg?.questions??QUESTIONS;const legacy=campaign?.question_version===1;const q=questions[Math.max(0,Math.min(step,questions.length-1))];const ready=!q.required||validAnswer(q,answers[q.key]);
  return <>
   <button type="button" className={styles.manual} onClick={()=>void start(true)} disabled={pending||mode!=='idle'}>Beri masukan</button>
-  {mode==='invite'&&<aside className={styles.invitation} aria-label="Undangan survei" role="region"><button type="button" className={styles.close} aria-label="Tutup undangan" onClick={()=>void dismiss()}>×</button><h2>{cfg?.inviteTitle}</h2><p>{cfg?.inviteText}</p><small>{questions.length} pertanyaan · Tanpa nama. Undangan dicatat per browser agar tidak berulang.</small><button type="button" className={styles.primary} onClick={()=>{changeMode('form');setNotice('');}}>Bagikan pengalaman</button><div className={styles.actions}><button type="button" onClick={()=>void dismiss()}>Mungkin nanti</button><button type="button" onClick={()=>void dismiss(true)}>Tidak, terima kasih</button></div></aside>}
+  {mode==='invite'&&createPortal(<aside className={styles.invitation} aria-label="Undangan survei" role="region"><button type="button" className={styles.close} aria-label="Tutup undangan" onClick={()=>void dismiss()}>×</button><h2>{cfg?.inviteTitle}</h2><p>{cfg?.inviteText}</p><small>{questions.length} pertanyaan · Tanpa nama. Undangan dicatat per browser agar tidak berulang.</small><button type="button" className={styles.primary} onClick={()=>{changeMode('form');setNotice('');}}>Bagikan pengalaman</button><div className={styles.actions}><button type="button" onClick={()=>void dismiss()}>Mungkin nanti</button><button type="button" onClick={()=>void dismiss(true)}>Tidak, terima kasih</button></div></aside>,document.body)}
   <dialog ref={dialog} className={styles.dialog} aria-labelledby="jk-feedback-heading" onCancel={e=>{e.preventDefault();if(!pending){if(mode==='message')changeMode('idle');else void dismiss();}}}>
    {mode==='message'?<><h2 id="jk-feedback-heading" ref={heading} tabIndex={-1}>Feedback Jejakarsa</h2><p role="status">{notice}</p><button type="button" className={styles.primary} onClick={()=>changeMode('idle')}>Tutup</button></>:mode==='form'?<>
     <div className={styles.top}><span>{legacy?(step<8?`Pertanyaan ${step+1} dari 8`:`Tambahan opsional ${step-7} dari 3`):`Pertanyaan ${step+1} dari ${questions.length}`}</span><button type="button" disabled={pending} onClick={()=>void dismiss()} aria-label="Batalkan pengisian">Tutup</button></div>

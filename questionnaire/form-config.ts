@@ -1,8 +1,8 @@
 import {QUESTIONS,type Question} from './questions';
 export type FormConfig={questions:Question[];triggerMinutes:number;triggerMode:'active'|'visible'|'engaged';fallbackMinutes:number;cooldownMinutes:number;maxOffers:number;inviteTitle:string;inviteText:string;description:string;automatic:boolean};
 export const CUSTOM_VERSION=2;
-export const DEFAULT_CONFIG:FormConfig={questions:QUESTIONS.map(q=>q.kind==='scale'?{...q,options:[q.options![0],'2','Netral','4',q.options![4]],scaleStart:1,allowNA:q.options!.length===6,scaleStyle:'buttons'}:{...q,optionalGroup:false}),triggerMinutes:2,triggerMode:'active',fallbackMinutes:5,cooldownMinutes:1440,maxOffers:2,inviteTitle:'Bagaimana pengalamanmu di Jejakarsa?',inviteText:'Ceritakan apa yang sudah membantu dan apa yang masih perlu diperbaiki.',description:'Jawabanmu membantu kami memperbaiki Jejakarsa.',automatic:true};
-export const LEGACY_CONFIG:FormConfig={...DEFAULT_CONFIG,questions:[...QUESTIONS],triggerMode:'engaged'};
+export const DEFAULT_CONFIG:FormConfig={questions:QUESTIONS.map(q=>q.kind==='scale'?{...q,options:[q.options![0],'2','Netral','4',q.options![4]],scaleStart:1,allowNA:q.options!.length===6,scaleStyle:'buttons'}:{...q,optionalGroup:false}),triggerMinutes:5,triggerMode:'visible',fallbackMinutes:5,cooldownMinutes:1440,maxOffers:2,inviteTitle:'Bagaimana pengalamanmu di Jejakarsa?',inviteText:'Ceritakan apa yang sudah membantu dan apa yang masih perlu diperbaiki.',description:'Jawabanmu membantu kami memperbaiki Jejakarsa.',automatic:true};
+export const LEGACY_CONFIG:FormConfig={...DEFAULT_CONFIG,questions:[...QUESTIONS],triggerMinutes:2,triggerMode:'engaged'};
 const bad=()=>{throw Error('Konfigurasi formulir tidak valid.');};
 const obj=(x:unknown):Record<string,unknown>=>{if(!x||typeof x!=='object'||Array.isArray(x))return bad();return x as Record<string,unknown>;};
 const str=(x:unknown,max:number,min=1)=>{if(typeof x!=='string'||x.trim().length<min||x.length>max)return bad();return x.trim();};
