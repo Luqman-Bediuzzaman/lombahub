@@ -2,7 +2,7 @@
 
 import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useState, useTransition, type FormEvent, type ReactNode, type ComponentProps } from "react";
+import { Suspense, useCallback, useState, useTransition, type FormEvent, type ReactNode, type ComponentProps } from "react";
 import { JourneyStage } from "@/motion/JourneyStage";
 import { beginJourney } from "@/motion/journey";
 import { confirmationCue } from "@/motion/cues";
@@ -36,10 +36,17 @@ const knowledge: NavItem[] = [
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { workspace, compareIds, catalogMode, competitions } = useApp();
+  const { workspace, compareIds, catalogMode, competitions, hydrated } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [searchPending, startSearchTransition] = useTransition();
+  const [catalogRefreshPending, startCatalogRefresh] = useTransition();
+  const [refreshedPath, setRefreshedPath] = useState<string | null>(null);
+  // Observe the existing navigation refresh; never add a request or delay the router.
+  const onNavigationRefresh = useCallback((path: string, refresh: () => void) => {
+    setRefreshedPath(null);
+    startCatalogRefresh(() => { refresh(); setRefreshedPath(path); });
+  }, [startCatalogRefresh]);
 
   const active = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
@@ -80,8 +87,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div className={`app-layout${pathname.startsWith("/admin") ? "" : " public-interface"}`} onClickCapture={pathname.startsWith("/admin")?undefined:e=>confirmationCue(e.target)}>
       <Suspense fallback={null}><NavigationSession/></Suspense>
-      <CatalogRefresh/>
-      <JourneyStage pathname={pathname}/>
+      <CatalogRefresh onNavigationRefresh={onNavigationRefresh}/>
+      <JourneyStage pathname={pathname} hydrated={hydrated} refreshReady={!catalogRefreshPending && refreshedPath === pathname}/>
       <aside className="desktop-sidebar">{sidebar}</aside>
       {mobileOpen && <div className="mobile-scrim" onClick={() => setMobileOpen(false)} />}
       <aside className={`mobile-sidebar ${mobileOpen ? "open" : ""}`}>{sidebar}</aside>

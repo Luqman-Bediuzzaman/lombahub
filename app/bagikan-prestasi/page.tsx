@@ -30,7 +30,7 @@ export default function BagikanPrestasiPage() {
   const partner = responderUrl(process.env.PRESTASI_FORM_MITRA);
 
   return (
-    <div className={`page-stack page-compact ${styles.page}`}>
+    <div data-jk-journey-ready="/bagikan-prestasi" className={`page-stack page-compact ${styles.page}`}>
       <PageHeading
         title="Bagikan Prestasi"
         description="Kirim prestasi mahasiswa untuk Kisah Juara."

@@ -22,7 +22,7 @@ export default function WorkspacePage() {
   const completedTasks = enriched.reduce((total, item) => total + (item.competition?.checklistItems ?? item.competition?.checklist.map(title=>({id:title,title})) ?? []).filter(step=>item.entry.checklist[step.id]).length, 0);
   const allTasks = enriched.reduce((total, item) => total + (item.competition?.checklistItems?.length ?? item.competition?.checklist.length ?? 0), 0);
 
-  return <div className="page-stack page-compact workspace-page"><PageHeading title="Tersimpan" action={<Link href="/explore" className="button button-primary button-md"><Icon name="plus" size={15}/> Tambah lomba</Link>}/>
+  return <div data-jk-journey-ready={hydrated ? "/workspace" : undefined} className="page-stack page-compact workspace-page"><PageHeading title="Tersimpan" action={<Link href="/explore" className="button button-primary button-md"><Icon name="plus" size={15}/> Tambah lomba</Link>}/>
     {!hydrated ? <p className="small-muted" role="status">Memuat lomba tersimpan...</p> : catalogMode === "unavailable" ? <p role="status" className="small-muted">Katalog belum dapat dimuat. Lomba dan catatanmu tetap tersimpan. Coba muat ulang halaman.</p> : <>
     {enriched.length > 0 && <>
       <div className="workspace-overview"><h2>{enriched.length} lomba tersimpan</h2><div className="workspace-progress">{allTasks > 0 ? <><div className="workspace-progress-label"><strong>{completedTasks}/{allTasks}</strong> persiapan selesai</div><progress aria-label="Persiapan selesai" value={completedTasks} max={allTasks}/></> : <span>Belum ada daftar persiapan.</span>}</div></div>

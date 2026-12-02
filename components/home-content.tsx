@@ -31,7 +31,7 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
   const discovery = useMemo(() => today ? getHomeDiscovery(competitions, profile, today, 9) : null, [today, profile, competitions]);
 
   return (
-    <div className="dashboard-page">
+    <div data-jk-journey-ready={hydrated && (discovery || catalogMode === "unavailable") ? "/" : undefined} className="dashboard-page">
       {storiesUnavailable ? (
         <p role="status" className="small-muted">Kisah Juara sementara belum dapat dimuat. <Link href="/kisah-juara">Buka arsip kisah</Link></p>
       ) : <StoryHome stories={stories}/>}

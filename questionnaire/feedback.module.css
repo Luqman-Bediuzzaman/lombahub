@@ -27,3 +27,58 @@
 .dialog button:disabled,.manual:disabled { opacity:.6; cursor:default; }
 @media(max-width:600px){.invitation{right:16px;bottom:16px;padding:17px;}.dialog{padding:17px;}.dialog .actions button{flex:1 1 auto;}}
 .dialog .description{background:#f2f5ee;padding:10px 12px;border-radius:8px;font-size:13px}.textInput{width:100%;font:inherit;padding:12px;border:1px solid #bdcbb6;border-radius:9px;color:#29382f;background:#fff}.scaleField{display:grid;gap:12px;border:0;padding:0;margin:0;min-width:0}.scaleGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(80px,100%),1fr));gap:7px}.scaleTile{position:relative;display:grid;text-align:center;justify-items:center;align-content:start;gap:6px;padding:12px 5px;border:1px solid #d6ded1;border-radius:10px;cursor:pointer;min-height:76px;overflow-wrap:anywhere}.scaleTile input{position:absolute;opacity:0;width:100%;height:100%;inset:0;cursor:pointer}.scaleTile:has(input:checked){background:#e7efe0;border-color:#67815b}.scaleTile:has(input:focus-visible){outline:2px solid #647c58;outline-offset:2px}.scaleTile strong{font-size:22px;color:#344c2d}.scaleTile span{font-size:12px;line-height:1.3}.scaleField input[type=range]{width:100%;accent-color:#647c58;min-height:32px;cursor:pointer}.scaleValue{padding:12px;text-align:center;color:#344c2d;font-size:20px;font-weight:650;background:#eef3e9;border-radius:10px}.scaleEnds{display:flex;justify-content:space-between;gap:15px;font-size:12px;color:#53634e}.scaleEnds span:last-child{text-align:right}.confirmScale{justify-self:center}.dialog .confirmScale{font-size:12px;min-height:36px}.dialog .scaleField span{display:initial}.scaleTile:has(input:checked){transition:background 180ms ease,border-color 180ms ease}@media(prefers-reduced-motion:reduce){.scaleTile{transition:none!important}}
+
+/* Questionnaire V4.8.6 — one continuous scale, directional question transitions. */
+.scaleField .rangeWrap{min-width:0;display:grid;gap:0}
+.scaleField .rangeWrap input[type=range]{display:block;box-sizing:border-box;width:100%;margin:0;min-height:44px;padding:0;border:0;background:transparent;accent-color:#647c58;cursor:grab}
+.scaleField .rangeWrap input[type=range]:active{cursor:grabbing}
+.scaleField .rangeWrap[data-picked=false] input[type=range]{accent-color:#9da99a}
+.scaleTicks{display:flex;justify-content:space-between;align-items:center;padding-inline:7px;gap:0;font-size:12px;font-variant-numeric:tabular-nums;color:#647161}
+.scaleTicks span{min-width:0;text-align:center;flex:0 0 0;white-space:nowrap}
+.scaleTicks span[data-selected=true]{color:#365a36;font-weight:750}
+.scaleValue{overflow-wrap:anywhere;min-height:1.4em}
+.scaleEnds span{min-width:0;overflow-wrap:anywhere;max-width:48%}
+.dialog .textInput{box-sizing:border-box;min-width:0}
+.dialog .progress{display:block;width:100%;height:7px;background:#e6ece1;border-radius:99px;overflow:hidden}
+.dialog .progress>span{display:block;height:100%;border-radius:inherit;background:#647c58;transition:width 300ms cubic-bezier(.22,.8,.3,1)}
+.stepCounter{display:block;overflow:hidden;min-width:0;flex:1}
+.stepCounter>span{display:block;white-space:normal}
+.slideViewport{min-width:0;overflow:hidden;overflow:clip;padding:4px;margin:-4px}
+.questionSlide{display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
+.questionSlide>button{justify-self:start}
+@media(prefers-reduced-motion:no-preference){
+ .exitForward{animation:jk-question-exit-right 130ms ease-in both}
+ .exitBack{animation:jk-question-exit-left 130ms ease-in both}
+ .enterForward{animation:jk-question-enter-right 280ms cubic-bezier(.22,.8,.3,1) both}
+ .enterBack{animation:jk-question-enter-left 280ms cubic-bezier(.22,.8,.3,1) both}
+ .countForward{animation:jk-question-enter-right 260ms cubic-bezier(.22,.8,.3,1) both}
+ .countBack{animation:jk-question-enter-left 260ms cubic-bezier(.22,.8,.3,1) both}
+}
+@keyframes jk-question-exit-right{from{transform:translateX(0);opacity:1}to{transform:translateX(28%);opacity:0}}
+@keyframes jk-question-exit-left{from{transform:translateX(0);opacity:1}to{transform:translateX(-28%);opacity:0}}
+@keyframes jk-question-enter-right{from{transform:translateX(-32%);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes jk-question-enter-left{from{transform:translateX(32%);opacity:0}to{transform:translateX(0);opacity:1}}
+/* A contained one-shot celebration after a confirmed submission. */
+.successCard{display:grid;gap:10px;justify-items:center;text-align:center;min-width:0;overflow:hidden;overflow-wrap:anywhere;padding:8px 0 16px}
+.celebration{width:min(100%,270px);height:160px;display:grid;place-items:center;position:relative;isolation:isolate}
+.successMark{width:84px;height:84px;z-index:1;position:relative}
+.confetti{position:absolute;left:50%;top:50%;width:7px;height:13px;border-radius:2px;background:#86a478;opacity:0;pointer-events:none}
+.confetti:nth-of-type(3n){background:#d3aa55;width:8px;height:8px;border-radius:50%}
+.confetti:nth-of-type(3n+1){background:#527b50}
+.confetti:nth-of-type(5n){background:#a0b7cc;width:6px;height:11px}
+.sparkleA,.sparkleB,.sparkleC{position:absolute;color:#b68d3d;font-size:26px;line-height:1;pointer-events:none}
+.sparkleA{left:22%;top:21%}.sparkleB{right:20%;top:20%;color:#7f9d70;font-size:32px}.sparkleC{right:25%;bottom:17%;font-size:18px}
+@media(prefers-reduced-motion:no-preference){
+ .successMark{animation:jk-success-pop 640ms cubic-bezier(.18,.85,.35,1.2) both}
+ .successCheck{stroke-dasharray:1;animation:jk-success-check 430ms 180ms ease-out both}
+ .confetti{animation:jk-success-burst 1150ms cubic-bezier(.12,.65,.3,1) var(--lag) both}
+ .sparkleA,.sparkleB,.sparkleC{animation:jk-success-star 850ms 120ms cubic-bezier(.18,.8,.35,1) both}
+ .sparkleB{animation-delay:250ms}.sparkleC{animation-delay:380ms}
+}
+@keyframes jk-success-pop{0%{transform:scale(.3) rotate(-10deg);opacity:0}55%{transform:scale(1.12) rotate(3deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes jk-success-check{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes jk-success-burst{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}18%{opacity:1}65%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--turn)) scale(.7)}}
+@keyframes jk-success-star{0%{transform:scale(0) rotate(-30deg);opacity:0}60%{transform:scale(1.22) rotate(12deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){.dialog .progress>span{transition:none}.confetti{display:none}}
+
+.scaleConfirm{display:grid;place-items:center;min-height:40px;text-align:center}

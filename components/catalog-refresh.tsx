@@ -8,7 +8,7 @@ import { publicRoute } from "@/lib/navigation-session";
 // and when returning to a public tab, not on render, storage writes or a timer.
 const COALESCE_MS = 1500;
 
-export function CatalogRefresh() {
+export function CatalogRefresh({ onNavigationRefresh }: { onNavigationRefresh?: (pathname: string, refresh: () => void) => void } = {}) {
   const pathname = usePathname();
   const router = useRouter();
   const previous = useRef(pathname);
@@ -24,7 +24,8 @@ export function CatalogRefresh() {
       // Focus and visibility often fire together; one request is sufficient.
       if (!force && now - lastRefresh.current < COALESCE_MS) return;
       lastRefresh.current = now;
-      router.refresh();
+      if (force && onNavigationRefresh) onNavigationRefresh(pathname, () => router.refresh());
+      else router.refresh();
     };
     // No extra request on initial SSR mount. A real path transition is a new
     // opportunity to refresh, even when the preceding route was just refreshed.
@@ -40,6 +41,6 @@ export function CatalogRefresh() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("pageshow", onPageShow);
     };
-  }, [pathname, router]);
+  }, [pathname, router, onNavigationRefresh]);
   return null;
 }

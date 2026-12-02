@@ -59,7 +59,7 @@ function ExploreContent() {
   const resetFilters = () => { setCategory("Semua"); setFee("Semua biaya"); setParticipation("Semua peserta"); setMode("Semua format"); setQuery(""); };
 
   return (
-    <div className="page-stack page-compact explore-page" onChangeCapture={e=>resultChange(e.currentTarget,e.target)} onClickCapture={e=>resultClick(e.currentTarget,e.target)}>
+    <div data-jk-journey-ready="/explore" className="page-stack page-compact explore-page" onChangeCapture={e=>resultChange(e.currentTarget,e.target)} onClickCapture={e=>resultClick(e.currentTarget,e.target)}>
       <PageHeading title="Cari Lomba" description="Cari berdasarkan bidang, biaya, format, atau peserta." action={<Badge tone={catalogMode==="unavailable"?"amber":"blue"}>{catalogMode==="unavailable"?"Katalog belum tersedia":`${competitions.length} lomba ${catalogMode==="live"?"terbit":"contoh"}`}</Badge>}/>
       <section className="explore-search-panel">
         <div className="explore-search-icon"><Icon name="search" size={20}/></div>

@@ -27,7 +27,7 @@ export default function ComparePage() {
     { label: "Tema", get: (item: Competition) => item.theme },
   ];
 
-  return <div className="page-stack page-compact compare-page"><PageHeading title="Bandingkan" description="Bandingkan persyaratan, biaya, dan tenggat."/>
+  return <div data-jk-journey-ready={hydrated ? "/compare" : undefined} className="page-stack page-compact compare-page"><PageHeading title="Bandingkan" description="Bandingkan persyaratan, biaya, dan tenggat."/>
     {!hydrated ? <p role="status" className="small-muted">Memuat pilihan...</p> : catalogMode === "unavailable" ? <p role="status" className="small-muted">Katalog belum dapat dimuat. Pilihanmu tetap tersimpan. Coba muat ulang halaman.</p> : selected.length === 0 ? <EmptyState icon="layers" title="Belum ada lomba yang dipilih" description="Pilih maksimal tiga lomba melalui kartu atau halaman detail." action={<Link href="/explore" className="button button-primary button-sm">Cari Lomba</Link>}/> : <>
       <div className="compare-toolbar"><div><strong>{selected.length} dari 3 lomba dipilih</strong><span className="jk-compare-slots" aria-hidden="true">{[0,1,2].map(i=><i key={i} data-filled={i<selected.length?"true":"false"}/>)}</span>{catalogMode === "demo" && <span>Data contoh</span>}</div>{selected.length < 3 && <Link href="/explore" className="button button-secondary button-sm">Tambah pilihan <Icon name="plus" size={14}/></Link>}</div>
       {selected.length === 3 && <p className="compare-scroll-hint">Geser tabel untuk melihat semua lomba.</p>}

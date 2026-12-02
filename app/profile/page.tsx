@@ -26,7 +26,7 @@ export default function ProfilePage() {
 
   if (!hydrated) return <div className="page-stack page-compact profile-page"><PageHeading title="Profil"/><p role="status" className="small-muted">Memuat profil...</p></div>;
 
-  return <div className="page-stack page-compact profile-page"><PageHeading title="Profil" description="Sesuaikan pilihan lomba dan pemeriksaan syarat dengan profilmu."/>
+  return <div data-jk-journey-ready="/profile" className="page-stack page-compact profile-page"><PageHeading title="Profil" description="Sesuaikan pilihan lomba dan pemeriksaan syarat dengan profilmu."/>
     <form data-jk-monitor="profile_saved" onSubmit={save} className="profile-layout">
       <div className="profile-form-column">
         <section className="panel form-section"><div className="form-section-heading"><h2>Pendidikan</h2></div>
