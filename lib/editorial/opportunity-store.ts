@@ -126,7 +126,8 @@ const rawPublicCatalog=cache(async ():Promise<PublicCatalog>=>{
     const current=records.filter(item=>!isPastDeadlineWib(item.deadline));
     if(records.length) return {items:current.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)),mode:"live"};
     const state=await rest("jk_opportunity_state","select=launched&id=eq.1") as {launched:boolean}[];
-    return state[0]?.launched?{items:[],mode:"live"}:{items:demo,mode:"demo"};
+    if(!Array.isArray(state)||state.length!==1||typeof state[0]?.launched!=="boolean") throw new Error("Status peluncuran katalog tidak tersedia.");
+    return state[0].launched?{items:[],mode:"live"}:{items:demo,mode:"demo"};
   }
   const conn=await db();
   const live=conn.prepare("SELECT json_extract(data,'$.live') AS live FROM opportunities WHERE json_extract(data,'$.live') IS NOT NULL").all()

@@ -25,8 +25,8 @@ Module._load=function(name,...args){
  if(name==='server-only') return {};
  if(name.endsWith('.module.css')) return new Proxy({},{get:(_target,key)=>key==='__esModule'?false:String(key)});
  if(name==='node:sqlite'){const sqlite=oldLoad.call(this,name,...args);return {...sqlite,DatabaseSync:class extends sqlite.DatabaseSync{constructor(...params){super(...params);openDatabases.add(this);}close(){openDatabases.delete(this);return super.close();}}};}
- if(name==='react'&&providerHooks) return providerHooks;
- if(name==='react') return {cache:fn=>fn,useMemo:fn=>fn(),useLayoutEffect:()=>{},useState:init=>{const i=hookIndex++;if(!(i in hookValues))hookValues[i]=init;return [hookValues[i],v=>{hookValues[i]=typeof v==='function'?v(hookValues[i]):v;}];}};
+ if(name==='react'&&providerHooks) return Object.assign(providerHooks,{Component:class AuditComponent{constructor(props){this.props=props;}}});
+ if(name==='react') return {Component:class AuditComponent{constructor(props){this.props=props;}},cache:fn=>fn,useMemo:fn=>fn(),useLayoutEffect:()=>{},useState:init=>{const i=hookIndex++;if(!(i in hookValues))hookValues[i]=init;return [hookValues[i],v=>{hookValues[i]=typeof v==='function'?v(hookValues[i]):v;}];}};
  if(name==='react/jsx-runtime') return {jsx,jsxs:jsx,Fragment:Symbol.for('audit.fragment')};
  if(name==='next/link'||name==='next/image') return ()=>null;
  if(name==='next/server') return {NextResponse:{json:(value,opts)=>({value,status:opts?.status??200})}};
@@ -75,7 +75,7 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
     }finally{delete process.env.JEJAKARSA_LOCAL_DB_DIR;delete process.env.JEJAKARSA_DB_URL;process.env.NODE_ENV='development';}
   });
   await check('WIB boundary and invalid dates',()=>{assert(!d.isPastDeadlineWib('2026-12-01',new Date('2026-12-01T16:59:59Z')));assert(d.isPastDeadlineWib('2026-12-01',new Date('2026-12-01T17:00:00Z')));assert(!d.isPastDeadlineWib('2026-02-30',new Date('2026-12-01')));assert.equal(d.expiryInstantWib('2026-12-01').toISOString(),'2026-12-01T17:00:00.000Z');});
-  await check('Recommendation policy, 21 days and unknown profile',()=>{const now=new Date(2026,10,1,12);const a={...demos[0],deadline:'2026-11-21',id:'a'},b={...demos[0],deadline:'2026-11-22',id:'b'};assert.equal(home.HOME_MIN_DAYS,21);assert.deepEqual(home.getHomeDiscovery([a,b],profile,now).items.map(x=>x.id),['b']);assert.notEqual(eligibility.assessEligibility(demos[0],profile).state,'eligible');assert.equal(rank.rankByFit(demos,profile).length,demos.length);});
+  await check('Recommendation policy, 21 days and unknown profile',()=>{const now=new Date('2026-11-01T05:00:00Z');const a={...demos[0],deadline:'2026-11-21',id:'a'},b={...demos[0],deadline:'2026-11-22',id:'b'};assert.equal(home.HOME_MIN_DAYS,21);assert.deepEqual(home.getHomeDiscovery([a,b],profile,now).items.map(x=>x.id),['b']);assert.notEqual(eligibility.assessEligibility(demos[0],profile).state,'eligible');assert.equal(rank.rankByFit(demos,profile).length,demos.length);});
   await check('Kisah archive search, combined filter, reset and featured story',()=>{
     const stories=load('lib/stories.ts').getPublicStories();const {StoryArchive}=load('components/stories/story-archive.tsx');
     function nodes(x){if(Array.isArray(x))return x.flatMap(nodes);if(!x||typeof x!=="object"||!x.props)return [];return [x,...nodes(x.props.children)];}
@@ -460,7 +460,7 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
       listeners.get('w:focus')();listeners.get('d:visibilitychange')();assert.equal(calls,1);now+=2000;listeners.get('d:visibilitychange')();listeners.get('w:focus')();assert.equal(calls,2);
       global.document.visibilityState='hidden';now+=2000;listeners.get('w:focus')();listeners.get('d:visibilitychange')();assert.equal(calls,2);global.document.visibilityState='visible';listeners.get('d:visibilitychange')();assert.equal(calls,3);
       auditPath='/admin/review';render();assert.equal(listeners.size,0);assert.equal(calls,3);auditPath='/workspace';render();assert.equal(calls,4);auditPath='/compare';render();assert.equal(calls,5);
-      now+=2000;listeners.get('w:pageshow')({persisted:false});assert.equal(calls,5);listeners.get('w:pageshow')({persisted:true});assert.equal(calls,6);cleanup();cleanup=undefined;assert.equal(listeners.size,0);
+      now+=2000;listeners.get('w:pageshow')({persisted:false});assert.equal(calls,5);listeners.get('w:pageshow')({persisted:true});assert.equal(calls,6);auditPath='/kisah-juara';render();assert.equal(calls,7);auditPath='/about';render();assert.equal(calls,8);render();assert.equal(calls,8);cleanup();cleanup=undefined;assert.equal(listeners.size,0);
     }finally{cleanup?.();providerHooks=null;auditPath=oldPath;auditRouter=oldRouter;Date.now=oldNow;if(oldWindow===undefined)delete global.window;else global.window=oldWindow;if(oldDoc===undefined)delete global.document;else global.document=oldDoc;}
   });
   await check('Compact deadline keeps full distant dates and rejects invalid calendar days',()=>{
@@ -581,6 +581,71 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
       assert.deepEqual((await s.summaries()).map(x=>x.id),[...ids].reverse());
       const fields=await fieldStore.fieldCatalog();assert.deepEqual(fields.counts.Robotika,{opportunities:13,stories:13});
     }finally{global.fetch=oldFetch;delete process.env.JEJAKARSA_DB_URL;delete process.env.JEJAKARSA_DB_KEY;}
+  });
+  await check('Profile recovery validates JSON values and preserves explicit zero budget',()=>{
+    const {restoreProfile}=load('lib/profile-context.ts');
+    assert.deepEqual(restoreProfile(null),profile);assert.deepEqual(restoreProfile([]),profile);
+    const broken=restoreProfile({educationLevel:'S9',studyProgram:null,region:7,budget:-1,budgetConfirmed:true,preferredCategories:['Robotika','Robotika',null,8],preferredMode:'invalid',canJoinTeam:'false',availableTeamMembers:-2,teamConfirmed:true});
+    assert.deepEqual(broken,{...profile,preferredCategories:['Robotika']});
+    const good=restoreProfile({...profile,educationLevel:'D4',studyProgram:'Teknik Elektro',budgetConfirmed:true,teamConfirmed:true});assert.equal(good.budget,0);assert.equal(good.budgetConfirmed,true);assert.equal(good.teamConfirmed,true);assert.equal(good.educationLevel,'D4');
+    const legacy=restoreProfile({budget:100000,canJoinTeam:false,availableTeamMembers:1});assert(legacy.budgetConfirmed);assert(legacy.teamConfirmed);assert.equal(legacy.canJoinTeam,false);
+    assert.doesNotThrow(()=>eligibility.assessEligibility(demos[0],broken));assert.doesNotThrow(()=>rank.rankByFit(demos,broken));
+  });
+  await check('Profile draft survives catalog refresh; saves and resets deliberately',()=>{
+    const provider=load('components/app-provider.tsx'),oldUse=provider.useApp, oldWindow=global.window;
+    const slots=[],pending=[];let index=0,dirty=false;let current={...profile,studyProgram:'Sebelum'},savedProfile;
+    const context={availableCategories:['Robotika'],catalogMode:'live',profile:current,hydrated:true,updateProfile:next=>{savedProfile=next;context.profile={...next};},resetProfile:()=>{context.profile={...profile};}};
+    const same=(a,b)=>a&&b&&a.length===b.length&&a.every((x,i)=>Object.is(x,b[i]));
+    providerHooks={useState:init=>{const i=index++;if(!slots[i])slots[i]={value:init};return [slots[i].value,v=>{const n=typeof v==='function'?v(slots[i].value):v;if(!Object.is(n,slots[i].value)){slots[i].value=n;dirty=true;}}];},useRef:init=>{const i=index++;return slots[i]??(slots[i]={current:init});},useEffect:(fn,deps)=>{const i=index++;if(!slots[i]||!same(slots[i].deps,deps)){slots[i]={deps};pending.push(fn);}}};
+    provider.useApp=()=>context;global.window={setTimeout:()=>0};
+    try {
+      const Page=load('app/profile/page.tsx').default;
+      const nodes=x=>Array.isArray(x)?x.flatMap(nodes):x&&typeof x==='object'&&x.props?[x,...nodes(x.props.children)]:[];
+      const render=()=>{let tree;for(let i=0;i<10;i++){index=0;dirty=false;tree=Page();for(const effect of pending.splice(0))effect();if(!dirty)return nodes(tree);}throw Error('Profile did not settle');};
+      let tree=render();const program=t=>t.find(n=>n.type==='input'&&n.props.placeholder==='Contoh: Teknik Elektro');
+      assert.equal(program(tree).props.value,'Sebelum');program(tree).props.onChange({target:{value:'Isian belum disimpan'}});tree=render();
+      context.profile={...context.profile};context.availableCategories=['Robotika','Riset'];tree=render();assert.equal(program(tree).props.value,'Isian belum disimpan');
+      tree.find(n=>n.type==='form').props.onSubmit({preventDefault(){}});tree=render();assert.equal(savedProfile.studyProgram,'Isian belum disimpan');
+      context.profile={...context.profile,studyProgram:'Perubahan tersimpan'};tree=render();assert.equal(program(tree).props.value,'Perubahan tersimpan');
+      tree.find(n=>n.type==='button'&&n.props.children?.some?.(x=>typeof x==='string'&&x.trim()==='Hapus profil')).props.onClick();tree=render();assert.equal(program(tree).props.value,'');
+    }finally{provider.useApp=oldUse;providerHooks=null;if(oldWindow===undefined)delete global.window;else global.window=oldWindow;}
+  });
+  await check('Public dates and 21-day discovery use WIB at midnight, reject malformed legacy dates',()=>{
+    const before=new Date('2026-11-30T16:59:59Z'),after=new Date('2026-11-30T17:00:00Z');
+    assert.equal(d.calendarDaysUntilWib('2026-12-21',before),21);assert.equal(d.calendarDaysUntilWib('2026-12-21',after),20);
+    assert.equal(eligibility.daysUntil('2026-12-01',after),0);assert.equal(eligibility.daysUntil('2026-11-30',after),-1);
+    const item={...demos[0],deadline:'2026-12-21'};assert.equal(home.getHomeDiscovery([item],profile,before).items.length,1);assert.equal(home.getHomeDiscovery([item],profile,after).items.length,0);
+    for(const bad of ['','2026-02-30','2026-13-01','2026-12-01T00:00:00Z']){assert.equal(d.parseCalendarDay(bad),null);assert.equal(eligibility.formatDate(bad),'Belum diketahui');assert.equal(load('lib/stories.ts').formatStoryDate(bad),'Belum diketahui');}
+    assert.equal(eligibility.formatDate('2028-02-29'),'29 Feb 2028');
+  });
+  await check('Shared catalog query prioritizes title, searches theme and edition; public API agrees',async()=>{
+    const search=load('lib/catalog-search.ts');const a={...demos[0],title:'Riset',theme:'Robotika Maritim',edition:'2027'},b={...demos[0],title:'Robotika Maritim',theme:'Tema lain'};
+    assert.deepEqual(search.catalogSearch([a,b],' ROBOTIKA   MARITIM '),[b,a]);assert.deepEqual(search.catalogSearch([a,b],'robotika maritim',false),[a,b]);assert.deepEqual(search.catalogSearch([a,b],''),[a,b]);assert.deepEqual(search.catalogSearch([a,b],'2027'),[a]);assert.deepEqual(search.catalogSearch([a,b],'no-match'),[]);
+    const previous=process.env.JEJAKARSA_KATALOG_LIVE;try{process.env.JEJAKARSA_KATALOG_LIVE='0';const api=load('app/api/opportunities/route.ts');const q='Ketahanan Sehari-hari';const result=await api.GET({nextUrl:new URL('https://example.org/api/opportunities?q='+encodeURIComponent(q))});assert.equal(result.status,200);assert.equal(result.value.demo,true);assert.deepEqual(result.value.data.map(x=>x.id),search.catalogSearch(demos,q).map(x=>x.id));assert(result.value.data.length>0);}finally{process.env.JEJAKARSA_KATALOG_LIVE=previous;}
+  });
+  await check('Remote empty catalog distinguishes launched, demo and missing launch state',async()=>{
+    const oldFetch=global.fetch;let launched=false;
+    try{process.env.JEJAKARSA_DB_URL='https://example.invalid';process.env.JEJAKARSA_DB_KEY='audit-only';global.fetch=async raw=>{const table=new URL(raw).pathname.split('/').pop();if(table==='jk_field_registry')return Response.json([{id:1,version:1,data:{fields:[],aliases:[]}}]);if(table==='jk_opportunity_state'||table==='jk_editor_state')return Response.json(launched===null?[]:[{launched}]);return Response.json([]);};
+      assert.equal((await o.publicCatalog()).mode,'demo');assert((await s.publicStories()).length>0);
+      launched=true;assert.deepEqual(await o.publicCatalog(),{items:[],mode:'live'});assert.deepEqual(await s.publicStories(),[]);
+      launched=null;await assert.rejects(o.publicCatalog(),/Status peluncuran/);await assert.rejects(s.publicStories(),/Status peluncuran/);
+    }finally{global.fetch=oldFetch;delete process.env.JEJAKARSA_DB_URL;delete process.env.JEJAKARSA_DB_KEY;}
+  });
+  await check('Card actions protect hydration, outage and comparison capacity',()=>{
+    const provider=load('components/app-provider.tsx'),oldUse=provider.useApp;
+    const ctx={hydrated:false,catalogMode:'live',compareIds:[],isSaved:()=>false,toggleSaved:()=>{},toggleCompare:()=>{}};
+    provider.useApp=()=>ctx;
+    try{const {OpportunityCardActions}=load('components/opportunity-card.tsx');const buttons=()=>OpportunityCardActions({competitionId:'a'}).props.children;
+      assert(buttons().every(x=>x.props.disabled));ctx.hydrated=true;assert(buttons().every(x=>!x.props.disabled));
+      ctx.compareIds=['b','c','d'];assert.equal(buttons()[0].props.disabled,false);assert.equal(buttons()[1].props.disabled,true);assert.equal(buttons()[1].props['aria-label'],'Batas tiga lomba tercapai');
+      ctx.compareIds=['a','b','c'];assert.equal(buttons()[1].props.disabled,false);ctx.catalogMode='unavailable';assert(buttons().every(x=>x.props.disabled));
+    }finally{provider.useApp=oldUse;}
+  });
+  await check('Optimized fit ordering preserves original eligibility priorities and stable ties',()=>{
+    const samples=Array.from({length:150},(_,i)=>({...demos[i%demos.length],id:String(i)}));
+    const priority={eligible:3,'needs-review':2,incomplete:1,'not-eligible':0};
+    const candidates=[profile,{...profile,educationLevel:'S1',studyProgram:'Teknik Elektro',budget:100000,budgetConfirmed:true,canJoinTeam:true,availableTeamMembers:3,teamConfirmed:true,preferredCategories:['Inovasi & Teknologi'],preferredMode:'Online'}];
+    for(const p of candidates){const old=[...samples].sort((a,b)=>priority[eligibility.assessEligibility(b,p).state]-priority[eligibility.assessEligibility(a,p).state]||rank.getFitSignals(b,p).score-rank.getFitSignals(a,p).score||a.deadline.localeCompare(b.deadline));assert.deepEqual(rank.rankByFit(samples,p).map(x=>x.id),old.map(x=>x.id));}
   });
   await check('Logout revokes local session' ,async()=>{await owner.endSession();assert.equal(await owner.isOwner(),false);assert((await fieldActions.editField(1,'','Tanpa sesi',[])).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',false)).error);assert((await fieldActions.importFilters(1,'{\"fields\":[]}',true)).error);});
  } finally { process.chdir(cwd); for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);for(const db of openDatabases)db.close();fs.rmSync(tmp,{recursive:true,force:true,maxRetries:5,retryDelay:200}); }

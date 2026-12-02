@@ -23,10 +23,10 @@ const discoveryTitles: Record<string, string> = {
 };
 
 export default function HomeContent({stories, storiesUnavailable = false}: {stories: WinnerStory[]; storiesUnavailable?: boolean}) {
-  const { profile, hydrated, competitions } = useApp();
+  const { profile, hydrated, competitions, catalogMode } = useApp();
   const profileReady = hasPrimaryProfile(profile);
   const [today, setToday] = useState<Date | null>(null);
-  useEffect(() => { setToday(new Date()); }, []);
+  useEffect(() => { setToday(new Date()); }, [competitions]);
   const discovery = useMemo(() => today ? getHomeDiscovery(competitions, profile, today, 9) : null, [today, profile, competitions]);
 
   return (
@@ -60,7 +60,9 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
             <Link href="/explore" className="section-link">Lihat semua lomba <Icon name="chevronRight" size={14}/></Link>
           )}
         />
-        {!hydrated || !discovery ? (
+        {catalogMode === "unavailable" ? (
+          <p role="status" className="small-muted">Katalog lomba sementara belum dapat dimuat. <Link href="/explore">Buka Cari Lomba</Link></p>
+        ) : !hydrated || !discovery ? (
           <p className="small-muted" role="status">Memuat lomba...</p>
         ) : discovery.items.length > 0 ? (
           <HomeOpportunityCarousel items={discovery.items}/>

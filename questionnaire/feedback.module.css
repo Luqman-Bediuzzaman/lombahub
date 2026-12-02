@@ -1,0 +1,28 @@
+.manual { border:0; padding:3px 0; background:none; color:inherit; cursor:pointer; text-decoration:underline; text-underline-offset:3px; font:inherit; font-size:12px; }
+.invitation,.dialog { color:#29382f; background:#fff; border:1px solid #d3dbce; border-radius:14px; padding:22px; box-sizing:border-box; font-family:inherit; line-height:1.5; }
+.invitation { position:fixed; z-index:60; right:24px; bottom:24px; width:min(350px,calc(100vw - 32px)); box-shadow:0 10px 35px #24332c28; display:grid; gap:10px; }
+.invitation h2,.dialog h2 { font-size:19px; line-height:1.35; margin:0; padding:0; color:#29382f; font-weight:650; }
+.invitation h2 { padding-right:24px; }
+.invitation p,.dialog p { margin:0; font-size:14px; color:#4d5c50; }
+.invitation small,.dialog small { font-size:12px; color:#52624f; }
+.invitation button,.dialog button { font:inherit; font-size:14px; border:1px solid #cbd4c6; color:#344735; background:white; border-radius:7px; padding:8px 12px; cursor:pointer; line-height:1.4; min-height:40px; }
+.invitation .primary,.dialog .primary { background:#29382f; color:white; border-color:#29382f; }
+.invitation .close { position:absolute; right:10px; top:9px; border:0; font-size:22px; line-height:1; padding:8px; }
+.invitation button:focus-visible,.dialog button:focus-visible,.dialog input:focus-visible,.dialog textarea:focus-visible,.manual:focus-visible { outline:2px solid #557850; outline-offset:3px; }
+.dialog { width:min(560px,calc(100vw - 24px)); max-height:calc(100dvh - 24px); margin:auto; overflow:auto; overscroll-behavior:contain; box-shadow:0 12px 50px #17251b44; }
+.dialog[open] { display:grid; gap:14px; }
+.dialog::backdrop { background:#17251b80; }
+.top,.actions { display:flex; align-items:center; gap:8px; flex-wrap:wrap; justify-content:space-between; }
+.top { font-size:12px; color:#53634e; }
+.actions { justify-content:flex-end; }
+.actions button:first-child { margin-right:auto; }
+.progress { width:100%; height:7px; accent-color:#647c58; }
+.options { display:grid; gap:7px; margin:0; padding:0; border:0; min-width:0; }
+.option { display:flex; gap:10px; align-items:center; border:1px solid #dce2d8; padding:9px 12px; border-radius:7px; cursor:pointer; font-size:14px; min-height:42px; }
+.option:has(input:checked) { background:#eef2e9; border-color:#718666; }
+.option input { flex:none; width:17px; height:17px; accent-color:#536d48; }
+.dialog textarea { font:inherit; font-size:15px; width:100%; box-sizing:border-box; resize:vertical; padding:10px; border:1px solid #bfcbbb; border-radius:7px; }
+.dialog .privacy,.dialog .hint { font-size:12px; }
+.dialog .error { color:#982c25; overflow-wrap:anywhere; }
+.dialog button:disabled,.manual:disabled { opacity:.6; cursor:default; }
+@media(max-width:600px){.invitation{right:16px;bottom:16px;padding:17px;}.dialog{padding:17px;}.dialog .actions button{flex:1 1 auto;}}

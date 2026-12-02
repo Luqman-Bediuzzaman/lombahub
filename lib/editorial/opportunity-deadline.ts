@@ -13,12 +13,23 @@ export function calendarDayWib(now:Date=new Date()):string {
   return new Date(now.getTime()+WIB_OFFSET_MS).toISOString().slice(0,10);
 }
 
+/** Strict date-only parsing, independent of browser timezone. */
+export function parseCalendarDay(value: string | null | undefined): Date | null {
+  if (!value || !DAY.test(value)) return null;
+  const date = new Date(`${value}T12:00:00Z`);
+  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value ? date : null;
+}
+
+export function calendarDaysUntilWib(value: string, now: Date = new Date()): number | null {
+  const target = parseCalendarDay(value);
+  if (!target || !Number.isFinite(now.getTime())) return null;
+  return (target.getTime() - Date.parse(`${calendarDayWib(now)}T12:00:00Z`)) / 86400000;
+}
+
 export function isPastDeadlineWib(deadline:string|null|undefined,now:Date=new Date()):boolean {
   // Tanggal kosong/tidak valid tidak boleh secara tidak sengaja dianggap kadaluarsa.
-  if(!deadline || !DAY.test(deadline)) return false;
-  const parsed=new Date(`${deadline}T12:00:00Z`);
-  if(!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0,10)!==deadline) return false;
-  return deadline<calendarDayWib(now);
+  const days = deadline ? calendarDaysUntilWib(deadline, now) : null;
+  return days !== null && days < 0;
 }
 
 export function expiryInstantWib(deadline:string):Date {

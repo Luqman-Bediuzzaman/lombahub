@@ -20,14 +20,16 @@ const categoryClass: Record<string, string> = {
 };
 
 export function OpportunityCardActions({ competitionId }: { competitionId: string }) {
-  const { isSaved, toggleSaved, compareIds, toggleCompare } = useApp();
+  const { isSaved, toggleSaved, compareIds, toggleCompare, hydrated, catalogMode } = useApp();
   const saved = isSaved(competitionId);
   const compared = compareIds.includes(competitionId);
+  const unavailable = !hydrated || catalogMode === "unavailable";
+  const limitReached = !compared && compareIds.length >= 3;
 
   return (
     <div className="opportunity-card-actions">
-      <button type="button" aria-pressed={saved} className={`mini-icon-button ${saved ? "is-active" : ""}`} onClick={() => toggleSaved(competitionId)} aria-label={saved ? "Hapus dari daftar tersimpan" : "Simpan lomba"}><Icon name="bookmark" size={18} fill={saved ? "currentColor" : "none"}/></button>
-      <button type="button" aria-pressed={compared} className={`mini-icon-button ${compared ? "is-active" : ""}`} onClick={() => toggleCompare(competitionId)} aria-label={compared ? "Hapus dari perbandingan" : "Bandingkan lomba"}><Icon name="scale" size={18}/>{compared && <span className="card-action-check" aria-hidden="true"><Icon name="check" size={8}/></span>}</button>
+      <button type="button" disabled={unavailable} aria-pressed={saved} className={`mini-icon-button ${saved ? "is-active" : ""}`} data-jk-monitor={saved?undefined:"saved_add"} onClick={() => toggleSaved(competitionId)} aria-label={saved ? "Hapus dari daftar tersimpan" : "Simpan lomba"}><Icon name="bookmark" size={18} fill={saved ? "currentColor" : "none"}/></button>
+      <button type="button" disabled={unavailable || limitReached} title={limitReached ? "Maksimal tiga lomba. Hapus salah satu pilihan di Bandingkan." : undefined} aria-pressed={compared} className={`mini-icon-button ${compared ? "is-active" : ""}`} data-jk-monitor={compared?undefined:"compare_add"} onClick={() => toggleCompare(competitionId)} aria-label={compared ? "Hapus dari perbandingan" : limitReached ? "Batas tiga lomba tercapai" : "Bandingkan lomba"}><Icon name="scale" size={18}/>{compared && <span className="card-action-check" aria-hidden="true"><Icon name="check" size={8}/></span>}</button>
     </div>
   );
 }

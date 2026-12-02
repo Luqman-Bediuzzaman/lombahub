@@ -1,3 +1,4 @@
+import { parseCalendarDay } from "./editorial/opportunity-deadline";
 /**
  * Kisah Juara - data editorial statis untuk MVP.
  * Semua entri berstatus `sample` FIKTIF, hanya untuk uji tampilan.
@@ -137,7 +138,8 @@ export function isSampleCollection(list: WinnerStory[]) {
 }
 
 export function formatStoryDate(value: string) {
-  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${value}T12:00:00Z`));
+  const date = parseCalendarDay(value);
+  return date ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date) : "Belum diketahui";
 }
 
 export function isSafeHttpUrl(url: string) {

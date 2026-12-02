@@ -1,0 +1,7 @@
+import 'server-only';
+import {isOwner} from '@/lib/editorial/owner';
+import {settings,rowsFor} from './store';
+import {uuid} from './policy';
+import {report,printReport} from './report';
+const headers={'Cache-Control':'private, no-store, max-age=0','X-Content-Type-Options':'nosniff','X-Robots-Tag':'noindex, nofollow'};
+export async function downloadFeedback(req:Request){if(!await isOwner())return Response.json({error:'Masuk sebagai redaksi.'},{status:401,headers});const params=new URL(req.url).searchParams,id=params.get('period'),format=params.get('format')??'json';if(!id||!uuid.test(id)||!['json','print'].includes(format))return Response.json({error:'Periode atau format tidak valid.'},{status:400,headers});try{const s=await settings(),c=s.campaigns.find(x=>x.id===id);if(!c)return Response.json({error:'Periode tidak ditemukan.'},{status:404,headers});const r=report(c,await rowsFor(id));if(format==='print')return new Response(printReport(r),{headers:{...headers,'Content-Type':'text/html; charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'Referrer-Policy':'no-referrer'}});return new Response(JSON.stringify(r,null,2)+'\n',{headers:{...headers,'Content-Type':'application/json; charset=utf-8','Content-Disposition':`attachment; filename="Jejakarsa-Feedback-${id}.json"`}});}catch{return Response.json({error:'Rekap belum dapat dibuat.'},{status:503,headers});}}

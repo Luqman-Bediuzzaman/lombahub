@@ -1,20 +1,11 @@
 import type { Competition, UserProfile } from "./types";
 import {evidenceUsable,isPlaceholderSource} from "./opportunity-evidence";
+import { calendarDaysUntilWib } from "./editorial/opportunity-deadline";
 import { assessEligibility } from "./eligibility";
 import { hasBudgetAnswer, hasPrimaryProfile, hasTeamAnswer } from "./profile-context";
 
 // Starting editorial policy; this is not an estimate of preparation duration.
 export const HOME_MIN_DAYS = 21;
-
-function daysRemaining(value: string, now: Date) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return -1;
-  const [year, month, day] = value.split("-").map(Number);
-  const target = Date.UTC(year, month - 1, day);
-  const date = new Date(target);
-  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return -1;
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
-  return Math.round((target - today) / 86400000);
-}
 
 function informationQuality(item: Competition) {
   const checked = item.requirements.filter(r => evidenceUsable(r.evidence)).length;
@@ -43,14 +34,15 @@ function knownFit(item: Competition, profile: UserProfile) {
 export function getHomeDiscovery(items: Competition[], profile: UserProfile, now: Date, limit = 3) {
   const remaining = items.filter(item => item.title.trim() && item.organizer.trim()
     && item.requirements.length > 0
-    && daysRemaining(item.deadline, now) >= HOME_MIN_DAYS
+    && (calendarDaysUntilWib(item.deadline, now) ?? -1) >= HOME_MIN_DAYS
     && assessEligibility(item, profile).state !== "not-eligible");
+  const scores = new Map(remaining.map(item => [item, { fit: knownFit(item, profile), quality: informationQuality(item) }]));
   const chosen: Competition[] = [];
   const categories = new Set<string>();
   while (remaining.length && chosen.length < limit) {
-    remaining.sort((a, b) => knownFit(b, profile) - knownFit(a, profile)
+    remaining.sort((a, b) => scores.get(b)!.fit - scores.get(a)!.fit
       || Number(categories.has(a.category)) - Number(categories.has(b.category))
-      || informationQuality(b) - informationQuality(a)
+      || scores.get(b)!.quality - scores.get(a)!.quality
       || b.publishedAt.localeCompare(a.publishedAt)
       || a.id.localeCompare(b.id));
     const next = remaining.shift()!;

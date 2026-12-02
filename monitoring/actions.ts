@@ -1,0 +1,3 @@
+'use server';
+import {requireOwner} from '@/lib/editorial/owner';import {redirect} from 'next/navigation';import {manage,purge} from './store';
+export async function manageMonitoring(form:FormData){await requireOwner();const action=form.get('action'),raw=form.get('revision');let result='invalid';try{if(action==='purge'){await purge();result='purged';}else if((action==='enable'||action==='disable')&&typeof raw==='string'&&/^\d+$/.test(raw)&&Number.isSafeInteger(Number(raw)))result=await manage(Number(raw),action==='enable')?'saved':'stale';}catch{result='failed';}redirect('/admin/review/monitoring?result='+result);}

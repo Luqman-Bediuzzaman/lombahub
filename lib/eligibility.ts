@@ -1,7 +1,7 @@
 import {evidenceUsable,hasUnrepresentedD4,hasUnrepresentedCampusCondition,isPlaceholderSource} from "./opportunity-evidence";
 import type { Competition, EligibilityCheck, EligibilityResult, UserProfile } from "./types";
 import { hasBudgetAnswer, hasTeamAnswer } from "./profile-context";
-import { calendarDayWib } from "./editorial/opportunity-deadline";
+import { calendarDaysUntilWib, parseCalendarDay } from "./editorial/opportunity-deadline";
 
 function programMatches(program: string, rule: string, allowedPrograms: string[] = []) {
   if (rule === "all") return true;
@@ -118,23 +118,20 @@ export function formatCurrency(value: number) {
   return new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 }
 
-export function daysUntil(date: string) {
-  const now = new Date();
-  const target = new Date(`${date}T23:59:59`);
-  return Math.ceil((target.getTime() - now.setHours(0, 0, 0, 0)) / 86400000);
+export function daysUntil(date: string, now: Date = new Date()) {
+  return calendarDaysUntilWib(date, now) ?? -1;
 }
 
 export function formatDate(date: string) {
-  return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T12:00:00`));
+  const target = parseCalendarDay(date);
+  return target ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(target) : "Belum diketahui";
 }
 
 /** Only summary cards abbreviate a deadline within the next 365 calendar days. */
 export function formatCardDeadline(date: string, now: Date = new Date()) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return "Belum diketahui";
-  const target = new Date(`${date}T12:00:00Z`);
-  if (!Number.isFinite(target.getTime()) || target.toISOString().slice(0, 10) !== date) return "Belum diketahui";
-  const today = Date.parse(`${calendarDayWib(now)}T12:00:00Z`);
-  const days = (target.getTime() - today) / 86400000;
+  const target = parseCalendarDay(date);
+  const days = calendarDaysUntilWib(date, now);
+  if (!target || days === null) return "Belum diketahui";
   return new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", ...(days >= 0 && days <= 365 ? {} : { year: "numeric" as const }), timeZone: "UTC" }).format(target);
 }
 

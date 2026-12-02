@@ -8,7 +8,7 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
-    "audit": "node scripts/audit-regression.cjs",
+    "audit": "node scripts/audit-regression.cjs && node questionnaire/audit.cjs && node monitoring/audit.cjs",
     "verify": "npm run audit && npm run typecheck && npm run build"
   },
   "engines": {

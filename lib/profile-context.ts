@@ -22,11 +22,25 @@ export function hasRecommendationContext(profile: UserProfile) {
     || profile.preferredCategories.length || profile.preferredMode
     || hasBudgetAnswer(profile) || hasTeamAnswer(profile));
 }
-export function restoreProfile(saved: Partial<UserProfile>): UserProfile {
+export function restoreProfile(saved: unknown): UserProfile {
+  // Browser storage is untrusted and older versions may have different shapes.
+  const raw = saved && typeof saved === "object" && !Array.isArray(saved) ? saved as Record<string, unknown> : {};
+  const levels = ["SMA", "D3", "D4", "S1", "S2", "Umum"];
+  const modes = ["Online", "Offline", "Hybrid"];
+  const budgetValid = typeof raw.budget === "number" && Number.isSafeInteger(raw.budget) && raw.budget >= 0;
+  const membersValid = typeof raw.availableTeamMembers === "number" && Number.isSafeInteger(raw.availableTeamMembers) && raw.availableTeamMembers >= 1;
+  const budget = budgetValid ? raw.budget as number : 0;
+  const availableTeamMembers = membersValid ? raw.availableTeamMembers as number : 1;
+  const canJoinTeam = typeof raw.canJoinTeam === "boolean" ? raw.canJoinTeam : true;
   return {
-    ...EMPTY_PROFILE, ...saved,
-    budgetConfirmed: saved.budgetConfirmed ?? (typeof saved.budget === "number" && saved.budget > 0),
-    teamConfirmed: saved.teamConfirmed ?? (saved.canJoinTeam === false || (saved.availableTeamMembers ?? 1) > 1),
+    educationLevel: typeof raw.educationLevel === "string" && levels.includes(raw.educationLevel) ? raw.educationLevel as UserProfile["educationLevel"] : "",
+    studyProgram: typeof raw.studyProgram === "string" ? raw.studyProgram : "",
+    region: typeof raw.region === "string" ? raw.region : "",
+    budget, availableTeamMembers, canJoinTeam,
+    preferredCategories: [...new Set(categoryStrings(raw.preferredCategories))],
+    preferredMode: typeof raw.preferredMode === "string" && modes.includes(raw.preferredMode) ? raw.preferredMode as UserProfile["preferredMode"] : "",
+    budgetConfirmed: budgetValid && (typeof raw.budgetConfirmed === "boolean" ? raw.budgetConfirmed : budget > 0),
+    teamConfirmed: typeof raw.canJoinTeam === "boolean" && (!canJoinTeam || membersValid) && (typeof raw.teamConfirmed === "boolean" ? raw.teamConfirmed : !canJoinTeam || availableTeamMembers > 1),
   };
 }
 

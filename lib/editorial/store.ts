@@ -71,8 +71,12 @@ async function rawPublicStories():Promise<WinnerStory[]> {
     for (const row of (await db()).prepare("SELECT json_extract(data,'$.live') AS live FROM stories WHERE live IS NOT NULL").all()) stories.push(JSON.parse(String(row.live)));
   }
   if (!stories.length) {
-    const launched=remote() ? (await rest("jk_editor_state","select=launched&id=eq.1"))[0]?.launched :
-      !!(await db()).prepare("SELECT 1 FROM state WHERE name='published'").get();
+    let launched:boolean;
+    if(remote()) {
+      const state=await rest("jk_editor_state","select=launched&id=eq.1");
+      if(!Array.isArray(state)||state.length!==1||typeof state[0]?.launched!=="boolean") throw new Error("Status peluncuran Kisah Juara tidak tersedia.");
+      launched=state[0].launched;
+    } else launched=!!(await db()).prepare("SELECT 1 FROM state WHERE name='published'").get();
     if (!launched) return getPublicStories();
   }
   return stories.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.slug.localeCompare(b.slug));

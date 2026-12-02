@@ -13,7 +13,7 @@ export interface FitSignals {
  * discovery results; it is not an eligibility decision and is not shown as a
  * probability or quality rating.
  */
-export function getFitSignals(competition: Competition, profile: UserProfile): FitSignals {
+export function getFitSignals(competition: Competition, profile: UserProfile, eligibility = assessEligibility(competition, profile)): FitSignals {
   let score = 0;
   const reasons: string[] = [];
   const tradeoffs: string[] = [];
@@ -33,7 +33,6 @@ export function getFitSignals(competition: Competition, profile: UserProfile): F
     }
   }
 
-  const eligibility = assessEligibility(competition, profile);
   const feeCheck=eligibility.checks.find(c=>c.requirement.field==="fee"&&["free","paid"].includes(c.requirement.rule));
   const teamCheck=eligibility.checks.find(c=>c.requirement.field==="teamSize"&&c.requirement.rule==="team");
   if (competition.feeStatus === "Gratis" && feeCheck?.state==="match") {
@@ -85,16 +84,10 @@ export function getFitSignals(competition: Competition, profile: UserProfile): F
 }
 
 export function rankByFit(items: Competition[], profile: UserProfile) {
-  const eligibilityRank = (item: Competition) => {
-    const state = assessEligibility(item, profile).state;
-    if (state === "eligible") return 3;
-    if (state === "needs-review") return 2;
-    if (state === "incomplete") return 1;
-    return 0;
-  };
-  return [...items].sort((a, b) =>
-    eligibilityRank(b) - eligibilityRank(a)
-    || getFitSignals(b, profile).score - getFitSignals(a, profile).score
-    || a.deadline.localeCompare(b.deadline)
-  );
+  const ranked = items.map(item => {
+    const assessment = assessEligibility(item, profile);
+    const priority = { eligible: 3, "needs-review": 2, incomplete: 1, "not-eligible": 0 }[assessment.state];
+    return { item, priority, score: getFitSignals(item, profile, assessment).score };
+  });
+  return ranked.sort((a, b) => b.priority - a.priority || b.score - a.score || a.item.deadline.localeCompare(b.item.deadline)).map(x => x.item);
 }

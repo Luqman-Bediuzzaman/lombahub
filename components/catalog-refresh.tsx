@@ -4,9 +4,8 @@ import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { publicRoute } from "@/lib/navigation-session";
 
-// A root layout can survive navigation. Refresh on catalog-related navigation
+// A root layout can survive navigation. Refresh on public navigation
 // and when returning to a public tab, not on render, storage writes or a timer.
-const catalogRoutes = new Set(["/", "/explore", "/workspace", "/compare", "/profile"]);
 const COALESCE_MS = 1500;
 
 export function CatalogRefresh() {
@@ -29,7 +28,7 @@ export function CatalogRefresh() {
     };
     // No extra request on initial SSR mount. A real path transition is a new
     // opportunity to refresh, even when the preceding route was just refreshed.
-    if (navigated && (catalogRoutes.has(pathname) || pathname.startsWith("/opportunities/"))) refresh(true);
+    if (navigated) refresh(true);
     const onFocus = () => refresh();
     const onVisible = () => { if (document.visibilityState === "visible") refresh(); };
     const onPageShow = (event: PageTransitionEvent) => { if (event.persisted) refresh(); };

@@ -7,6 +7,7 @@ import { useSessionValue } from "@/components/use-session-value";
 import { routeKey } from "@/lib/navigation-session";
 import {fieldLabel,filterLabel} from "@/lib/editorial/fields";
 import { useApp } from "@/components/app-provider";
+import { catalogSearch } from "@/lib/catalog-search";
 import { rankByFit } from "@/lib/recommendations";
 import { OpportunityCard, OpportunityCardActions } from "@/components/opportunity-card";
 import { OpportunityGridPoster } from "./opportunity-grid-poster";
@@ -39,14 +40,12 @@ function ExploreContent() {
 
 
   const results = useMemo(() => {
-    const normalized = query.toLowerCase().trim();
-    const filtered = competitions.filter((item) => {
-      const matchesQuery = !normalized || [item.title, item.organizer, item.category, item.discipline, item.summary, item.theme].join(" ").toLowerCase().includes(normalized);
+    const filtered = catalogSearch(competitions, query, sort === "relevance").filter((item) => {
       const matchesCategory = category === "Semua" || item.category === category;
       const matchesFee = fee === "Semua biaya" || item.feeStatus === fee;
       const matchesParticipation = participation === "Semua peserta" || (participation === "Individu" ? item.participation !== "Tim" : item.participation !== "Individu");
       const matchesMode = mode === "Semua format" || item.mode === mode;
-      return matchesQuery && matchesCategory && matchesFee && matchesParticipation && matchesMode;
+      return matchesCategory && matchesFee && matchesParticipation && matchesMode;
     });
     if (sort === "deadline") filtered.sort((a, b) => a.deadline.localeCompare(b.deadline));
     if (sort === "newest") filtered.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
@@ -59,22 +58,24 @@ function ExploreContent() {
 
   return (
     <div className="page-stack page-compact explore-page">
-      <PageHeading title="Cari Lomba" description="Cari berdasarkan bidang, biaya, format, atau peserta." action={<Badge tone="blue">{competitions.length} lomba {catalogMode==="live"?"terbit":"contoh"}</Badge>}/>
+      <PageHeading title="Cari Lomba" description="Cari berdasarkan bidang, biaya, format, atau peserta." action={<Badge tone={catalogMode==="unavailable"?"amber":"blue"}>{catalogMode==="unavailable"?"Katalog belum tersedia":`${competitions.length} lomba ${catalogMode==="live"?"terbit":"contoh"}`}</Badge>}/>
       <section className="explore-search-panel">
         <div className="explore-search-icon"><Icon name="search" size={20}/></div>
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nama lomba, penyelenggara, atau tema" aria-label="Cari lomba"/>
+        <input data-jk-search="1" data-jk-results={catalogMode==="unavailable"?undefined:results.length} value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nama lomba, penyelenggara, atau tema" aria-label="Cari lomba"/>
         <button className={`button button-secondary button-md filter-toggle ${showFilters ? "selected" : ""}`} type="button" aria-expanded={showFilters} aria-controls="explore-filters" onClick={() => setShowFilters(!showFilters)}><Icon name="sliders" size={15}/> Filter</button>
       </section>
       {showFilters && <section id="explore-filters" className="filter-drawer panel"><div className="filter-grid">
-        <label>Bidang<select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item, index) => <option key={`${item}-${index}`} value={item}>{item}</option>)}</select></label>
-        <label>Biaya pendaftaran<select value={fee} onChange={(event) => setFee(event.target.value)}><option>Semua biaya</option><option value="Gratis">{filterLabel(filterLabels,"feeStatus","Gratis")}</option><option value="Berbayar">{filterLabel(filterLabels,"feeStatus","Berbayar")}</option><option value="Belum diketahui">{filterLabel(filterLabels,"feeStatus","Belum diketahui")}</option></select></label>
-        <label>Jenis peserta<select value={participation} onChange={(event) => setParticipation(event.target.value)}><option>Semua peserta</option><option value="Individu">{filterLabel(filterLabels,"participation","Individu")}</option><option value="Tim">{filterLabel(filterLabels,"participation","Tim")}</option></select></label>
-        <label>Format pelaksanaan<select value={mode} onChange={(event) => setMode(event.target.value)}><option>Semua format</option><option value="Online">{filterLabel(filterLabels,"mode","Online")}</option><option value="Offline">{filterLabel(filterLabels,"mode","Offline")}</option><option value="Hybrid">{filterLabel(filterLabels,"mode","Hybrid")}</option></select></label>
+        <label>Bidang<select data-jk-monitor="filter" value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item, index) => <option key={`${item}-${index}`} value={item}>{item}</option>)}</select></label>
+        <label>Biaya pendaftaran<select data-jk-monitor="filter" value={fee} onChange={(event) => setFee(event.target.value)}><option>Semua biaya</option><option value="Gratis">{filterLabel(filterLabels,"feeStatus","Gratis")}</option><option value="Berbayar">{filterLabel(filterLabels,"feeStatus","Berbayar")}</option><option value="Belum diketahui">{filterLabel(filterLabels,"feeStatus","Belum diketahui")}</option></select></label>
+        <label>Jenis peserta<select data-jk-monitor="filter" value={participation} onChange={(event) => setParticipation(event.target.value)}><option>Semua peserta</option><option value="Individu">{filterLabel(filterLabels,"participation","Individu")}</option><option value="Tim">{filterLabel(filterLabels,"participation","Tim")}</option></select></label>
+        <label>Format pelaksanaan<select data-jk-monitor="filter" value={mode} onChange={(event) => setMode(event.target.value)}><option>Semua format</option><option value="Online">{filterLabel(filterLabels,"mode","Online")}</option><option value="Offline">{filterLabel(filterLabels,"mode","Offline")}</option><option value="Hybrid">{filterLabel(filterLabels,"mode","Hybrid")}</option></select></label>
       </div><div className="filter-drawer-footer"><button className="text-button" onClick={resetFilters}>Hapus filter <Icon name="close" size={13}/></button></div></section>}
-      <div className="explore-toolbar"><div className="result-count"><strong>{results.length}</strong> lomba ditemukan <span>·</span> <span>{query ? `untuk “${query}”` : "di semua bidang"}</span></div><div className="toolbar-controls"><label className="sort-control">Urutkan <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="relevance">Paling relevan</option><option value="fit">Kecocokan profil</option><option value="deadline">Tenggat terdekat</option><option value="newest">Terbaru</option><option value="title">Nama A–Z</option></select></label><div className="view-switch"><button className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Tampilan kisi"><Icon name="grid" size={16}/></button><button className={view === "list" ? "active" : ""} onClick={() => setView("list")} aria-label="Tampilan daftar"><Icon name="list" size={16}/></button></div></div></div>
+      {catalogMode === "unavailable" ? <EmptyState icon="search" title="Katalog belum dapat dimuat" description="Data lomba sementara tidak tersedia. Coba muat ulang halaman." action={<button type="button" className="button button-secondary button-sm" onClick={()=>window.location.reload()}>Muat ulang</button>}/> : <>
+      <div className="explore-toolbar"><div className="result-count"><strong>{results.length}</strong> lomba ditemukan <span>·</span> <span>{query ? `untuk “${query}”` : category === "Semua" ? "di semua bidang" : `di bidang ${category}`}</span></div><div className="toolbar-controls"><label className="sort-control">Urutkan <select value={sort} onChange={(event) => setSort(event.target.value)}><option value="relevance">Paling relevan</option><option value="fit">Kecocokan profil</option><option value="deadline">Tenggat terdekat</option><option value="newest">Terbaru</option><option value="title">Nama A–Z</option></select></label><div className="view-switch"><button className={view === "grid" ? "active" : ""} onClick={() => setView("grid")} aria-label="Tampilan kisi"><Icon name="grid" size={16}/></button><button className={view === "list" ? "active" : ""} onClick={() => setView("list")} aria-label="Tampilan daftar"><Icon name="list" size={16}/></button></div></div></div>
       {results.length > 0 ? <div className={view === "grid" ? "opportunity-grid explore-grid-with-posters" : "opportunity-list"}>{results.map((item) => view === "grid"
         ? <div className="explore-grid-tile" key={item.id}><Link href={`/opportunities/${item.slug}`} className="opportunity-hit-link" aria-label={`Buka detail ${item.title}`} draggable={false}/><div className="explore-grid-media"><OpportunityGridPoster competition={item}/><div className="explore-grid-actions"><OpportunityCardActions competitionId={item.id}/></div></div><OpportunityCard competition={item} compact posterGrid/></div>
         : <OpportunityCard key={item.id} competition={item} compact listStyle/>)}</div> : <EmptyState icon="search" title="Lomba tidak ditemukan" description="Coba kata kunci lain atau ubah filter." action={<button className="button button-secondary button-sm" onClick={resetFilters}>Hapus filter</button>}/>}
+      </>}
     </div>
   );
 }

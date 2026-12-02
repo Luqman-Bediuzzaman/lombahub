@@ -1,0 +1,75 @@
+JEJAKARSA V3 — AUDIT KONSISTENSI FUNGSIONAL
+
+Dasar: .jejakarsa-local (3)(3).zip, ditambah Patch Stabilitas Arsitektur
+lalu Patch Sinkronisasi Tersimpan Bandingkan. Audit baseline: 47 kelompok lulus.
+Pasang patch ini di atas kedua patch tersebut, bukan di atas V3 lama.
+
+Temuan dan keputusan:
+1. Profil: restoreProfile sebelumnya hanya spread isi JSON. Nilai null atau tipe
+   salah dapat memicu crash .trim() / format / kelayakan. Sekarang pemulihan
+   memvalidasi enum, string, angka nonnegatif, anggota tim dan boolean, serta
+   mempertahankan anggaran nol yang dikonfirmasi dan kategori dorman.
+2. Isian Profil: refresh katalog menghasilkan referensi profil baru dan effect
+   sebelumnya menimpa draf. Draf yang sedang diedit sekarang dipertahankan sampai
+   pengguna menyimpan atau menghapusnya. Form ditahan sampai hidrasi selesai.
+3. Tanggal: rekomendasi 21 hari sebelumnya memakai kalender perangkat; daysUntil
+   memakai akhir hari lokal dengan pembulatan ke atas. Perhitungan tanggal WIB
+   dipusatkan dan diuji sebelum/sesudah 00.00 WIB. Tanggal publik yang tidak valid
+   diberi label Belum diketahui, tidak menimbulkan RangeError atau tanggal palsu.
+   Kebijakan penarikan tetap hari berikutnya WIB; jam penyelenggara tidak dijadikan
+   pengganti kebijakan tersebut. Data contoh tetap mengikuti kebijakan simulasi.
+4. Cari Lomba/API: pencarian bersama untuk judul, penyelenggara, bidang, disiplin,
+   ringkasan, tema dan edisi. Judul yang tepat mendapat prioritas ketika sort
+   Paling relevan; tanpa kata kunci urutan semula tetap. Sort lain tidak berubah.
+   Filter UI/API yang sudah ada tetap; API tidak diberi kontrak filter baru.
+5. Kegagalan katalog: Cari Lomba menampilkan status tidak tersedia (bukan 0 contoh
+   atau tidak ditemukan); Beranda tidak menyebutnya ketiadaan rekomendasi.
+6. Launch marker Supabase: baris yang hilang atau tipe launched tidak valid tidak
+   lagi dianggap false. Jika tidak ada terbitan, hanya false eksplisit mengizinkan
+   demo; true menghasilkan katalog kosong. Jika marker gagal, tampilkan gangguan.
+   Migrasi yang sudah ada membuat baris id=1; tidak perlu migrasi baru.
+7. Sinkronisasi: refresh saat berpindah ke seluruh rute publik (termasuk panduan,
+   kisah, tentang), karena angka sidebar juga tampil di sana. Tidak ada polling.
+   Focus/visibility tetap dikoaleskan. Satu refresh tambahan per perubahan rute
+   publik adalah trade-off; tidak menjamin pembaruan saat tab terus diam.
+8. Aksi kartu/detail: sebelum hidrasi atau ketika katalog tidak tersedia, aksi
+   pemilihan ditahan. Ketika sudah tiga lomba dibandingkan, pilihan baru dinonaktifkan
+   dengan label batas; pilihan lama masih dapat dihapus saat katalog tersedia.
+9. Ranking: hitung prioritas dan skor sekali per item sebelum sort; Beranda
+   menyimpan skor fit/kualitas per kandidat. Aturan dan urutan ranking lama tetap.
+
+Verifikasi:
+- 54 kelompok audit lulus; 102 TS/TSX, 325 local imports.
+- Audit juga lulus pada TZ America/Los_Angeles dan Asia/Makassar.
+- Strict TypeScript tanpa emit lulus pada modul murni yang diubah (catalog-search,
+  opportunity-deadline, profile-context, eligibility, home-discovery,
+  recommendations, stories). React/Next framework menggunakan stub dalam audit.
+- npm ci --offline gagal ENOTCACHED undici-types 6.21.0, sehingga typecheck
+  proyek penuh, build, browser sungguhan, Supabase/Vercel belum diverifikasi.
+- Tidak mengubah CSS, SQL, file env, data SQLite, format impor/rekap JSON/PDF,
+  aturan kelayakan, atau struktur rute. Tidak menambah dependensi.
+
+Risiko yang belum ditangani / uji manual:
+- localStorage antar tab belum sinkron real-time; penyuntingan bersamaan dapat
+  saling menimpa. Penyelesaian perlu strategi konflik yang juga memperhitungkan
+  katalog lama/baru; jangan menambahkan listener destruktif secara terburu-buru.
+- Tab aktif yang tidak dinavigasi dapat tetap memuat snapshot lama. Tidak ada
+  polling. Data yang ditarik dan diterbitkan kembali di antara dua refresh tidak
+  selalu terlihat sebagai transisi oleh browser.
+- Jika katalog makin besar, ukur payload root layout, pembacaan data penuh,
+  ukuran gambar base64, biaya Supabase dan frekuensi refresh. Belum ada pengukuran
+  kinerja produksi; jangan menganggap optimasi lokal sebagai benchmark produksi.
+- Logout menghapus cookie lokal; token HMAC yang sudah disalin tidak dicabut
+  server-side sebelum kedaluwarsa. Tidak ada audit keamanan eksternal. Untuk
+  akses tim redaksi, pertimbangkan sesi server-side, akun terpisah, dan rate limit.
+- Aturan pemeriksaan yang tidak didukung profil tetap manual; jangan menyimpulkan
+  kecocokan dari kategori atau data yang belum terverifikasi.
+- Uji UI di Chrome desktop/mobile: reload, perpindahan halaman, isi Profil lalu
+  focus kembali tanpa menyimpan, tiga pilihan Bandingkan dan penghapusan,
+  demo -> publikasi asli -> withdraw/expire, outage, unduh JSON/PDF.
+- Uji Supabase staging/production dengan izin yang benar; jangan sengaja
+  merusak konfigurasi atau marker di production untuk mensimulasikan outage.
+
+Pemasangan: hentikan dev, ekstrak ZIP di root, timpa berkas yang disebutkan.
+Jalankan npm run verify (target PASS 54 groups), npm run dev, uji browser.
+Jangan hapus .env.local atau .jejakarsa-local. Jangan push secret/data lokal.

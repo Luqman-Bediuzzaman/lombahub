@@ -5,6 +5,9 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useState, type FormEvent, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
 import { useApp } from "@/components/app-provider";
+import Monitor from "@/monitoring/Monitor";
+import FeedbackWidget from "@/questionnaire/FeedbackBoundary";
+import { publicPath as feedbackPublicPath } from "@/questionnaire/policy";
 import { CatalogRefresh } from "@/components/catalog-refresh";
 import { NavigationSession, startFreshSearch } from "@/components/navigation-session";
 
@@ -24,7 +27,7 @@ const knowledge = [
 export function AppFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const { workspace, compareIds, catalogMode } = useApp();
+  const { workspace, compareIds, catalogMode, competitions } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -78,7 +81,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
             <div className="breadcrumb"><strong>{getPageLabel(pathname)}</strong></div>
           </div>
           <div className="topbar-actions">
-            <form className="global-search" onSubmit={submitSearch}>
+            <form data-jk-monitor="global_search" className="global-search" onSubmit={submitSearch}>
               <button type="submit" className="global-search-submit" aria-label="Buka pencarian lomba"><Icon name="search" size={16}/></button><input aria-label="Cari lomba" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari lomba"/>
             </form>
             <Link href="/profile" className="profile-shortcut" title="Atur profil"><span className="avatar"><Icon name="user" size={15}/></span><span className="profile-shortcut-label">Profil</span></Link>
@@ -87,7 +90,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <main className="main-content">
           {catalogMode !== "live" && <div className="demo-ribbon"><span><Icon name="info" size={13}/>{catalogMode === "unavailable" ? " Katalog tidak tersedia" : " Data contoh"}</span><p>{catalogMode === "unavailable" ? "Katalog lomba sementara tidak dapat dimuat. Coba muat ulang halaman." : "Data lomba yang ditampilkan masih berupa contoh."}</p><Link href="/about">Tentang</Link></div>}
           {children}
-          <footer className="site-footer"><span>© 2026 Jejakarsa</span><Link href="/about">Tentang Jejakarsa</Link></footer>
+          <footer className="site-footer"><span>© 2026 Jejakarsa</span><Link href="/about">Tentang Jejakarsa</Link>{feedbackPublicPath(pathname) && <FeedbackWidget blocked={mobileOpen}/>}<Monitor detailAllowed={catalogMode!=="unavailable"&&competitions.some(c=>pathname===`/opportunities/${c.slug}`)}/></footer>
         </main>
       </div>
     </div>
@@ -106,7 +109,9 @@ function getPageLabel(pathname: string) {
   if (pathname.startsWith("/profile")) return "Profil";
   if (pathname.startsWith("/admin/review/kisah-juara")) return "Editorial Kisah Juara";
   if (pathname.startsWith("/admin/review/cari-lomba")) return "Kurasi Data";
-  if (pathname.startsWith("/admin")) return "Ruang redaksi";
+  if (pathname.startsWith("/admin/review/feedback")) return "Survei Pengguna";
+  if (pathname.startsWith("/admin/review/monitoring")) return "Monitoring Pengguna";
+  if (pathname.startsWith("/admin")) return "Ruang Pengelola";
   if (pathname.startsWith("/about")) return "Tentang";
   return "Tersimpan";
 }
