@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
+import { HeroTrace } from "@/motion/hero-trace";
 import { useEffect, useMemo, useState } from "react";
 import { playbooks } from "@/lib/demo-data";
 import { useApp } from "@/components/app-provider";
@@ -41,6 +42,7 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
           <div className="hero-actions"><LinkButton href="/explore" size="lg">Cari Lomba</LinkButton><Link href="/playbook" className="hero-text-link">Baca Panduan <Icon name="chevronRight" size={14}/></Link></div>
         </div>
         <span className="hero-watermark" aria-hidden="true">j.</span>
+        <HeroTrace/>
       </section>
 
       {hydrated && !profileReady && (

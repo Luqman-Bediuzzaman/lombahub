@@ -1,6 +1,7 @@
 "use client";
 
 import {filterLabel,type FilterLabels} from "@/lib/editorial/fields";
+import { resultChange, resultClick } from "@/motion/cues";
 import { useMemo } from "react";
 import { useSessionValue } from "@/components/use-session-value";
 import { Icon } from "@/components/icons";
@@ -31,7 +32,7 @@ export function StoryArchive({ stories, filterLabels }: { stories: WinnerStory[]
   }, [stories, query, category, participant, order]);
   const clear = () => { setQuery(""); setCategory("Semua"); setParticipant("Semua"); setOrder("newest"); };
   return (
-    <section className="kj-archive" aria-labelledby="kj-archive-title">
+    <section className="kj-archive" aria-labelledby="kj-archive-title" onChangeCapture={e=>resultChange(e.currentTarget,e.target)} onClickCapture={e=>resultClick(e.currentTarget,e.target)}>
       <div className="kj-archive-heading"><div><h2 id="kj-archive-title">Semua kisah</h2><p>Cari cerita berdasarkan bidang, tim, atau kompetisi yang pernah diikuti.</p></div></div>
       <div className="kj-archive-search">
         <section className="explore-search-panel" aria-label="Pencarian kisah">
@@ -44,15 +45,15 @@ export function StoryArchive({ stories, filterLabels }: { stories: WinnerStory[]
             <label>Bidang<select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map(name => <option key={name}>{name}</option>)}</select></label>
             <label>Jenis peserta<select value={participant} onChange={(e) => setParticipant(e.target.value)}><option value="Semua">Semua peserta</option><option value="Individu">{filterLabel(filterLabels,"participation","Individu")}</option><option value="Tim">{filterLabel(filterLabels,"participation","Tim")}</option></select></label>
           </div>
-          <div className="filter-drawer-footer"><button type="button" className="text-button" onClick={() => {setCategory("Semua"); setParticipant("Semua");}}>Hapus filter <Icon name="close" size={13}/></button></div>
+          <div className="filter-drawer-footer"><button type="button" className="text-button" data-motion-results onClick={() => {setCategory("Semua"); setParticipant("Semua");}}>Hapus filter <Icon name="close" size={13}/></button></div>
         </section>
         <div className="explore-toolbar">
-          <div className="result-count" role="status"><strong>{filtered.length}</strong> cerita ditampilkan {(query || activeFilters || order !== "newest") && <button type="button" className="text-button" onClick={clear}>Reset pencarian <Icon name="close" size={12}/></button>}</div>
+          <div className="result-count" role="status"><strong>{filtered.length}</strong> cerita ditampilkan {(query || activeFilters || order !== "newest") && <button type="button" className="text-button" data-motion-results onClick={clear}>Reset pencarian <Icon name="close" size={12}/></button>}</div>
           <label className="sort-control">Urutkan <select value={order} onChange={(e) => setOrder(e.target.value)}><option value="newest">Terbaru</option><option value="oldest">Terlama</option><option value="title">Judul A–Z</option></select></label>
         </div>
       </div>
       {filtered.length ? <div className="kj-story-grid">{filtered.map((story) => <StoryCard story={story} key={story.slug} archive/>)}</div>
-        : <div className="kj-empty panel"><Icon name="search" size={24}/><h3>Belum ada kisah yang sesuai</h3><p>Coba kata kunci atau kategori lain.</p><button onClick={clear} className="button button-secondary button-sm">Lihat seluruh kisah</button></div>}
+        : <div className="kj-empty panel"><Icon name="search" size={24}/><h3>Belum ada kisah yang sesuai</h3><p>Coba kata kunci atau kategori lain.</p><button data-motion-results onClick={clear} className="button button-secondary button-sm">Lihat seluruh kisah</button></div>}
     </section>
   );
 }

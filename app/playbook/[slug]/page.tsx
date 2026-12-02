@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { playbooks } from "@/lib/demo-data";
 import { BackLink, Badge } from "@/components/ui";
 

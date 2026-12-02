@@ -2,6 +2,7 @@
 import {formatTeam} from "@/lib/team-size";
 
 import Link from "next/link";
+import { LinkPendingCue } from "@/motion/PendingCue";
 import { useApp } from "@/components/app-provider";
 import { Icon } from "@/components/icons";
 import { Badge } from "@/components/ui";
@@ -28,8 +29,8 @@ export function OpportunityCardActions({ competitionId }: { competitionId: strin
 
   return (
     <div className="opportunity-card-actions">
-      <button type="button" disabled={unavailable} aria-pressed={saved} className={`mini-icon-button ${saved ? "is-active" : ""}`} data-jk-monitor={saved?undefined:"saved_add"} onClick={() => toggleSaved(competitionId)} aria-label={saved ? "Hapus dari daftar tersimpan" : "Simpan lomba"}><Icon name="bookmark" size={18} fill={saved ? "currentColor" : "none"}/></button>
-      <button type="button" disabled={unavailable || limitReached} title={limitReached ? "Maksimal tiga lomba. Hapus salah satu pilihan di Bandingkan." : undefined} aria-pressed={compared} className={`mini-icon-button ${compared ? "is-active" : ""}`} data-jk-monitor={compared?undefined:"compare_add"} onClick={() => toggleCompare(competitionId)} aria-label={compared ? "Hapus dari perbandingan" : limitReached ? "Batas tiga lomba tercapai" : "Bandingkan lomba"}><Icon name="scale" size={18}/>{compared && <span className="card-action-check" aria-hidden="true"><Icon name="check" size={8}/></span>}</button>
+      <button type="button" disabled={unavailable} data-motion-confirm="save" aria-pressed={saved} className={`mini-icon-button ${saved ? "is-active" : ""}`} data-jk-monitor={saved?undefined:"saved_add"} onClick={() => toggleSaved(competitionId)} aria-label={saved ? "Hapus dari daftar tersimpan" : "Simpan lomba"}><Icon name="bookmark" size={18} fill={saved ? "currentColor" : "none"}/>{saved && <span className="card-action-check" aria-hidden="true"><Icon name="check" size={8}/></span>}</button>
+      <button type="button" disabled={unavailable || limitReached} title={limitReached ? "Maksimal tiga lomba. Hapus salah satu pilihan di Bandingkan." : undefined} data-motion-confirm="compare" aria-pressed={compared} className={`mini-icon-button ${compared ? "is-active" : ""}`} data-jk-monitor={compared?undefined:"compare_add"} onClick={() => toggleCompare(competitionId)} aria-label={compared ? "Hapus dari perbandingan" : limitReached ? "Batas tiga lomba tercapai" : "Bandingkan lomba"}><Icon name="scale" size={18}/>{compared && <span className="card-action-check" aria-hidden="true"><Icon name="check" size={8}/></span>}</button>
     </div>
   );
 }
@@ -55,7 +56,7 @@ export function OpportunityCard({ competition, compact = false, posterGrid = fal
 
   return (
     <article className={`opportunity-card ${compact ? "opportunity-card-compact" : ""}${posterGrid ? " opportunity-card-poster-grid" : ""}${listStyle ? " opportunity-list-card" : ""}${discoveryCard ? " opportunity-card-refined" : ""}`}>
-      {!posterGrid && <Link href={`/opportunities/${competition.slug}`} className="opportunity-hit-link" aria-label={`Buka detail ${competition.title}`} draggable={false}/>}
+      {!posterGrid && <Link href={`/opportunities/${competition.slug}`} className="opportunity-hit-link" aria-label={`Buka detail ${competition.title}`} draggable={false}><LinkPendingCue/></Link>}
       {!posterGrid && !listStyle && <div className="opportunity-card-top">
         <span className={`category-marker ${categoryClass[competition.category] ?? "category-sage"}`}>{competition.discipline.slice(0, 1)}</span>
         <OpportunityCardActions competitionId={competition.id}/>

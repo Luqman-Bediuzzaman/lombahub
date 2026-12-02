@@ -1,4 +1,5 @@
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
+import { LinkPendingCue } from "@/motion/PendingCue";
 import type { ReactNode, ButtonHTMLAttributes } from "react";
 import { Icon } from "@/components/icons";
 
@@ -11,7 +12,7 @@ export function Button({ children, variant = "primary", size = "md", className =
 }
 
 export function LinkButton({ href, children, variant = "primary", size = "md", className = "" }: { href: string; children: ReactNode; variant?: "primary" | "secondary" | "ghost" | "dark"; size?: "sm" | "md" | "lg"; className?: string }) {
-  return <Link href={href} className={`button button-${variant} button-${size} ${className}`}>{children}</Link>;
+  return <Link href={href} className={`button button-${variant} button-${size} motion-link ${className}`}>{children}<LinkPendingCue/></Link>;
 }
 
 export { BackLink } from "@/components/back-link";

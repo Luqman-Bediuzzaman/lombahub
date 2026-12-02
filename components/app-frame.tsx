@@ -1,8 +1,12 @@
 "use client";
 
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useState, type FormEvent, type ReactNode } from "react";
+import { Suspense, useState, useTransition, type FormEvent, type ReactNode, type ComponentProps } from "react";
+import { JourneyStage } from "@/motion/JourneyStage";
+import { beginJourney } from "@/motion/journey";
+import { confirmationCue } from "@/motion/cues";
+import { PendingCue, LinkPendingCue } from "@/motion/PendingCue";
 import { Icon } from "@/components/icons";
 import { useApp } from "@/components/app-provider";
 import Monitor from "@/monitoring/Monitor";
@@ -11,15 +15,20 @@ import { publicPath as feedbackPublicPath } from "@/questionnaire/policy";
 import { CatalogRefresh } from "@/components/catalog-refresh";
 import { NavigationSession, startFreshSearch } from "@/components/navigation-session";
 
-const navigation = [
+type NavItem = { label: string; href: string; icon: ComponentProps<typeof Icon>["name"]; count?: boolean; compare?: boolean };
+const navigation: NavItem[] = [
   { label: "Beranda", href: "/", icon: "home" as const },
   { label: "Kisah Juara", href: "/kisah-juara", icon: "trophy" as const },
   { label: "Cari Lomba", href: "/explore", icon: "compass" as const },
+];
+const workspaceNavigation: NavItem[] = [
   { label: "Tersimpan", href: "/workspace", icon: "layers" as const, count: true },
   { label: "Bandingkan", href: "/compare", icon: "scale" as const, compare: true },
+];
+const sharing: NavItem[] = [
   { label: "Bagikan Prestasi", href: "/bagikan-prestasi", icon: "edit" as const },
 ];
-const knowledge = [
+const knowledge: NavItem[] = [
   { label: "Panduan", href: "/playbook", icon: "book" as const },
   { label: "Profil", href: "/profile", icon: "user" as const },
 ];
@@ -30,13 +39,15 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const { workspace, compareIds, catalogMode, competitions } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [searchPending, startSearchTransition] = useTransition();
 
   const active = (href: string) => href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
   const submitSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const href = `/explore${query.trim() ? `?q=${encodeURIComponent(query.trim())}` : ""}`;
     startFreshSearch(href);
-    router.push(href);
+    beginJourney(href);
+    startSearchTransition(() => router.push(href));
     setMobileOpen(false);
   };
 
@@ -46,20 +57,19 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <Link href="/" className="brand-mark" aria-label="Beranda Jejakarsa"><span>j.</span></Link>
         <div><div className="brand-name">jejakarsa<span>.</span></div><div className="brand-caption">Informasi lomba mahasiswa</div></div>
       </div>
-      <div className="sidebar-section-label">Menu utama</div>
-      <nav className="nav-group" aria-label="Navigasi utama">
-        {navigation.map((item) => (
-          <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={`nav-link ${active(item.href) ? "active" : ""}`} aria-current={pathname === item.href ? "page" : undefined}>
+      {[{label:"Menu utama",items:navigation},{label:"Ruang kerja",items:workspaceNavigation},{label:"Berbagi",items:sharing},{label:"Panduan dan profil",items:knowledge}].map((group,index)=><div className="jk-nav-section" key={group.label}>
+        <div className={`sidebar-section-label ${index ? "second-label" : ""}`}>{group.label}</div>
+        <nav className="nav-group" aria-label={group.label}>
+          {group.items.map(item=>(
+          <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={`nav-link ${active(item.href) ? "active" : ""}`} aria-current={pathname === item.href ? "page" : undefined} data-motion-destination={item.count?"save":item.compare?"compare":undefined}>
             <Icon name={item.icon} size={17}/><span>{item.label}</span>
-            {item.count && catalogMode !== "unavailable" && workspace.length > 0 && <span className="nav-count">{workspace.length}</span>}
-            {item.compare && catalogMode !== "unavailable" && compareIds.length > 0 && <span className="nav-count">{compareIds.length}</span>}
+            {item.count && catalogMode !== "unavailable" && workspace.length > 0 && <span key={workspace.length} className="nav-count">{workspace.length}</span>}
+            {item.compare && catalogMode !== "unavailable" && compareIds.length > 0 && <span key={compareIds.length} className="nav-count">{compareIds.length}</span>}
+            <LinkPendingCue/>
           </Link>
-        ))}
-      </nav>
-      <div className="sidebar-section-label second-label">Panduan dan profil</div>
-      <nav className="nav-group" aria-label="Navigasi panduan dan profil">
-        {knowledge.map((item) => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className={`nav-link ${active(item.href) ? "active" : ""}`}><Icon name={item.icon} size={17}/><span>{item.label}</span></Link>)}
-      </nav>
+          ))}
+        </nav>
+      </div>)}
       <div className="sidebar-bottom">
         <Link href="/about" className="sidebar-about" onClick={() => setMobileOpen(false)}>Tentang Jejakarsa <Icon name="chevronRight" size={13}/></Link>
         <div className="sidebar-foot">{catalogMode === "live" ? "Katalog terbit" : catalogMode==="unavailable"?"Katalog tidak tersedia":"Data contoh"}</div>
@@ -68,9 +78,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={`app-layout${pathname.startsWith("/admin") ? "" : " public-interface"}`}>
+    <div className={`app-layout${pathname.startsWith("/admin") ? "" : " public-interface"}`} onClickCapture={pathname.startsWith("/admin")?undefined:e=>confirmationCue(e.target)}>
       <Suspense fallback={null}><NavigationSession/></Suspense>
       <CatalogRefresh/>
+      <JourneyStage pathname={pathname}/>
       <aside className="desktop-sidebar">{sidebar}</aside>
       {mobileOpen && <div className="mobile-scrim" onClick={() => setMobileOpen(false)} />}
       <aside className={`mobile-sidebar ${mobileOpen ? "open" : ""}`}>{sidebar}</aside>
@@ -81,8 +92,8 @@ export function AppFrame({ children }: { children: ReactNode }) {
             <div className="breadcrumb"><strong>{getPageLabel(pathname)}</strong></div>
           </div>
           <div className="topbar-actions">
-            <form data-jk-monitor="global_search" className="global-search" onSubmit={submitSearch}>
-              <button type="submit" className="global-search-submit" aria-label="Buka pencarian lomba"><Icon name="search" size={16}/></button><input aria-label="Cari lomba" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari lomba"/>
+            <form data-jk-monitor="global_search" className="global-search" aria-busy={searchPending} onSubmit={submitSearch}>
+              <button type="submit" className="global-search-submit" aria-label="Buka pencarian lomba"><Icon name="search" size={16}/></button><input aria-label="Cari lomba" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari lomba"/><PendingCue pending={searchPending}/>
             </form>
             <Link href="/profile" className="profile-shortcut" title="Atur profil"><span className="avatar"><Icon name="user" size={15}/></span><span className="profile-shortcut-label">Profil</span></Link>
           </div>
@@ -90,7 +101,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <main className="main-content">
           {catalogMode !== "live" && <div className="demo-ribbon"><span><Icon name="info" size={13}/>{catalogMode === "unavailable" ? " Katalog tidak tersedia" : " Data contoh"}</span><p>{catalogMode === "unavailable" ? "Katalog lomba sementara tidak dapat dimuat. Coba muat ulang halaman." : "Data lomba yang ditampilkan masih berupa contoh."}</p><Link href="/about">Tentang</Link></div>}
           {children}
-          <footer className="site-footer"><span>© 2026 Jejakarsa</span><Link href="/about">Tentang Jejakarsa</Link>{feedbackPublicPath(pathname) && <FeedbackWidget blocked={mobileOpen}/>}<Monitor detailAllowed={catalogMode!=="unavailable"&&competitions.some(c=>pathname===`/opportunities/${c.slug}`)}/></footer>
+          <footer className={pathname.startsWith("/admin") ? "site-footer" : "jk-site-footer"}><div className="jk-footer-meta"><span>© 2026 Jejakarsa</span><Link href="/about">Tentang Jejakarsa</Link></div><div className="jk-footer-tools">{feedbackPublicPath(pathname) && <FeedbackWidget blocked={mobileOpen}/>}<Monitor detailAllowed={catalogMode!=="unavailable"&&competitions.some(c=>pathname===`/opportunities/${c.slug}`)}/></div></footer>
         </main>
       </div>
     </div>

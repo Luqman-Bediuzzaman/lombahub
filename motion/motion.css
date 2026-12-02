@@ -1,0 +1,241 @@
+/* Jejakarsa: TRACE & SETTLE. Imported last; public UI only. No base layout/colors changed. */
+.public-interface {
+  --jk-micro: 140ms;
+  --jk-response: 220ms;
+  --jk-reveal: 300ms;
+  --jk-settle: cubic-bezier(.22,1,.36,1);
+  --jk-direct: cubic-bezier(.2,.65,.3,1);
+  --jk-accent: #728d60;
+}
+/* Avoid even an empty flex/grid child on admin pages. */
+.jk-motion-pending { display:none; }
+/* Resting states work even with CSS animations disabled. */
+.public-interface .jk-motion-trace { position:absolute; right:0; bottom:0; width:min(43%,340px); height:100%; color:#b4c99e; opacity:.54; pointer-events:none; user-select:none; z-index:1; }
+.public-interface .jk-motion-contours { opacity:.25; }
+.public-interface .jk-motion-trail-base { opacity:.28; }
+.public-interface .jk-motion-trace-points { opacity:.85; }
+.public-interface .jk-motion-pending { display:block; position:absolute; inset:auto 9px 2px; height:2px; border-radius:99px; overflow:hidden; pointer-events:none; opacity:0; color:var(--jk-accent); }
+.public-interface .jk-motion-pending i { display:block; width:38%; height:100%; border-radius:inherit; background:currentColor; }
+.public-interface .jk-motion-pending[data-pending="true"] { opacity:1; }
+.public-interface .nav-link, .public-interface .global-search, .public-interface .explore-search-panel, .public-interface .motion-link, .public-interface .kj-card, .public-interface .kj-carousel-story { position:relative; }
+.public-interface .opportunity-hit-link .jk-motion-pending { inset:2px 12px auto; }
+.public-interface .button-primary.motion-link .jk-motion-pending { color:#e5efd9; }
+.public-interface .hero-actions .motion-link .jk-motion-pending { color:#43553b; }
+.public-interface .jk-motion-loading { display:grid; gap:12px; padding:22px 0; }
+.public-interface .jk-motion-loading > span { color:var(--muted,#63705f); font-size:13px; }
+.public-interface .jk-motion-loading-rail { width:min(100%,180px); height:3px; border-radius:99px; background:#e3e9df; overflow:hidden; }
+.public-interface .jk-motion-loading-rail i { display:block; height:100%; width:38%; background:var(--jk-accent); border-radius:inherit; }
+.public-interface .result-count strong { display:inline-block; font-variant-numeric:tabular-nums; }
+/* Focus remains visible without movement. */
+.public-interface :is(.global-search,.explore-search-panel):focus-within { border-color:#8da57d; box-shadow:0 0 0 3px #8da57d25; }
+.public-interface :is(.global-search,.explore-search-panel):focus-within :is(.global-search-submit,.explore-search-icon) { color:#435d38; }
+.public-interface .task-check:has(input:focus-visible) .custom-check { outline:2px solid #526747; outline-offset:2px; }
+/* No lift on generic controls/cards. Intent is expressed with contact, ink, outline. */
+.public-interface :is(.button,.opportunity-card,.kj-card,.playbook-card):hover,
+.public-interface .explore-grid-with-posters .explore-grid-tile:hover,
+.public-interface .dashboard-page .home-guide-panel:hover { transform:none; }
+@media (max-width:600px) {
+  .public-interface .jk-motion-trace { width:46%; opacity:.35; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Brand signature, only on mount. Never hide headline or interactive content. */
+  .public-interface .jk-motion-trail { stroke-dasharray:1; animation:jk-trace 1000ms var(--jk-settle) both; }
+  .public-interface .jk-motion-trace-points { animation:jk-ink 400ms var(--jk-direct) 240ms both; }
+  @keyframes jk-trace { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
+  @keyframes jk-ink { from { opacity:.15; } to { opacity:.85; } }
+  /* Intent feedback: no jump on hover, subtle compression on press. */
+  .public-interface :is(.button,.mini-icon-button,.icon-button,.choice-chip,.team-choice,.filter-toggle,.view-switch button,.workspace-tabs button,.home-lomba-arrow,.kj-carousel-dots button,.detail-share-button) {
+    transition:scale var(--jk-micro) var(--jk-settle), background-color var(--jk-response) var(--jk-direct), color var(--jk-micro), border-color var(--jk-response), box-shadow var(--jk-response);
+  }
+  .public-interface :is(.button,.mini-icon-button,.icon-button,.choice-chip,.team-choice,.filter-toggle,.view-switch button,.workspace-tabs button,.home-lomba-arrow,.kj-carousel-dots button,.detail-share-button):not(:disabled):active { scale:.96; }
+  .public-interface .dashboard-page .home-hero .hero-actions .button:active { transform:none; }
+  .public-interface .mini-icon-button > svg { transition:scale var(--jk-response) var(--jk-settle), fill var(--jk-response), color var(--jk-micro); }
+  .public-interface .card-action-check { animation:jk-stamp 220ms var(--jk-settle); }
+  .public-interface .saved-feedback { animation:jk-ack 260ms var(--jk-settle); }
+  .public-interface .nav-count { animation:jk-stamp 240ms var(--jk-settle); }
+  @keyframes jk-stamp { 0% { scale:.75; opacity:.5; } 65% { scale:1.1; opacity:1; } 100% { scale:1; opacity:1; } }
+  @keyframes jk-ack { from { opacity:.6; translate:0 4px; } to { opacity:1; translate:0 0; } }
+  /* The active menu leaves a short ink mark; no moving highlight across unrelated links. */
+  .public-interface .nav-link.active { box-shadow:none; }
+  .public-interface .nav-link.active::before { content:""; position:absolute; left:0; top:7px; bottom:7px; width:2px; border-radius:99px; background:#6d8357; animation:jk-nav-ink 280ms var(--jk-settle); pointer-events:none; }
+  @keyframes jk-nav-ink { from { scale:1 .25; opacity:.35; } to { scale:1 1; opacity:1; } }
+  /* Search focus: icon aligns with a short underline, no expansion or content shift. */
+  .public-interface .explore-search-panel::after { content:""; position:absolute; bottom:0; left:15px; width:min(28%,140px); height:2px; border-radius:99px; background:#728d60; transform-origin:left; scale:0 1; transition:scale 300ms var(--jk-settle); pointer-events:none; }
+  .public-interface .explore-search-panel:focus-within::after { scale:1 1; }
+  .public-interface :is(.global-search,.explore-search-panel) { transition:border-color var(--jk-response),box-shadow var(--jk-response); }
+  .public-interface :is(.global-search-submit,.explore-search-icon) svg { transition:scale var(--jk-response) var(--jk-settle), rotate var(--jk-response) var(--jk-settle); }
+  .public-interface :is(.global-search,.explore-search-panel):focus-within :is(.global-search-submit,.explore-search-icon) svg { scale:1.1; rotate:-8deg; }
+  .public-interface .filter-toggle svg { transition:rotate var(--jk-response) var(--jk-settle); }
+  .public-interface .filter-toggle[aria-expanded="true"] svg { rotate:90deg; }
+  .public-interface .filter-drawer:not([hidden]) { animation:jk-panel-in var(--jk-reveal) var(--jk-settle); }
+  .public-interface .evidence-details[open] .evidence-box { animation:jk-panel-in var(--jk-reveal) var(--jk-settle); }
+  .public-interface .mobile-scrim { animation:jk-scrim 180ms var(--jk-direct); }
+  .public-interface .mobile-sidebar { transition:transform 280ms var(--jk-settle), visibility 280ms; }
+  @keyframes jk-panel-in { from { opacity:.68; translate:0 -4px; } to { opacity:1; translate:0 0; } }
+  @keyframes jk-scrim { from { opacity:0; } to { opacity:1; } }
+  /* Checklist: state drives the drawing and exact progress, not click simulations. */
+  .public-interface .task-check .custom-check { transition:background-color 160ms,border-color 160ms,scale 160ms var(--jk-settle); }
+  .public-interface .task-check:active .custom-check { scale:.88; }
+  .public-interface .task-check .custom-check svg path { stroke-dasharray:24; stroke-dashoffset:24; transition:stroke-dashoffset 230ms var(--jk-settle); }
+  .public-interface .task-check.done .custom-check svg path { stroke-dashoffset:0; }
+  .public-interface .progress-line > span { transition:width 320ms var(--jk-settle); }
+  .public-interface .workspace-progress progress::-webkit-progress-value { transition:width 320ms var(--jk-settle); }
+  .public-interface .choice-chip.selected > svg { animation:jk-stamp 210ms var(--jk-settle); }
+  /* Card hover: visual focus without moving the card or changing its hit target. */
+  .public-interface :is(.opportunity-card,.explore-grid-tile,.kj-card,.playbook-card) { transition:box-shadow 240ms,border-color 240ms; }
+  .public-interface .opportunity-hit-link::before { content:""; position:absolute; pointer-events:none; inset:3px; border:1px solid #829a6c; border-radius:inherit; opacity:0; transition:opacity 180ms; }
+  .public-interface .opportunity-hit-link:focus-visible::before { opacity:1; }
+  .public-interface :is(.section-link,.hero-text-link,.sidebar-about) svg { transition:translate var(--jk-response) var(--jk-settle); }
+  @media (hover:hover) and (pointer:fine) {
+    .public-interface .opportunity-hit-link:hover::before { opacity:.65; }
+    .public-interface :is(.section-link,.hero-text-link,.sidebar-about):hover svg { translate:3px 0; }
+    .public-interface .nav-link:hover > svg { translate:1px 0; }
+  }
+  .public-interface .nav-link > svg { transition:translate var(--jk-response) var(--jk-settle),color var(--jk-micro); }
+  /* Loading is indeterminate only while the real request is pending. Delay only visibility. */
+  .public-interface .jk-motion-pending[data-pending="true"] { animation:jk-pending-visible 1ms linear 160ms both; }
+  .public-interface .jk-motion-pending[data-pending="true"] i,.public-interface .jk-motion-loading-rail i { animation:jk-travel 950ms cubic-bezier(.5,0,.5,1) infinite; }
+  @keyframes jk-pending-visible { from { opacity:0; } to { opacity:1; } }
+  @keyframes jk-travel { from { translate:-105% 0; } to { translate:270% 0; } }
+}
+/* Motion-reduced preference: all new animation optional, keep the status cues static.
+   Do not touch admin styles, fixed dialogs, or the navigation scroll coordinator. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior:auto; }
+  .public-interface :is(.button,.mini-icon-button,.icon-button,.choice-chip,.team-choice,.filter-toggle,.view-switch button,.workspace-tabs button,.home-lomba-arrow,.kj-carousel-dots button,.detail-share-button,.nav-link,.opportunity-card,.explore-grid-tile,.kj-card,.playbook-card,.mobile-sidebar,.mobile-scrim,.toggle,.toggle i,.home-guide-panel) { transition:none; animation:none; }
+  .public-interface :is(.button,.mini-icon-button,.icon-button,.choice-chip,.team-choice,.filter-toggle,.view-switch button,.workspace-tabs button,.home-lomba-arrow,.detail-share-button):active { scale:1; }
+  .public-interface .dashboard-page .home-hero .hero-actions .button:active { transform:none; }
+}
+@media print { .public-interface .jk-motion-trace,.public-interface .jk-motion-pending { display:none!important; } }
+
+/* Chapter transition: a white paper veil, a folded folio and the j. route mark.
+   DOM overlay is decorative, never delays router, never receives input. */
+.jk-journey[hidden] { display:none!important; }
+.jk-journey { position:fixed; inset:0; z-index:2147482000; overflow:hidden; isolation:isolate; pointer-events:none; background:#fff; display:grid; place-items:center; color:#29382f; font-family:inherit; }
+.jk-journey[data-phase=cover] { animation:jk-sheet-in 150ms cubic-bezier(.25,.8,.3,1) both; }
+.jk-journey[data-phase=reveal] { animation:jk-sheet-out 210ms cubic-bezier(.22,1,.36,1) both; }
+.jk-journey-shadow { position:absolute; inset:-10%; background:linear-gradient(125deg,transparent 30%,#29382f20 48%,#29382f06 55%,transparent 70%); transform:translateX(110%); animation:jk-shadow-sweep 410ms cubic-bezier(.22,1,.36,1) both; }
+.jk-journey-center { position:relative; display:grid; justify-items:center; gap:7px; width:min(85vw,300px); }
+.jk-journey-mark { width:104px;height:104px; overflow:visible; }
+.jk-j-paper-back { fill:#dfe8d8; stroke:#9bab91; stroke-width:1; transform-origin:61px 55px; animation:jk-folio-back 440ms cubic-bezier(.22,1,.36,1) both; }
+.jk-j-paper { fill:#29382f; stroke:#29382f;stroke-width:1; transform-origin:54px 57px; animation:jk-folio-front 400ms cubic-bezier(.22,1,.36,1) both; }
+.jk-j-route { stroke:#e1ecd4; stroke-width:6; stroke-dasharray:1; stroke-dashoffset:0; animation:jk-j-draw 560ms cubic-bezier(.22,1,.36,1) both; }
+.jk-j-point { fill:#c0d4ac; }
+.jk-j-orbit { stroke:#8ca27a; stroke-width:1.2; stroke-dasharray:.15 .85; animation:jk-orbit 1.15s linear infinite; }
+.jk-journey-word { font-size:23px; font-weight:750; letter-spacing:-1.4px; line-height:1; }
+.jk-journey-word span { color:#8ca27a; }
+.jk-journey-label { font-size:12px; letter-spacing:.055em; color:#687765; }
+.jk-journey-thread { width:64px; height:2px; background:#e6ebe1; border-radius:4px; overflow:hidden; margin-top:7px; }
+.jk-journey-thread i { display:block;width:42%;height:100%;background:#859d74;animation:jk-travel 1.15s cubic-bezier(.5,0,.5,1) infinite; }
+@keyframes jk-sheet-in { from{opacity:0}to{opacity:1} }
+@keyframes jk-sheet-out { from{opacity:1}to{opacity:0} }
+@keyframes jk-shadow-sweep { from{transform:translateX(-110%)}to{transform:translateX(110%)} }
+@keyframes jk-folio-back { from{opacity:0; transform:translate(-7px,4px) rotate(-12deg)}to{opacity:1; transform:rotate(12deg)} }
+@keyframes jk-folio-front { from{opacity:.5;transform:scale(.78) rotate(-7deg)}to{opacity:1;transform:scale(1) rotate(0)} }
+@keyframes jk-j-draw { from{stroke-dashoffset:1}to{stroke-dashoffset:0} }
+@keyframes jk-orbit { from{stroke-dashoffset:1}to{stroke-dashoffset:0} }
+/* State confirmation tokens; their fixed coordinates do not alter layout. */
+.jk-action-token { position:fixed; z-index:2147481000; display:grid;place-items:center; width:36px;height:36px;border-radius:10px;background:#e8efe1;color:#405a37; border:1px solid #a7b99b; box-shadow:0 4px 15px #29382f26; pointer-events:none; }
+.jk-action-token[data-kind=compare]{background:#29382f;color:#eff5e9;border-color:#29382f;}
+.jk-action-token svg { width:22px;height:22px; }
+.jk-action-receipt { position:fixed; z-index:2147481001; pointer-events:none; background:#29382f;color:#fff; padding:8px 12px; border-radius:8px; box-shadow:0 5px 15px #29382f25; font-size:12px; font-weight:600; max-width:calc(100vw - 24px); white-space:nowrap; }
+@media(prefers-reduced-motion:no-preference){
+ .public-interface .choice-chip.selected{box-shadow:inset 0 -2px #7b9668;}
+ .public-interface .filter-toggle[aria-expanded=true]{box-shadow:inset 0 -2px #78936a;}
+ .public-interface .task-check.done .custom-check{animation:jk-check-seal 320ms cubic-bezier(.22,1,.36,1);}
+ @keyframes jk-check-seal{0%{box-shadow:0 0 0 0 #829b70aa}100%{box-shadow:0 0 0 8px #829b7000}}
+ .public-interface .progress-line:has(>span[style*="100%"]) >span{animation:jk-finish-ink 500ms ease-out;}
+ @keyframes jk-finish-ink{from{filter:brightness(1.35)}to{filter:brightness(1)}}
+ .public-interface .view-switch button.active{animation:jk-view-lock 280ms cubic-bezier(.22,1,.36,1);}
+ @keyframes jk-view-lock{from{box-shadow:inset 0 0 0 2px #8da57d}to{box-shadow:inset 0 0 0 0 transparent}}
+}
+@media(prefers-reduced-motion:reduce){.jk-journey,.jk-action-token,.jk-action-receipt{display:none!important;}.jk-journey *{animation:none!important;}}
+/* Three aligned folio slots visualize the existing limit without changing it. */
+.public-interface .compare-toolbar .jk-compare-slots{display:inline-flex;align-items:center;gap:4px;margin-inline:8px;vertical-align:middle;}
+.public-interface .jk-compare-slots i{display:block;width:11px;height:15px;border:1px solid #a5b39b;border-radius:3px;background:transparent;}
+.public-interface .jk-compare-slots i[data-filled=true]{background:#718a61;border-color:#718a61;}
+@media(prefers-reduced-motion:no-preference){
+ .public-interface .jk-compare-slots i{transition:background-color 180ms,border-color 180ms,transform 180ms;}
+ .public-interface .jk-compare-slots i[data-filled=true]{animation:jk-slot-in 310ms cubic-bezier(.22,1,.36,1) both;}
+ @keyframes jk-slot-in{from{transform:translateY(-4px) scale(.75);opacity:.4}to{transform:none;opacity:1}}
+ .public-interface .explore-search-panel:focus-within::after{width:calc(100% - 30px);background:linear-gradient(90deg,#536c47,#a9bd97,transparent);}
+ .public-interface .filter-drawer:not([hidden]){animation:jk-fold-open 260ms cubic-bezier(.22,1,.36,1);transform-origin:top center;}
+ @keyframes jk-fold-open{from{opacity:.5;clip-path:inset(0 0 24% 0 round 8px);transform:translateY(-5px)}to{opacity:1;clip-path:inset(0 0 0 0 round 8px);transform:none}}
+ .public-interface .evidence-details[open] .evidence-box{animation:jk-fold-open 260ms cubic-bezier(.22,1,.36,1);}
+ .public-interface .saved-feedback{animation:jk-confirm-ink 360ms cubic-bezier(.22,1,.36,1);}
+ @keyframes jk-confirm-ink{from{opacity:0;clip-path:inset(0 100% 0 0 round 5px)}to{opacity:1;clip-path:inset(0 0 0 0 round 5px)}}
+ .public-interface .choice-chip.selected{animation:jk-view-lock 280ms cubic-bezier(.22,1,.36,1);}
+}
+
+/* Lembar Jejak: visual refinement. Preserve all routes and native controls. */
+.public-interface .jk-nav-section .second-label { margin-top:12px; }
+.public-interface .jk-nav-section + .jk-nav-section { border-top:1px solid #dfe5da; margin-top:8px; }
+.public-interface .jk-nav-section + .jk-nav-section .sidebar-section-label { margin-top:8px; }
+@media(max-height:760px){.public-interface .jk-nav-section + .jk-nav-section{margin-top:5px}.public-interface .jk-nav-section + .jk-nav-section .sidebar-section-label{margin-top:5px}}
+.public-interface .jk-site-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 18px; font:500 11px/1.5 'DM Sans',sans-serif; color:#66725f; border-top:1px solid var(--line,#dce3d7); margin-top:55px; padding:18px 0 25px; }
+.public-interface .jk-footer-meta,.public-interface .jk-footer-tools { display:flex; align-items:center; flex-wrap:wrap; gap:4px 14px; min-width:0; }
+.public-interface .jk-footer-meta > span { display:inline; }
+.public-interface .jk-site-footer a,.public-interface .jk-footer-tools > button,.public-interface .jk-footer-tools > span > button { font:inherit; color:inherit; text-decoration:none; padding:6px 0; border:0; background:none; }
+.public-interface .jk-footer-tools > span { font:inherit; }
+.public-interface .jk-site-footer :is(a,button):hover { text-decoration:underline; text-underline-offset:3px; }
+@media(max-width:600px){.public-interface .jk-site-footer{align-items:flex-start;justify-content:flex-start;gap:2px 12px;margin-top:34px;padding:12px 0 20px}.public-interface .jk-footer-meta,.public-interface .jk-footer-tools{width:100%;gap:2px 14px}.public-interface .jk-site-footer :is(.jk-footer-meta>a,.jk-footer-tools>button,.jk-footer-tools>span>button){min-height:32px;display:inline-flex;align-items:center}}
+/* Waypoints are tied to actual segment endpoints; the route settles after about 2.85 seconds, including a short entrance delay. */
+.public-interface .jk-motion-trace-points { opacity:.95; }
+@media(prefers-reduced-motion:no-preference){
+ .public-interface .jk-motion-trail { animation:jk-trace var(--leg-time,800ms) cubic-bezier(.45,.08,.55,.92) var(--leg-delay,200ms) both; }
+ .public-interface .jk-motion-trail[data-leg="1"]{--leg-time:850ms;--leg-delay:200ms}
+ .public-interface .jk-motion-trail[data-leg="2"]{--leg-time:560ms;--leg-delay:1050ms}
+ .public-interface .jk-motion-trail[data-leg="3"]{--leg-time:1000ms;--leg-delay:1610ms}
+ .public-interface .jk-motion-trace-points{animation:none}
+ .public-interface .jk-trace-waypoint{transform-box:fill-box;transform-origin:center;animation:jk-waypoint 240ms var(--jk-settle) var(--point-delay,200ms) both}
+ .public-interface .jk-trace-waypoint[data-point="2"]{--point-delay:1050ms}
+ .public-interface .jk-trace-waypoint[data-point="3"]{--point-delay:1610ms}
+ .public-interface .jk-trace-waypoint[data-point="4"]{--point-delay:2610ms}
+ @keyframes jk-waypoint{0%{opacity:0;scale:.5}65%{opacity:1;scale:1.15}100%{opacity:1;scale:1}}
+}
+.jk-action-release{position:fixed;z-index:2147481000;width:36px;height:36px;border:1.5px solid #91a287;border-radius:10px;pointer-events:none;box-sizing:border-box}
+/* Checklist: a small, contained finish stamp rather than a full-screen celebration. */
+.public-interface .jk-checklist-announcement:empty { min-height:0; }
+.public-interface .jk-checklist-milestone{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:10px;margin:10px 0 12px;padding:11px 12px;border:1px solid #d1dfc8;background:#eef3e9;color:#3e5937;border-radius:8px;min-width:0}
+.public-interface .jk-checklist-milestone>svg{flex:none}
+.public-interface .jk-checklist-milestone>div{display:grid;gap:3px;min-width:0}
+.public-interface .jk-checklist-milestone strong{font-size:13px;line-height:1.4}
+.public-interface .jk-checklist-milestone div>span{font-size:12px;line-height:1.45;color:#56684e}
+.jk-milestone-burst{position:absolute;left:22px;top:50%;width:0;height:0;pointer-events:none;z-index:2}
+.jk-milestone-burst i{position:absolute;width:5px;height:8px;border-radius:2px;background:#8ea87b;opacity:0}
+.jk-milestone-burst i:nth-child(3n){background:#bd9d5c;border-radius:50%;height:5px}
+.jk-milestone-burst i:nth-child(3n+1){background:#53784b}
+@media(prefers-reduced-motion:no-preference){.jk-milestone-burst i{animation:jk-milestone-petal 700ms cubic-bezier(.18,.75,.35,1) var(--lag) both}@keyframes jk-milestone-petal{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}78%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--turn)) scale(.55)}}}
+@media(prefers-reduced-motion:reduce){.jk-milestone-burst,.jk-action-release{display:none!important}}
+/* Make comparison actions visually distinct, without altering horizontal table behavior. */
+.public-interface .compare-column-head button{border:1px solid #dde4d7;background:#f5f7f2;color:#56634f;border-radius:7px;padding:6px 10px;min-height:36px;justify-content:center}
+.public-interface .compare-column-head button:hover{color:#8c4d44;background:#faf3ef;border-color:#e4d4ca}
+.public-interface .compare-toolbar>div{gap:6px}
+.public-interface .compare-toolbar .jk-compare-slots{margin-inline:0}
+.public-interface .compare-table td+td{border-left:1px solid #e5e9e0}
+@media(max-width:700px){.public-interface .compare-column-head button{min-height:44px;padding:6px 8px}.public-interface .compare-table tbody th{background:#e9eee4;color:#3b5133}}
+/* Native select retains keyboard, form state and OS fallback. Modern Chrome can style the actual picker. */
+.public-interface .profile-page :is(.form-grid,.team-size-field) select{background-color:#fbfcfa;border-color:#d8e0d2;border-radius:9px;min-height:46px;padding-inline:12px;font-size:14px;cursor:pointer;line-height:1.4}
+.public-interface .profile-page :is(.form-grid,.team-size-field) select:focus-visible{outline:2px solid #8ca27e;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){.public-interface .profile-page :is(.form-grid,.team-size-field) select{transition:border-color 180ms,box-shadow 180ms}}
+@supports (appearance:base-select){
+ .public-interface .profile-page :is(.form-grid,.team-size-field) select,.public-interface .profile-page :is(.form-grid,.team-size-field) select::picker(select){appearance:base-select}
+ .public-interface .profile-page :is(.form-grid,.team-size-field) select{display:flex;align-items:center;gap:8px}
+ .public-interface .profile-page :is(.form-grid,.team-size-field) select::picker-icon{color:#627b56;margin-inline-start:auto;flex:none}
+ .public-interface .profile-page :is(.form-grid,.team-size-field) select:open{border-color:#8ca27e;box-shadow:0 0 0 3px #8ca27e20}
+ .public-interface .profile-page :is(.form-grid,.team-size-field) select::picker(select){background:#fff;color:#394636;border:1px solid #d2ddca;border-radius:12px;padding:5px;box-shadow:0 12px 32px #29382f22;max-height:min(320px,55dvh);overflow:auto;margin-block:5px;min-width:anchor-size(width);max-width:calc(100vw - 24px);position-try-fallbacks:flip-block}
+ .public-interface .profile-page select option{display:flex;align-items:center;gap:8px;padding:10px 11px;min-height:42px;line-height:1.35;border-radius:7px;font-size:14px;white-space:normal}
+ .public-interface .profile-page select option:checked{background:#e8efe2;color:#3e5937;font-weight:600}
+ .public-interface .profile-page select option:hover,.public-interface .profile-page select option:focus-visible{background:#f0f4ec;outline:1px solid #bdcbb4;outline-offset:-1px}
+ .public-interface .profile-page select option::checkmark{order:1;margin-inline-start:auto;color:#52704b}
+ @media(prefers-reduced-motion:no-preference){
+  .public-interface .profile-page :is(.form-grid,.team-size-field) select::picker(select){opacity:0;translate:0 -5px;transition:opacity 180ms,translate 220ms var(--jk-settle),display 220ms allow-discrete,overlay 220ms allow-discrete}
+  .public-interface .profile-page :is(.form-grid,.team-size-field) select:open::picker(select){opacity:1;translate:0 0}
+  @starting-style{.public-interface .profile-page :is(.form-grid,.team-size-field) select:open::picker(select){opacity:0;translate:0 -5px}}
+  .public-interface .profile-page select::picker-icon{transition:rotate 220ms var(--jk-settle)}
+  .public-interface .profile-page select:open::picker-icon{rotate:180deg}
+ }
+}
+
+:is(.site-footer,.jk-site-footer) .jk-footer-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.public-interface .jk-footer-tools > span > span {font:400 13px/1.5 'DM Sans',sans-serif;}

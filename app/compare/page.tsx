@@ -2,7 +2,7 @@
 import {hasUnrepresentedD4} from "@/lib/opportunity-evidence";
 import {formatTeam} from "@/lib/team-size";
 
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
 import type { CSSProperties } from "react";
 import { useApp } from "@/components/app-provider";
 import type { Competition } from "@/lib/types";
@@ -29,7 +29,7 @@ export default function ComparePage() {
 
   return <div className="page-stack page-compact compare-page"><PageHeading title="Bandingkan" description="Bandingkan persyaratan, biaya, dan tenggat."/>
     {!hydrated ? <p role="status" className="small-muted">Memuat pilihan...</p> : catalogMode === "unavailable" ? <p role="status" className="small-muted">Katalog belum dapat dimuat. Pilihanmu tetap tersimpan. Coba muat ulang halaman.</p> : selected.length === 0 ? <EmptyState icon="layers" title="Belum ada lomba yang dipilih" description="Pilih maksimal tiga lomba melalui kartu atau halaman detail." action={<Link href="/explore" className="button button-primary button-sm">Cari Lomba</Link>}/> : <>
-      <div className="compare-toolbar"><div><strong>{selected.length} dari 3 lomba dipilih</strong>{catalogMode === "demo" && <span>Data contoh</span>}</div>{selected.length < 3 && <Link href="/explore" className="button button-secondary button-sm">Tambah pilihan <Icon name="plus" size={14}/></Link>}</div>
+      <div className="compare-toolbar"><div><strong>{selected.length} dari 3 lomba dipilih</strong><span className="jk-compare-slots" aria-hidden="true">{[0,1,2].map(i=><i key={i} data-filled={i<selected.length?"true":"false"}/>)}</span>{catalogMode === "demo" && <span>Data contoh</span>}</div>{selected.length < 3 && <Link href="/explore" className="button button-secondary button-sm">Tambah pilihan <Icon name="plus" size={14}/></Link>}</div>
       {selected.length === 3 && <p className="compare-scroll-hint">Geser tabel untuk melihat semua lomba.</p>}
       <div className="compare-table-wrap panel" role="region" aria-label="Tabel perbandingan lomba" tabIndex={0}><table className="compare-table" data-count={selected.length} role="table" aria-label="Perbandingan lomba" style={{ "--compare-columns": selected.length } as CSSProperties}><thead role="rowgroup"><tr role="row"><th className="compare-label-column" scope="col" role="columnheader">Aspek perbandingan</th>{selected.map((item) => <th key={item.id} scope="col" role="columnheader"><div className="compare-column-head"><div className="eyebrow">{item.category}</div><Link href={`/opportunities/${item.slug}`}><strong>{item.title}</strong></Link><button aria-label={`Hapus ${item.title} dari perbandingan`} onClick={() => toggleCompare(item.id)}><Icon name="close" size={13}/> Hapus</button></div></th>)}</tr></thead><tbody role="rowgroup">{rows.map((row, index) => <tr key={row.label} role="row"><th scope="row" role="rowheader">{row.label}</th>{selected.map((item) => <td role="cell" key={`${item.id}-${row.label}`} className={index === 0 ? "compare-highlight" : ""}>{row.get(item)}</td>)}</tr>)}</tbody></table></div>
       

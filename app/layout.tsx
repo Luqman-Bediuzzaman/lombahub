@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 import "./kisah-juara/visual-kisah.css";
 import "./public-discovery.css";
+import "../motion/motion.css";
 import { AppProvider } from "@/components/app-provider";
 import { AppFrame } from "@/components/app-frame";
 import { publicFieldRegistry } from "@/lib/editorial/field-store";

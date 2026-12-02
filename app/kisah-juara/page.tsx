@@ -1,6 +1,6 @@
 import {publicFieldRegistry} from "@/lib/editorial/field-store";
 import { publicStories } from "@/lib/editorial/store";
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
 import type { Metadata } from "next";
 import { Icon } from "@/components/icons";
 import { StoryHome } from "@/components/stories/story-home";

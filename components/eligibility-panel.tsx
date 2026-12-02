@@ -1,7 +1,7 @@
 import {isCoverageGap,isPlaceholderSource} from "@/lib/opportunity-evidence";
 import {hasBudgetAnswer,hasTeamAnswer} from "@/lib/profile-context";
 import {teamBounds} from "@/lib/team-size";
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { assessEligibility } from "@/lib/eligibility";
 import type { Competition, UserProfile } from "@/lib/types";
 import { Badge } from "@/components/ui";

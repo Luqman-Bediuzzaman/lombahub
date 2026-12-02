@@ -1,6 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
+import { LinkPendingCue } from "@/motion/PendingCue";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { getPublicStories, isSampleCollection, type WinnerStory } from "@/lib/stories";
@@ -222,6 +223,7 @@ export function StoryHome({stories = getPublicStories().slice(0, 5), archive = f
                 aria-hidden={clone ? true : undefined}
               >
                 <Link href={`/kisah-juara/${story.slug}`} className="kj-carousel-story" tabIndex={clone ? -1 : undefined} aria-label={`Baca kisah: ${story.title}`} draggable={false}>
+                  <LinkPendingCue/>
                   <div className="kj-carousel-visual">
                     <StoryCover story={story} size="feature"/>
                   </div>

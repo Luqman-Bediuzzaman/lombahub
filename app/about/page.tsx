@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { PageHeading, Badge } from "@/components/ui";
 import { ParticipationSteps } from "@/components/participation-steps";
 

@@ -25,10 +25,11 @@ Module._load=function(name,...args){
  if(name==='server-only') return {};
  if(name.endsWith('.module.css')) return new Proxy({},{get:(_target,key)=>key==='__esModule'?false:String(key)});
  if(name==='node:sqlite'){const sqlite=oldLoad.call(this,name,...args);return {...sqlite,DatabaseSync:class extends sqlite.DatabaseSync{constructor(...params){super(...params);openDatabases.add(this);}close(){openDatabases.delete(this);return super.close();}}};}
- if(name==='react'&&providerHooks) return Object.assign(providerHooks,{Component:class AuditComponent{constructor(props){this.props=props;}}});
+ if(name==='react'&&providerHooks) return Object.assign(providerHooks,{useTransition:()=>[false,fn=>fn()],Component:class AuditComponent{constructor(props){this.props=props;}}});
  if(name==='react') return {Component:class AuditComponent{constructor(props){this.props=props;}},cache:fn=>fn,useMemo:fn=>fn(),useLayoutEffect:()=>{},useState:init=>{const i=hookIndex++;if(!(i in hookValues))hookValues[i]=init;return [hookValues[i],v=>{hookValues[i]=typeof v==='function'?v(hookValues[i]):v;}];}};
  if(name==='react/jsx-runtime') return {jsx,jsxs:jsx,Fragment:Symbol.for('audit.fragment')};
- if(name==='next/link'||name==='next/image') return ()=>null;
+ if(name==='next/link') return Object.assign(()=>null,{useLinkStatus:()=>({pending:false})});
+ if(name==='next/image') return ()=>null;
  if(name==='next/server') return {NextResponse:{json:(value,opts)=>({value,status:opts?.status??200})}};
  if(name==='next/headers') return {cookies:async()=>({set:(_k,v)=>{token=v},get:()=>token?{value:token}:undefined,delete:()=>{token=undefined}})};
  if(name==='next/navigation') return {redirect:()=>{redirects++;throw Error('TEST_REDIRECT')},usePathname:()=>auditPath,useRouter:()=>auditRouter};
@@ -39,7 +40,7 @@ require.extensions['.ts']=require.extensions['.tsx']=function(module,file){const
 (async()=>{
  await check('Syntax TS/TSX + local imports',()=>{
   let count=0,imports=0;
-  for(const f of ['app','components','lib'].flatMap(x=>walk(path.join(root,x))).filter(f=>/\.tsx?$/.test(f))){
+  for(const f of ['app','components','lib','motion'].flatMap(x=>walk(path.join(root,x))).filter(f=>/\.tsx?$/.test(f))){
    const s=fs.readFileSync(f,'utf8'); const sf=ts.createSourceFile(f,s,ts.ScriptTarget.Latest,true,f.endsWith('.tsx')?ts.ScriptKind.TSX:ts.ScriptKind.TS);
    assert.equal(sf.parseDiagnostics.length,0,f);count++;
    const checkImport=v=>{if(v.startsWith('@/')||v.startsWith('.')){const target=v.startsWith('@/')?path.join(root,v.slice(2)):path.resolve(path.dirname(f),v);assert(existsModule(target),f+': '+v);imports++;}};

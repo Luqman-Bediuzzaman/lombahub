@@ -1,11 +1,13 @@
 "use client";
 
-import Link from "next/link";
+import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { useMemo } from "react";
 import { useSessionValue } from "@/components/use-session-value";
 import { useApp } from "@/components/app-provider";
 import { EmptyState, PageHeading } from "@/components/ui";
 import { Icon } from "@/components/icons";
+import { ChecklistMilestone } from "@/motion/ChecklistMilestone";
+import { checklistCompletionCue } from "@/motion/cues";
 import { formatDate } from "@/lib/eligibility";
 import type { WorkspaceStatus } from "@/lib/types";
 
@@ -31,7 +33,7 @@ export default function WorkspacePage() {
       const tasks = competition.checklistItems ?? competition.checklist.map(title=>({id:title,title,mandatory:false,detail:"",sourceId:""}));
       const done = tasks.filter(task => entry.checklist[task.id]).length;
       return <article className="workspace-item panel" key={entry.competitionId}><div className="workspace-item-head"><div className="workspace-item-category"><div><div className="eyebrow">{competition.category}</div><Link href={`/opportunities/${competition.slug}`}><h3>{competition.title}</h3></Link><span className="small-muted">Daftar s/d {formatDate(competition.deadline)}</span></div></div><div className="workspace-item-controls"><select aria-label="Ubah status persiapan" value={entry.status} onChange={(e) => updateStatus(entry.competitionId, e.target.value as WorkspaceStatus)}>{statusOrder.map((status) => <option key={status} value={status}>{statusLabels[status]}</option>)}</select><button className="mini-icon-button" onClick={() => removeFromWorkspace(entry.competitionId)} aria-label="Hapus dari daftar tersimpan"><Icon name="trash" size={15}/></button></div></div>
-        <div className="workspace-item-body"><div className="workspace-checklist"><div className="workspace-subheading"><strong>Daftar persiapan</strong>{tasks.length > 0 && <span>{done}/{tasks.length} selesai</span>}</div>{tasks.length > 0 ? <><div className="progress-line"><span style={{ width: `${done / tasks.length * 100}%` }}/></div><div className="task-grid">{tasks.map((task) => <label key={task.id} className={`task-check ${entry.checklist[task.id] ? "done" : ""}`}><input type="checkbox" checked={Boolean(entry.checklist[task.id])} onChange={() => toggleChecklist(entry.competitionId, task.id)}/><span className="custom-check"><Icon name="check" size={11}/></span>{task.title}</label>)}</div></> : <p className="small-muted">Belum ada langkah persiapan.</p>}</div><div className="workspace-notes"><label htmlFor={`notes-${entry.competitionId}`}>Catatan pribadi</label><textarea id={`notes-${entry.competitionId}`} value={entry.notes} onChange={(e) => updateNotes(entry.competitionId, e.target.value)} placeholder="Tulis catatan..."/></div></div>
+        <div className="workspace-item-body"><div className="workspace-checklist" data-checklist-done={done} data-checklist-total={tasks.length} data-checklist-key={JSON.stringify(tasks.map(task=>task.id))}><div className="workspace-subheading"><strong>Daftar persiapan</strong>{tasks.length > 0 && <span>{done}/{tasks.length} selesai</span>}</div>{tasks.length > 0 ? <><div className="progress-line"><span style={{ width: `${done / tasks.length * 100}%` }}/></div><ChecklistMilestone done={done} total={tasks.length}/><div className="task-grid">{tasks.map((task) => <label key={task.id} className={`task-check ${entry.checklist[task.id] ? "done" : ""}`}><input type="checkbox" checked={Boolean(entry.checklist[task.id])} onChange={(event) => { const root=event.currentTarget.closest(".workspace-checklist"); const checked=event.currentTarget.checked; toggleChecklist(entry.competitionId, task.id); if(checked) checklistCompletionCue(root,done,tasks.length); }}/><span className="custom-check"><Icon name="check" size={11}/></span>{task.title}</label>)}</div></> : <p className="small-muted">Belum ada langkah persiapan.</p>}</div><div className="workspace-notes"><label htmlFor={`notes-${entry.competitionId}`}>Catatan pribadi</label><textarea id={`notes-${entry.competitionId}`} value={entry.notes} onChange={(e) => updateNotes(entry.competitionId, e.target.value)} placeholder="Tulis catatan..."/></div></div>
       </article>;
     })}</div>}
     {enriched.length > 0 && <p className="workspace-storage-note">Catatan disimpan di browser ini.</p>}
