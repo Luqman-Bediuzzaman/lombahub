@@ -26,17 +26,4 @@
 .dialog .error { color:#982c25; overflow-wrap:anywhere; }
 .dialog button:disabled,.manual:disabled { opacity:.6; cursor:default; }
 @media(max-width:600px){.invitation{right:16px;bottom:16px;padding:17px;}.dialog{padding:17px;}.dialog .actions button{flex:1 1 auto;}}
-
-/* Motion: same timing language as public UI, no changes to survey state or timer. */
-@media (prefers-reduced-motion:no-preference) {
-  .invitation { animation:feedback-arrive 280ms cubic-bezier(.22,1,.36,1); }
-  .dialog[open] { animation:feedback-arrive 220ms cubic-bezier(.22,1,.36,1); }
-  .dialog[open]::backdrop { animation:feedback-backdrop 180ms ease-out; }
-  .option { transition:background-color 180ms,border-color 180ms; }
-  .option input { transition:scale 140ms cubic-bezier(.22,1,.36,1); }
-  .option:active input { scale:.87; }
-  .invitation button:not(:disabled),.dialog button:not(:disabled) { transition:scale 140ms cubic-bezier(.22,1,.36,1),background-color 180ms,border-color 180ms; }
-  .invitation button:not(:disabled):active,.dialog button:not(:disabled):active { scale:.97; }
-  @keyframes feedback-arrive { from { opacity:.7; translate:0 6px; } to { opacity:1; translate:0 0; } }
-  @keyframes feedback-backdrop { from { opacity:0; } to { opacity:1; } }
-}
+.dialog .description{background:#f2f5ee;padding:10px 12px;border-radius:8px;font-size:13px}.textInput{width:100%;font:inherit;padding:12px;border:1px solid #bdcbb6;border-radius:9px;color:#29382f;background:#fff}.scaleField{display:grid;gap:12px;border:0;padding:0;margin:0;min-width:0}.scaleGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(80px,100%),1fr));gap:7px}.scaleTile{position:relative;display:grid;text-align:center;justify-items:center;align-content:start;gap:6px;padding:12px 5px;border:1px solid #d6ded1;border-radius:10px;cursor:pointer;min-height:76px;overflow-wrap:anywhere}.scaleTile input{position:absolute;opacity:0;width:100%;height:100%;inset:0;cursor:pointer}.scaleTile:has(input:checked){background:#e7efe0;border-color:#67815b}.scaleTile:has(input:focus-visible){outline:2px solid #647c58;outline-offset:2px}.scaleTile strong{font-size:22px;color:#344c2d}.scaleTile span{font-size:12px;line-height:1.3}.scaleField input[type=range]{width:100%;accent-color:#647c58;min-height:32px;cursor:pointer}.scaleValue{padding:12px;text-align:center;color:#344c2d;font-size:20px;font-weight:650;background:#eef3e9;border-radius:10px}.scaleEnds{display:flex;justify-content:space-between;gap:15px;font-size:12px;color:#53634e}.scaleEnds span:last-child{text-align:right}.confirmScale{justify-self:center}.dialog .confirmScale{font-size:12px;min-height:36px}.dialog .scaleField span{display:initial}.scaleTile:has(input:checked){transition:background 180ms ease,border-color 180ms ease}@media(prefers-reduced-motion:reduce){.scaleTile{transition:none!important}}

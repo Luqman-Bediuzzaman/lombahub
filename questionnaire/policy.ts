@@ -5,7 +5,7 @@ export const SESSION_KEY='jejakarsa.feedback.session.v1';
 export const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export const publicPath=(p:string)=>p==='/'||/^\/(explore|workspace|compare|profile|about|kisah-juara|opportunities|playbook|bagikan-prestasi)(\/|$)/.test(p);
 export const safePath=(p:string)=>['/','/explore','/workspace','/compare','/about','/kisah-juara','/playbook'].includes(p);
-export type Campaign={id:string;title:string;question_version:number;active:boolean;created_at:string};
+export type Campaign={id:string;title:string;question_version:number;active:boolean;created_at:string;form_config?:import('./form-config').FormConfig|null;locked?:boolean};
 export type Participation={id:string;campaign_id:string;state:'offered'|'later'|'declined'|'submitted';offers:number;last_offer_at:string|null;updated_at:string;submitted_at:string|null;answers:import('./questions').Answers|null;source:'invite'|'manual'|null};
 export type Operation='status'|'offer'|'later'|'decline'|'submit';
 export type Result={outcome:'eligible'|'offered'|'wait'|'declined'|'submitted'|'inactive'|'limit'|'later'};

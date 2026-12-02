@@ -1,7 +1,7 @@
 // Versioned contract. Never change v1 keys or meanings after collecting responses.
 export const QUESTION_VERSION = 1;
 export const LIMIT_TEXT = 800;
-export type Question = { key:string; label:string; kind:'single'|'scale'|'multi'|'text'; options?:readonly string[]; required:boolean; exclusive?:string; optionalGroup?:boolean };
+export type Question = { key:string; label:string; kind:'single'|'scale'|'multi'|'text'|'short'|'dropdown'; options?:readonly string[]; required:boolean; exclusive?:string; optionalGroup?:boolean; scaleStart?:number; allowNA?:boolean; scaleStyle?:'slider'|'buttons' };
 const scale = (low:string, high:string, na=false) => [low,'2','3','4',high,...(na?['Belum menggunakan / tidak tahu']:[])];
 export const QUESTIONS: readonly Question[] = [
  {key:'purpose',label:'Apa tujuan utama kamu membuka Jejakarsa?',kind:'single',required:true,options:['Mencari informasi lomba','Menemukan lomba yang sesuai minat atau kemampuan','Memeriksa persyaratan lomba','Mencari inspirasi dari Kisah Juara','Sekadar melihat-lihat','Lainnya']},
@@ -17,15 +17,15 @@ export const QUESTIONS: readonly Question[] = [
  {key:'barriers',label:'Apa kesulitan utama ketika mencari atau memilih lomba?',kind:'multi',required:false,optionalGroup:true,options:['Informasi tersebar','Sulit menemukan bidang yang sesuai','Terlambat mengetahui informasi','Persyaratan sulit dipahami','Tidak yakin memenuhi persyaratan','Biaya','Mencari anggota tim','Waktu persiapan','Tidak ada kesulitan','Lainnya'],exclusive:'Tidak ada kesulitan'},
 ];
 export type Answers = Record<string,string|string[]|number>;
-export function choices(q:Question):readonly (string|number)[] {return q.kind==='scale'?[1,2,3,4,5,...(q.options!.length===6?['na']:[])]:q.options??[];}
-export function choiceLabel(q:Question,v:string|number):string {if(q.kind!=='scale')return String(v);return v==='na'?'Belum menggunakan / tidak tahu':v===1?'1 — '+q.options![0]:v===5?'5 — '+q.options![4]:String(v);}
+export function choices(q:Question):readonly (string|number)[] {return q.kind==='scale'?(q.scaleStart===undefined?[1,2,3,4,5,...(q.options!.length===6?['na']:[])]:[...Array.from({length:q.options!.length},(_,i)=>q.scaleStart!+i),...(q.allowNA?['na']:[])]):q.options??[];}
+export function choiceLabel(q:Question,v:string|number):string {if(q.kind!=='scale')return String(v);if(q.scaleStart!==undefined)return v==='na'?'Belum menggunakan / tidak tahu':`${v} — ${q.options![Number(v)-q.scaleStart]}`;return v==='na'?'Belum menggunakan / tidak tahu':v===1?'1 — '+q.options![0]:v===5?'5 — '+q.options![4]:String(v);}
 export function validAnswer(q:Question,v:unknown):boolean {
- if(q.kind==='text')return typeof v==='string'&&v.length<=LIMIT_TEXT;
+ if(q.kind==='text'||q.kind==='short')return typeof v==='string'&&v.length<=(q.kind==='short'?200:LIMIT_TEXT)&&(!q.required||v.trim().length>0);
  if(q.kind==='multi')return Array.isArray(v)&&v.length>0&&v.length<=choices(q).length&&new Set(v).size===v.length&&v.every(x=>typeof x==='string'&&choices(q).includes(x))&&(!q.exclusive||!v.includes(q.exclusive)||v.length===1);
  return choices(q).includes(v as string|number);
 }
-export function validateAnswers(input:unknown):Answers {
+export function validateAnswers(input:unknown,questions:readonly Question[]=QUESTIONS):Answers {
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error('Jawaban tidak valid.');
- const obj=input as Record<string,unknown>;if(Object.keys(obj).some(k=>!QUESTIONS.some(q=>q.key===k)))throw Error('Pertanyaan tidak dikenal.');
- const result:Answers={};for(const q of QUESTIONS){const v=obj[q.key];if(v===undefined||v===''||(Array.isArray(v)&&!v.length)){if(q.required)throw Error('Lengkapi pertanyaan wajib.');continue;}if(!validAnswer(q,v))throw Error('Jawaban tidak valid: '+q.key);result[q.key]=typeof v==='string'?v.trim():v as number|string[];}return result;
+ const obj=input as Record<string,unknown>;if(Object.keys(obj).some(k=>!questions.some(q=>q.key===k)))throw Error('Pertanyaan tidak dikenal.');
+ const result:Answers={};for(const q of questions){const v=obj[q.key];if(v===undefined||v===''||(Array.isArray(v)&&!v.length)){if(q.required)throw Error('Lengkapi pertanyaan wajib.');continue;}if(!validAnswer(q,v))throw Error('Jawaban tidak valid: '+q.key);result[q.key]=typeof v==='string'?v.trim():v as number|string[];}return result;
 }
