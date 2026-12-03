@@ -47,12 +47,12 @@
 .questionSlide{display:grid;gap:14px;min-width:0;overflow-wrap:anywhere}
 .questionSlide>button{justify-self:start}
 @media(prefers-reduced-motion:no-preference){
- .exitForward{animation:jk-question-exit-right 130ms ease-in both}
- .exitBack{animation:jk-question-exit-left 130ms ease-in both}
- .enterForward{animation:jk-question-enter-right 280ms cubic-bezier(.22,.8,.3,1) both}
- .enterBack{animation:jk-question-enter-left 280ms cubic-bezier(.22,.8,.3,1) both}
- .countForward{animation:jk-question-enter-right 260ms cubic-bezier(.22,.8,.3,1) both}
- .countBack{animation:jk-question-enter-left 260ms cubic-bezier(.22,.8,.3,1) both}
+ .exitForward{animation:jk-question-exit-left 130ms ease-in both}
+ .exitBack{animation:jk-question-exit-right 130ms ease-in both}
+ .enterForward{animation:jk-question-enter-left 280ms cubic-bezier(.22,.8,.3,1) both}
+ .enterBack{animation:jk-question-enter-right 280ms cubic-bezier(.22,.8,.3,1) both}
+ .countForward{animation:jk-question-enter-left 260ms cubic-bezier(.22,.8,.3,1) both}
+ .countBack{animation:jk-question-enter-right 260ms cubic-bezier(.22,.8,.3,1) both}
 }
 @keyframes jk-question-exit-right{from{transform:translateX(0);opacity:1}to{transform:translateX(28%);opacity:0}}
 @keyframes jk-question-exit-left{from{transform:translateX(0);opacity:1}to{transform:translateX(-28%);opacity:0}}
