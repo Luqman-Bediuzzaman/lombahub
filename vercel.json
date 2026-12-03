@@ -1,5 +1,9 @@
 {
+  "regions": ["hnd1"],
   "crons": [
-    { "path": "/api/cron/tenggat-lomba", "schedule": "0 17 * * *" }
+    {
+      "path": "/api/cron/tenggat-lomba",
+      "schedule": "0 17 * * *"
+    }
   ]
 }
