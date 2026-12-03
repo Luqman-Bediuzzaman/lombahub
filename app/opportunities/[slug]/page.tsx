@@ -20,16 +20,7 @@ export default async function OpportunityDetailPage({ params }: { params: Promis
     <div className="page-stack page-compact opportunity-detail-page">
       <div className="detail-entrybar">
         <BackLink href="/explore" destination="Cari Lomba"/>
-        <div className="detail-official-info-access">
-        <span>Informasi penyelenggara</span>
-        {officialSourceUrl ? (
-          <a href={officialSourceUrl} target="_blank" rel="noopener noreferrer">
-            Buka pengumuman penyelenggara <Icon name="arrowUpRight" size={14}/>
-          </a>
-        ) : (
-          <span className="detail-official-info-unavailable">Tautan pengumuman belum tersedia</span>
-        )}
-        </div>
+        {officialSourceUrl && <a className="detail-entry-source" href={officialSourceUrl} target="_blank" rel="noopener noreferrer">Pengumuman resmi <Icon name="arrowUpRight" size={14}/></a>}
       </div>
       <OpportunityDetailClient competition={competition} related={related}/>
     </div>

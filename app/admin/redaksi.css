@@ -207,3 +207,15 @@
   .redaksi .red-issue-list li>span:first-child { flex-basis:100%; }
   .redaksi .red-issue-links { margin-left:auto; }
 }
+
+/* Compact competition schedule and shared content preview. */
+.red-opportunity-page .red-detail-preview > summary { cursor:pointer; font-weight:600; }
+.red-opportunity-page .red-detail-preview .detail-about-content { display:block; overflow-wrap:anywhere; }
+.red-opportunity-page .red-detail-preview .detail-about-content img { max-width:100%; height:auto; }
+.red-opportunity-page .red-detail-preview .detail-stage-list { padding:0; margin:0; list-style:none; }
+.red-opportunity-page .red-detail-preview .detail-stage-list li { display:grid; grid-template-columns:minmax(0,7rem) minmax(0,1fr); gap:.6rem; padding:.55rem 0; border-top:1px solid #dce3d9; font-size:.85rem; overflow-wrap:anywhere; }
+.red-opportunity-page .red-detail-preview .detail-stage-list small { display:block; color:#61705b; margin-top:.2rem; }
+.red-opportunity-page .red-detail-preview .detail-long-copy { font-size:.9375rem; line-height:1.65; }
+.red-opportunity-page .red-detail-preview .detail-long-copy > :first-child { margin-top:0; }
+.red-opportunity-page .red-detail-preview .detail-long-copy table { max-width:100%; }
+.red-opportunity-page .red-detail-preview .theme-callout strong { font-size:.9375rem; }
