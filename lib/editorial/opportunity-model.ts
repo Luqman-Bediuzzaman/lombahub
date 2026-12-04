@@ -8,12 +8,12 @@ export type ReviewStatus = "verified" | "ambiguous" | "unverified";
 export type Scope = "Belum disebutkan" | "Kampus" | "Lokal" | "Regional" | "Nasional" | "Internasional";
 export type FeeUnit = "Per orang" | "Per tim" | "Per karya" | "Belum disebutkan";
 
-export interface SourceEntry { id: string; title: string; url: string; kind: SourceKind; checkedAt: string; note: string }
+export interface SourceEntry { id: string; title: string; url: string; kind: SourceKind; checkedAt: string; note: string; proposedCheckedAt?: string }
 export interface OpportunityRule {
   id: string; label: string; field: RequirementField; value: string;
   rule: "levels" | "all" | "programs" | "team" | "individual" | "free" | "paid" | "manual" | "unknown";
   allowedPrograms: string; sourceId: string; location: string; quote: string;
-  review: ReviewStatus; note: string;
+  review: ReviewStatus; note: string; proposedReview?: ReviewStatus;
 }
 export interface PreparationItem { id: string; title: string; detail: string; mandatory: boolean; sourceId: string }
 export interface EventStage { id: string; title: string; date: string; mode: DeliveryMode; location: string }
@@ -50,7 +50,7 @@ export interface OpportunitySummary {
 
 export const sourceKinds: SourceKind[] = ["Pengumuman resmi","Panduan","Poster resmi","Pendaftaran","Lainnya"];
 export const scopes: Scope[] = ["Belum disebutkan","Kampus","Lokal","Regional","Nasional","Internasional"];
-export const educationLevels: Level[] = ["SMA","D3","D4","S1","S2","Umum"];
+export const educationLevels: Level[] = ["SMA","D3","D4","S1","S2","Mahasiswa","Umum"];
 export const ruleFields: {value:RequirementField; label:string}[] = [
   {value:"educationLevel",label:"Jenjang pendidikan"}, {value:"studyProgram",label:"Program studi"},
   {value:"teamSize",label:"Jumlah anggota tim"}, {value:"fee",label:"Biaya pendaftaran"},

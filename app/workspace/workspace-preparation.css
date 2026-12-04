@@ -9,3 +9,16 @@
 .workspace-page .workspace-task-details p {white-space:pre-line;margin:0 0 7px;}
 .workspace-page .workspace-task-details small {display:block;margin-bottom:7px;}
 .workspace-page .workspace-task-details a {display:inline-flex;gap:4px;text-decoration:underline;align-items:center;min-height:44px;}
+/* V5.1 compact workspace; keep controls usable without empty stacked rows. */
+.workspace-page .workspace-list{gap:9px}
+.workspace-page .workspace-item{padding:12px 15px}
+.workspace-page .workspace-item-head{padding-bottom:9px;gap:10px}
+.workspace-page .workspace-item-body{padding-top:10px;gap:14px}
+.workspace-page .workspace-task-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:0 8px;padding:2px 0}
+.workspace-page .workspace-task-row .task-check{min-height:40px;align-self:center;margin:0}
+.workspace-page .workspace-task-details{margin-left:0;grid-column:2;min-width:0}
+.workspace-page .workspace-task-details summary{min-height:40px;padding:0 3px;white-space:nowrap}
+.workspace-page .workspace-task-details[open]{grid-column:1/-1;margin-left:24px}
+.workspace-page .workspace-task-details p,.workspace-page .workspace-task-details small{margin-bottom:4px}
+.workspace-page .workspace-notes textarea{min-height:82px}
+@media(max-width:420px){.workspace-page .workspace-item{padding:11px}.workspace-page .workspace-item-body{gap:10px}}

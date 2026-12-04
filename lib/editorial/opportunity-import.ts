@@ -51,9 +51,14 @@ export function importOpportunityProposal(input:string,current:OpportunityDraft,
       }
       if(alias.has(String(i))&&alias.get(String(i))!==id)throw new Error("ID sumber bertabrakan dengan indeks.");
       alias.set(String(i),id);
-      return {...candidate,id,checkedAt:!identityChanged&&old?old.checkedAt:""};
+      return {...candidate,id,checkedAt:!identityChanged&&old?old.checkedAt:"",...(!identityChanged&&old?.checkedAt?{}:typeof s.checkedAt==="string"&&s.checkedAt?{proposedCheckedAt:s.checkedAt}:typeof s.proposedCheckedAt==="string"&&s.proposedCheckedAt?{proposedCheckedAt:s.proposedCheckedAt}:{})};
     });
     next.sources=sources;
+  }
+  // Fill only absent primary links from a unique matching source. Explicit empty values remain empty
+  // when there is no unique eligible source; the editor can inspect or override every suggestion.
+  for(const [key,kind] of [["registrationUrl","Pendaftaran"],["guideUrl","Panduan"]] as const){
+    if(!next[key]&&!has(key)){const candidates=[...new Set(sources.filter(s=>s.kind===kind&&s.url).map(s=>s.url))];if(candidates.length===1)next[key]=candidates[0];}
   }
   const findSource=(v:unknown)=>{
     if(v===undefined||v===null||v==="")return "";
@@ -65,11 +70,12 @@ export function importOpportunityProposal(input:string,current:OpportunityDraft,
     if(matches.length===1)return matches[0].id;
     throw new Error(`Rujukan sumber “${key}” tidak ditemukan atau tidak unik.`);
   };
+  if(!has("requirements")) next.requirements=current.requirements.map(r=>({...r,...(!reviewContextUnchanged(current,next as unknown as OpportunityDraft,r)?{proposedReview:undefined}:{})}));
   if(has("requirements")) next.requirements=rows(raw.requirements,"requirements").map(r=>({
     id:crypto.randomUUID(), label:r.label??"",field:r.field??"submission",value:r.value??"",rule:r.rule??"manual",
     allowedPrograms:Array.isArray(r.allowedPrograms)?r.allowedPrograms.map(x=>{if(typeof x!=="string")throw new Error("Nama prodi harus berupa teks.");return x;}).join("\n"):r.allowedPrograms??"",
     sourceId:findSource(r.sourceId??r.sourceIndex??r.sourceTitle),location:r.location??"",quote:r.quote??"",
-    review:"unverified",note:r.note??"",
+    review:"unverified",note:r.note??"",...(typeof (r.proposedReview??r.review)==="string"?{proposedReview:r.proposedReview??r.review}:{}),
   }));
   if(has("preparation")) next.preparation=rows(raw.preparation,"preparation").map(p=>({
     id: typeof p.id==="string" && current.preparation.some(x=>x.id===p.id) ? p.id :
@@ -90,7 +96,9 @@ export function importOpportunityProposal(input:string,current:OpportunityDraft,
     const old=candidates.length===1?candidates[0]:undefined;
     if(!old)return r;
     used.add(old.id);
-    return {...r,id:old.id,review:reviewContextUnchanged(current,result,old)?old.review:"unverified"};
+    const unchanged=reviewContextUnchanged(current,result,old);
+    if(unchanged&&old.review!=="unverified"&&r.proposedReview===old.review){const {proposedReview:_,...rest}=r;return {...rest,id:old.id,review:old.review};}
+    return {...r,id:old.id,review:unchanged?old.review:"unverified"};
   });
   return validateOpportunity(result);
 }

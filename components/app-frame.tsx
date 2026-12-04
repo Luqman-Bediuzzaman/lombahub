@@ -1,5 +1,7 @@
 "use client";
 
+import PartnerIndicator from "@/achievement/PartnerIndicator";
+
 import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useCallback, useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode, type ComponentProps } from "react";
@@ -119,7 +121,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
             <form data-jk-monitor="global_search" className="global-search" aria-busy={searchPending} onSubmit={submitSearch}>
               <button type="submit" className="global-search-submit" aria-label="Buka pencarian lomba"><Icon name="search" size={16}/></button><input aria-label="Cari lomba" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Cari lomba"/><PendingCue pending={searchPending}/>
             </form>
-            <Link href="/profile" className="profile-shortcut" title="Atur profil"><span className="avatar"><Icon name="user" size={15}/></span><span className="profile-shortcut-label">Profil</span></Link>
+            <PartnerIndicator/><Link href="/profile" className="profile-shortcut" title="Atur profil"><span className="avatar"><Icon name="user" size={15}/></span><span className="profile-shortcut-label">Profil</span></Link>
           </div>
         </header>
         <main className="main-content">

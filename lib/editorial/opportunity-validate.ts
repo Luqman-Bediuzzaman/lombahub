@@ -82,14 +82,14 @@ export function validateOpportunity(input:unknown):OpportunityDraft {
     d.posterUpload=image;
   }
   d.sources=unique(arr(r.sources,60).map(x=>{const s=obj(x);return {
-    id:stableId(s.id),title:str(s.title,180),url:url(s.url),kind:choice(s.kind,sourceKinds),checkedAt:date(s.checkedAt),note:str(s.note,1000),
+    id:stableId(s.id),title:str(s.title,180),url:url(s.url),kind:choice(s.kind,sourceKinds),checkedAt:date(s.checkedAt),note:str(s.note,1000),...(s.proposedCheckedAt?{proposedCheckedAt:date(s.proposedCheckedAt)}:{}),
   };}),x=>x.id,"sumber");
   const knownSources=new Set(d.sources.map(s=>s.id));
   d.requirements=unique(arr(r.requirements,100).map(x=>{const s=obj(x);const v:OpportunityRule={
     id:stableId(s.id),label:str(s.label,180),field:choice(s.field,ruleFields.map(f=>f.value)),
     value:str(s.value,500),rule:choice(s.rule,ruleKinds),
     allowedPrograms:str(s.allowedPrograms,5000),sourceId:str(s.sourceId,60),location:str(s.location,400),
-    quote:str(s.quote,3000),review:choice(s.review,["verified","ambiguous","unverified"] as const),note:str(s.note,1500),
+    quote:str(s.quote,3000),review:choice(s.review,["verified","ambiguous","unverified"] as const),note:str(s.note,1500),...(s.proposedReview?{proposedReview:choice(s.proposedReview,["verified","ambiguous","unverified"] as const)}:{}),
   };if (v.sourceId && !knownSources.has(v.sourceId)) throw new Error(`Sumber untuk ketentuan “${v.label}” tidak ditemukan.`);
   const allowed:Record<OpportunityRule["field"],OpportunityRule["rule"][]>={
     educationLevel:["levels","manual","unknown"],studyProgram:["all","programs","manual","unknown"],

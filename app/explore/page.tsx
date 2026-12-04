@@ -9,6 +9,7 @@ import { useSessionValue } from "@/components/use-session-value";
 import { routeKey } from "@/lib/navigation-session";
 import {fieldLabel,filterLabel} from "@/lib/editorial/fields";
 import { useApp } from "@/components/app-provider";
+import { matchesEducationFilter, educationFilterOptions } from "@/lib/education-filter";
 import { catalogSearch } from "@/lib/catalog-search";
 import { rankByFit } from "@/lib/recommendations";
 import { OpportunityCard, OpportunityCardActions } from "@/components/opportunity-card";
@@ -33,6 +34,7 @@ function ExploreContent() {
   useEffect(() => {
     if (catalogMode !== "unavailable" && savedCategory !== category) setCategory(category);
   }, [catalogMode, savedCategory, category, setCategory]);
+  const [education, setEducation] = useSessionValue<string>(key, "education", "Semua jenjang", educationFilterOptions);
   const [fee, setFee] = useSessionValue<string>(key, "fee", "Semua biaya", ["Semua biaya", "Gratis", "Berbayar", "Belum diketahui"]);
   const [participation, setParticipation] = useSessionValue<string>(key, "participation", "Semua peserta", ["Semua peserta", "Individu", "Tim"]);
   const [mode, setMode] = useSessionValue<string>(key, "mode", "Semua format", ["Semua format", "Online", "Offline", "Hybrid"]);
@@ -47,16 +49,16 @@ function ExploreContent() {
       const matchesFee = fee === "Semua biaya" || item.feeStatus === fee;
       const matchesParticipation = participation === "Semua peserta" || (participation === "Individu" ? item.participation !== "Tim" : item.participation !== "Individu");
       const matchesMode = mode === "Semua format" || item.mode === mode;
-      return matchesCategory && matchesFee && matchesParticipation && matchesMode;
+      return matchesCategory && matchesFee && matchesParticipation && matchesMode && matchesEducationFilter(item.level,education);
     });
     if (sort === "deadline") filtered.sort((a, b) => a.deadline.localeCompare(b.deadline));
     if (sort === "newest") filtered.sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     if (sort === "title") filtered.sort((a, b) => a.title.localeCompare(b.title));
     if (sort === "fit") return rankByFit(filtered, profile);
     return filtered;
-  }, [query, category, fee, participation, mode, sort, profile, competitions]);
+  }, [query, category, fee, participation, mode, sort, profile, competitions, education]);
 
-  const resetFilters = () => { setCategory("Semua"); setFee("Semua biaya"); setParticipation("Semua peserta"); setMode("Semua format"); setQuery(""); };
+  const resetFilters = () => { setCategory("Semua"); setFee("Semua biaya"); setParticipation("Semua peserta"); setMode("Semua format"); setEducation("Semua jenjang"); setQuery(""); };
 
   return (
     <div data-jk-journey-ready="/explore" className="page-stack page-compact explore-page" onChangeCapture={e=>resultChange(e.currentTarget,e.target)} onClickCapture={e=>resultClick(e.currentTarget,e.target)}>
@@ -68,6 +70,7 @@ function ExploreContent() {
       </section>
       {showFilters && <section id="explore-filters" className="filter-drawer panel"><div className="filter-grid">
         <label>Bidang<select data-jk-monitor="filter" value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((item, index) => <option key={`${item}-${index}`} value={item}>{item}</option>)}</select></label>
+        <label>Jenjang peserta<select data-jk-monitor="filter" value={education} onChange={e=>setEducation(e.target.value)}>{educationFilterOptions.map(x=><option key={x}>{x}</option>)}</select><small>Mahasiswa tanpa rincian jenjang tetap ditemukan; periksa ketentuannya.</small></label>
         <label>Biaya pendaftaran<select data-jk-monitor="filter" value={fee} onChange={(event) => setFee(event.target.value)}><option>Semua biaya</option><option value="Gratis">{filterLabel(filterLabels,"feeStatus","Gratis")}</option><option value="Berbayar">{filterLabel(filterLabels,"feeStatus","Berbayar")}</option><option value="Belum diketahui">{filterLabel(filterLabels,"feeStatus","Belum diketahui")}</option></select></label>
         <label>Jenis peserta<select data-jk-monitor="filter" value={participation} onChange={(event) => setParticipation(event.target.value)}><option>Semua peserta</option><option value="Individu">{filterLabel(filterLabels,"participation","Individu")}</option><option value="Tim">{filterLabel(filterLabels,"participation","Tim")}</option></select></label>
         <label>Format pelaksanaan<select data-jk-monitor="filter" value={mode} onChange={(event) => setMode(event.target.value)}><option>Semua format</option><option value="Online">{filterLabel(filterLabels,"mode","Online")}</option><option value="Offline">{filterLabel(filterLabels,"mode","Offline")}</option><option value="Hybrid">{filterLabel(filterLabels,"mode","Hybrid")}</option></select></label>

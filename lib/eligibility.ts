@@ -25,7 +25,8 @@ export function assessEligibility(competition: Competition, profile: UserProfile
       const allowed = competition.level;
       if (!allowed.length) return { requirement, state:"unknown", explanation:"Jenjang yang diterima belum dinyatakan dalam sumber." };
       if (allowed.includes("Umum")) return {requirement,state:"unknown",explanation:"Cakupan jenjang umum perlu diperiksa pada panduan."};
-      const matched = allowed.includes(profile.educationLevel);
+      const matched = allowed.includes(profile.educationLevel) && profile.educationLevel!=="Mahasiswa";
+      if (!matched && ((allowed.includes("Mahasiswa") && ["D3","D4","S1","S2","Mahasiswa"].includes(profile.educationLevel)) || profile.educationLevel==="Mahasiswa")) return {requirement,state:"unknown",explanation:"Sumber tidak merinci seluruh jenjang mahasiswa. Cocokkan dengan panduan."};
       return {
         requirement,
         state: matched ? "match" : "mismatch",

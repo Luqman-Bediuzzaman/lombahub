@@ -1,4 +1,4 @@
-export type Level = "SMA" | "D3" | "D4" | "S1" | "S2" | "Umum";
+export type Level = "SMA" | "D3" | "D4" | "S1" | "S2" | "Mahasiswa" | "Umum";
 export type Participation = "Individu" | "Tim" | "Individu atau Tim";
 export type DeliveryMode = "Online" | "Offline" | "Hybrid";
 export type FeeStatus = "Gratis" | "Berbayar" | "Belum diketahui";
