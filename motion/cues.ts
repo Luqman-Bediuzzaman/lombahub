@@ -42,8 +42,9 @@ export function resultClick(root: Element | null | undefined, target: EventTarge
 
 // Read the committed aria-pressed state after the real React click. A failed,
 // disabled or unchanged action never plays a success cue, including on touch.
-export function confirmationCue(target: EventTarget | null | undefined) {
-  if (!allowsMotion() || typeof Element === "undefined" || !(target instanceof Element)) return;
+export type MobileActionNotice = (kind:"save"|"compare", id:string, added:boolean) => void;
+export function confirmationCue(target: EventTarget | null | undefined, notice?:MobileActionNotice) {
+  if ((!notice && !allowsMotion()) || typeof Element === "undefined" || !(target instanceof Element)) return;
   const button = target.closest("button[data-motion-confirm][aria-pressed]");
   if (!button || button.hasAttribute("disabled")) return;
   const before = button.getAttribute("aria-pressed");
@@ -51,18 +52,24 @@ export function confirmationCue(target: EventTarget | null | undefined) {
   if (previous !== undefined) cancelAnimationFrame(previous);
   confirmationFrames.set(button, requestAnimationFrame(() => {
     confirmationFrames.delete(button);
-    if (!button.isConnected || !allowsMotion()) return;
+    if (!button.isConnected) return;
+    if (!notice && !allowsMotion()) return;
     const after = button.getAttribute("aria-pressed");
     if (before === after || (after !== "true" && after !== "false")) return;
     const icon = button.querySelector(":scope > svg");
     const kind=button.getAttribute("data-motion-confirm");
     play(icon, after === "true" ? [{scale:".8",rotate:kind==="compare"?"-12deg":"0deg"},{scale:"1.18",rotate:"0deg",offset:.55},{scale:"1",rotate:"0deg"}] : [{scale:"1.1"},{scale:".87",offset:.5},{scale:"1"}], 300);
-    if(kind==="save"||kind==="compare") actionJourney(button,kind,after==="true");
+    if(kind==="save"||kind==="compare") {
+      const id=button.getAttribute("data-motion-item");
+      if(notice&&id&&window.matchMedia("(max-width: 900px)").matches) notice(kind,id,after==="true");
+      actionJourney(button,kind,after==="true");
+    }
   }));
 }
 
 // One transient receipt/folio at a time. State, navigation and monitoring are untouched.
 let clearAction: (()=>void)|undefined;
+export function clearConfirmationJourney(){clearAction?.();}
 function actionJourney(button:Element,kind:"save"|"compare",added:boolean) {
   if(typeof document.createElement!=="function"||typeof button.getBoundingClientRect!=="function"||!allowsMotion())return;
   clearAction?.();
@@ -74,7 +81,8 @@ function actionJourney(button:Element,kind:"save"|"compare",added:boolean) {
     const r=button.getBoundingClientRect(),w=window.innerWidth,h=window.innerHeight;
     if(r.width<=0||r.height<=0||r.bottom<=0||r.top>=h||r.right<=0||r.left>=w){clear();return;}
     const x=Math.max(20,Math.min(w-20,r.left+r.width/2)),y=Math.max(20,Math.min(h-20,r.top+r.height/2));
-    const dest=Array.from(document.querySelectorAll(`[data-motion-destination="${kind}"]`)).find(e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return b.width>0&&b.height>0&&b.left>=0&&b.right<=w&&b.top>=0&&b.bottom<=h&&s.visibility==="visible"&&s.display!=="none"&&!e.closest(".mobile-sidebar:not(.open)");});
+    const visible=(e:Element)=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);return b.width>0&&b.height>0&&b.left>=0&&b.right<=w&&b.top>=0&&b.bottom<=h&&s.visibility==="visible"&&s.display!=="none"&&!e.closest(".mobile-sidebar:not(.open)");};
+    const dest=Array.from(document.querySelectorAll(`[data-motion-destination="${kind}"]`)).find(visible)??Array.from(document.querySelectorAll("[data-motion-mobile-destination]")).find(visible);
     const token=document.createElement("span");token.className="jk-action-token";token.dataset.kind=kind;token.setAttribute("aria-hidden","true");token.style.left=`${x-18}px`;token.style.top=`${y-18}px`;
     // The transfer repeats the actual feature icon. Removal never creates a falling duplicate.
     token.innerHTML=kind==="save"?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 4.8A1.8 1.8 0 0 1 7.8 3h8.4A1.8 1.8 0 0 1 18 4.8V21l-6-3.7L6 21V4.8Z"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3v18M5 7h14M7 7l-4 7h8L7 7Zm10 0-4 7h8l-4-7ZM5 21h14" stroke-linecap="round" stroke-linejoin="round"/></svg>';

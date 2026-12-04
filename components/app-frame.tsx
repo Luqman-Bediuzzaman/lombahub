@@ -2,10 +2,11 @@
 
 import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { usePathname, useRouter } from "next/navigation";
-import { Suspense, useCallback, useState, useTransition, type FormEvent, type ReactNode, type ComponentProps } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode, type ComponentProps } from "react";
 import { JourneyStage } from "@/motion/JourneyStage";
 import { beginJourney } from "@/motion/journey";
-import { confirmationCue } from "@/motion/cues";
+import { confirmationCue, clearConfirmationJourney } from "@/motion/cues";
+import { updateMobileNotices, retainMobileNotices, type WorkspaceNotice } from "@/motion/mobile-notice";
 import { PendingCue, LinkPendingCue } from "@/motion/PendingCue";
 import { Icon } from "@/components/icons";
 import { useApp } from "@/components/app-provider";
@@ -39,6 +40,16 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const { workspace, compareIds, catalogMode, competitions, hydrated } = useApp();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [unseen, setUnseen] = useState<WorkspaceNotice[]>([]);
+  const menuEpoch=useRef(0);
+  const hasUnseen=!mobileOpen&&catalogMode!=="unavailable"&&retainMobileNotices(unseen,workspace.map(item=>item.competitionId),compareIds).length>0;
+  useEffect(()=>{
+    setUnseen(old=>retainMobileNotices(old,workspace.map(item=>item.competitionId),compareIds));
+  },[workspace,compareIds]);
+  const toggleMobile=()=>{
+    if(!mobileOpen){menuEpoch.current++;setUnseen([]);clearConfirmationJourney();}
+    setMobileOpen(!mobileOpen);
+  };
   const [searchPending, startSearchTransition] = useTransition();
   const [catalogRefreshPending, startCatalogRefresh] = useTransition();
   const [refreshedPath, setRefreshedPath] = useState<string | null>(null);
@@ -85,7 +96,13 @@ export function AppFrame({ children }: { children: ReactNode }) {
   );
 
   return (
-    <div className={`app-layout${pathname.startsWith("/admin") ? "" : " public-interface"}`} onClickCapture={pathname.startsWith("/admin")?undefined:e=>confirmationCue(e.target)}>
+    <div className={`app-layout${pathname.startsWith("/admin") ? "" : " public-interface"}`} onClickCapture={pathname.startsWith("/admin")?undefined:e=>{
+        const epoch=menuEpoch.current;
+        confirmationCue(e.target,(kind,id,added)=>{
+          if(mobileOpen||epoch!==menuEpoch.current)return;
+          setUnseen(old=>updateMobileNotices(old,kind,id,added));
+        });
+      }}>
       <Suspense fallback={null}><NavigationSession/></Suspense>
       <CatalogRefresh onNavigationRefresh={onNavigationRefresh}/>
       <JourneyStage pathname={pathname} hydrated={hydrated} refreshReady={!catalogRefreshPending && refreshedPath === pathname}/>
@@ -95,7 +112,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
       <div className="main-column">
         <header className="topbar">
           <div className="topbar-left">
-            <button className="icon-button mobile-menu-button" onClick={() => setMobileOpen(!mobileOpen)} aria-label="Buka atau tutup navigasi" aria-expanded={mobileOpen}><Icon name={mobileOpen ? "close" : "menu"}/></button>
+            <button className="icon-button mobile-menu-button" data-motion-mobile-destination="true" onClick={toggleMobile} aria-label={hasUnseen?"Buka navigasi, ada perubahan baru di ruang kerja":"Buka atau tutup navigasi"} aria-expanded={mobileOpen}><Icon name={mobileOpen ? "close" : "menu"}/>{hasUnseen&&<span className="jk-mobile-workspace-dot" aria-hidden="true"/>}</button>
             <div className="breadcrumb"><strong>{getPageLabel(pathname)}</strong></div>
           </div>
           <div className="topbar-actions">

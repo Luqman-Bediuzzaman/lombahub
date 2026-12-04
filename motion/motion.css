@@ -239,3 +239,14 @@
 
 :is(.site-footer,.jk-site-footer) .jk-footer-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .public-interface .jk-footer-tools > span > span {font:400 13px/1.5 'DM Sans',sans-serif;}
+
+/* Mobile acknowledgement only. Existing desktop destination counters are unchanged. */
+@media(max-width:900px){
+ .public-interface .mobile-menu-button {position:relative;}
+ .public-interface .jk-mobile-workspace-dot {position:absolute;top:2px;right:1px;width:9px;height:9px;border-radius:50%;background:#c47d36;border:1.5px solid #f4f2ed;box-shadow:0 0 0 1px #f4f2ed;pointer-events:none;}
+}
+@media(min-width:901px){.jk-mobile-workspace-dot{display:none;}}
+@media(prefers-reduced-motion:no-preference){
+ .public-interface .jk-mobile-workspace-dot {animation:jk-mobile-notice-in 220ms cubic-bezier(.22,1,.36,1) 580ms both;}
+ @keyframes jk-mobile-notice-in {from{opacity:0;transform:scale(.45)}to{opacity:1;transform:scale(1)}}
+}

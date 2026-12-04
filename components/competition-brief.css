@@ -134,3 +134,32 @@ html:has(.jk-brief-dialog[open]) {overflow:hidden;}
 /* Keep shared preview rules isolated from legacy admin selectors. */
 .red-opportunity-page .red-detail-preview .jk-brief .jk-brief-facts {gap:9px 16px;margin:11px 0 0;padding:10px 0;}
 .red-opportunity-page .red-detail-preview .jk-brief .detail-about-content {display:grid;gap:12px;}
+
+/* V5.0.2: keep the desktop action row; stable mobile hierarchy even at 280px. */
+@container (max-width:640px) {
+  .jk-brief .jk-brief-actions {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-items:stretch;}
+  .jk-brief .jk-brief-actions > .jk-brief-register,.jk-brief .jk-brief-actions > .jk-brief-guide {grid-column:1/-1;}
+  .jk-brief .jk-brief-actions > :is(.button,.jk-brief-copy) {width:100%;min-width:0;min-height:44px;}
+  .jk-brief .jk-brief-actions > .jk-brief-guide {justify-self:start;margin:0;}
+  .jk-brief .jk-brief-actions .button {padding-inline:5px;gap:5px;}
+}
+@container (max-width:420px) {
+  .jk-brief .jk-brief-actions .jk-brief-action-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+  .jk-brief .jk-brief-actions > :is(.button,.jk-brief-copy):not(.jk-brief-register) svg {width:20px;height:20px;}
+}
+.jk-brief .jk-stage-expand {display:grid;grid-template-rows:0fr;opacity:0;}
+.jk-brief .jk-stage-disclosure[data-open=true] .jk-stage-expand {grid-template-rows:1fr;opacity:1;}
+.jk-brief .jk-stage-clip {min-height:0;overflow:hidden;}
+.jk-brief .jk-stage-toggle {border:0;background:none;color:#386044;cursor:pointer;font-family:inherit;line-height:1.4;font-size:13px;font-weight:600;min-height:44px;display:flex;align-items:center;gap:6px;padding:0;text-align:left;}
+.jk-brief .jk-stage-disclosure[data-open=true] .jk-stage-toggle svg {transform:rotate(180deg);}
+@media(prefers-reduced-motion:no-preference){
+  .jk-brief .jk-stage-expand {transition:grid-template-rows 420ms cubic-bezier(.25,.75,.25,1),opacity 280ms ease;}
+  .jk-brief .jk-stage-toggle svg {transition:transform 320ms ease;}
+  /* Native disclosure retains keyboard behavior and monitoring on the summary. */
+  @supports selector(details::details-content) {
+    .jk-brief :is(.jk-brief-about-more,.evidence-details,.jk-brief-extra-facts,.jk-brief-review-note) {interpolate-size:allow-keywords;}
+    .jk-brief :is(.jk-brief-about-more,.evidence-details,.jk-brief-extra-facts,.jk-brief-review-note)::details-content {block-size:0;opacity:0;overflow:clip;transition:block-size 420ms cubic-bezier(.25,.75,.25,1),opacity 280ms ease,content-visibility 420ms allow-discrete;}
+    .jk-brief :is(.jk-brief-about-more,.evidence-details,.jk-brief-extra-facts,.jk-brief-review-note)[open]::details-content {block-size:auto;opacity:1;}
+    .public-interface .jk-brief .evidence-details[open] .evidence-box {animation:none;}
+  }
+}

@@ -2,6 +2,7 @@ import type { Competition } from "@/lib/types";
 import { formatDate } from "@/lib/eligibility";
 import { OpportunityDescription } from "./opportunity-description";
 import { Icon } from "./icons";
+import { BriefStageDisclosure } from "./brief-stage-disclosure";
 import { isCoverageGap, isPlaceholderSource } from "@/lib/opportunity-evidence";
 
 const normalized = (value?: string) => (value ?? "").trim().replace(/\s+/g, " ").toLowerCase();
@@ -53,7 +54,7 @@ export function OpportunitySchedule({ competition, preview=false }: { competitio
   const initial = preview ? stages : stages.slice(0,3);
   return <div className="detail-schedule">
     <StageList stages={initial}/>
-    {stages.length>initial.length&&<details className="detail-more-stages"><summary>Lihat {stages.length-initial.length} tahap lainnya <Icon name="chevron" size={15}/></summary><StageList stages={stages.slice(initial.length)}/></details>}
+    {stages.length>initial.length&&<BriefStageDisclosure count={stages.length-initial.length}><StageList stages={stages.slice(initial.length)}/></BriefStageDisclosure>}
   </div>;
 }
 
