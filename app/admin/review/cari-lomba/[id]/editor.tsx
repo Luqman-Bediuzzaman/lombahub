@@ -5,7 +5,9 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { readPoster } from "./read-poster";
-import { OpportunityAboutContent, OpportunitySchedule } from "@/components/opportunity-detail-information";
+import { CompetitionBrief } from "@/components/competition-brief";
+import { briefEditorialNotes } from "@/lib/competition-brief";
+import "@/components/competition-brief.css";
 import { writeOpportunity } from "../actions";
 import {
   editorialIssueDetails, reviewedEvidence, unrepresentedFields, toPublishedCompetition, resolvedRuleValue, educationLevels, ruleFields, ruleKinds, scopes, sourceKinds,
@@ -41,7 +43,7 @@ function Select({title,value,onChange,options,labels}: {title:string;value:strin
 }
 const integerInput=(v:number|null)=>v===null?"":String(v);
 const interpretInteger=(s:string)=>s.trim()===""?null:Number(s);
-const prepareLabel=(p:PreparationItem)=>p.mandatory?"Wajib dari panduan":"Persiapan tambahan";
+const prepareLabel=(p:PreparationItem)=>p.mandatory?"Wajib menurut panduan":"Langkah persiapan";
 
 export function OpportunityEditor({row,publicEnabled,fieldCatalog}:{row:OpportunityRow;publicEnabled:boolean;fieldCatalog:Awaited<ReturnType<typeof safeFieldCatalog>>}) {
   const router=useRouter();
@@ -67,6 +69,7 @@ export function OpportunityEditor({row,publicEnabled,fieldCatalog}:{row:Opportun
   const deadlineIssue="Tenggat pendaftaran sudah berlalu menurut waktu WIB. Perbarui tanggal terlebih dahulu sebelum menerbitkan ulang.";
   const displayedBlocking=draftDeadlineExpired?[{message:deadlineIssue,sections:["identity"]},...issues.blocking]:issues.blocking;
   const preview=useMemo(()=>toPublishedCompetition(draft,row.id,live,new Date().toISOString()),[draft,row.id,live]);
+  const presentationNotes=useMemo(()=>briefEditorialNotes(preview),[preview]);
   const sources=draft.sources;
   const sourceName=(id:string)=>sources.find(s=>s.id===id)?.title||"Pilih sumber";
 
@@ -179,7 +182,7 @@ export function OpportunityEditor({row,publicEnabled,fieldCatalog}:{row:Opportun
         <FieldControl value={draft.category} fields={fieldCatalog.fields} onChange={v=>set("category",v)}/>
         <Input title="Disiplin utama" value={draft.discipline} onChange={v=>set("discipline",v)} placeholder="Riset"/>
         <div className="red-span"><Multi title="Ringkasan kartu (maksimal 800 karakter)" value={draft.summary} onChange={v=>set("summary",v)} rows={2} placeholder="Inti kompetisi dalam 1–2 kalimat. Hindari mengulang biaya, tenggat, dan syarat."/></div>
-        <div className="red-span"><label className="red-input-label">Tentang lomba (isi panel detail)<textarea rows={6} value={draft.description} onChange={e=>set("description",e.target.value)} placeholder="Apa yang dilakukan peserta, karya yang dikumpulkan, dan tahapan kegiatannya..."/><small>Jelaskan bentuk kegiatan dan hal penting yang belum ada di ringkasan. Tema, biaya, peserta, dan jadwal memiliki kolom sendiri. Teks biasa atau Markdown; lihat pratinjau di bagian Publikasi.</small></label>
+        <div className="red-span"><label className="red-input-label">Tentang lomba (ditampilkan pada halaman detail)<textarea rows={6} value={draft.description} onChange={e=>set("description",e.target.value)} placeholder="Apa yang dilakukan peserta, karya yang dikumpulkan, dan tahapan kegiatannya..."/><small>Jelaskan bentuk kompetisi dalam paragraf pendek. Ringkasan hanya untuk kartu katalog; detail tidak menampilkan keduanya. Tema, biaya, peserta, dan jadwal memiliki kolom sendiri.</small></label>
           <button type="button" className="red-import-toggle" onClick={()=>setImportOpen(!importOpen)}>{importOpen?"Tutup impor naskah":"Impor naskah dari hasil olahan AI"}</button>
           {importOpen&&<div className="red-import"><p>{docHint}</p><textarea rows={6} value={manuscript} onChange={e=>setManuscript(e.target.value)} placeholder="Tempel naskah singkat, lalu tinjau hasilnya sebelum menyimpan."/><button type="button" onClick={()=>{if(manuscript.length>20000){setError("Naskah terlalu panjang (maksimal 20.000 karakter).");return;}set("description",manuscript.trim());setImportOpen(false);}}>Gunakan naskah pada deskripsi</button></div>}
           <details className="red-proposal-import"><summary>Impor data terstruktur dari AI extension (JSON)</summary>
@@ -200,9 +203,9 @@ export function OpportunityEditor({row,publicEnabled,fieldCatalog}:{row:Opportun
       <div className="red-fields">
         <Select title="Lingkup perlombaan" value={draft.scope} onChange={v=>set("scope",v as OpportunityDraft["scope"])} options={scopes}/>
         <Select title="Mahasiswa Indonesia boleh ikut?" value={draft.eligibilityIndonesia} onChange={v=>set("eligibilityIndonesia",v as OpportunityDraft["eligibilityIndonesia"])} options={["Belum dipastikan","Ya","Tidak"]}/>
-        <div className="red-span"><fieldset className="red-fieldset"><legend>Jenjang yang disebut menerima peserta</legend><div className="red-options">{educationLevels.map(level=><label key={level} className="red-check"><input type="checkbox" checked={draft.level.includes(level)} onChange={e=>set("level",e.target.checked?[...draft.level,level]:draft.level.filter(x=>x!==level))}/>{level}</label>)}</div></fieldset></div>
-        <Multi title="Ketentuan asal institusi" value={draft.institutionRules} onChange={v=>set("institutionRules",v)} rows={2} placeholder="Misal: seluruh anggota satu perguruan tinggi"/>
-        <Multi title="Ketentuan wilayah atau kewarganegaraan" value={draft.regionRules} onChange={v=>set("regionRules",v)} rows={2}/>
+        <div className="red-span"><fieldset className="red-fieldset"><legend>Jenjang yang secara eksplisit disebut</legend><small>Jika hanya tertulis mahasiswa aktif, gunakan ketentuan manual. Jangan menebak jenjang.</small><div className="red-options">{educationLevels.map(level=><label key={level} className="red-check"><input type="checkbox" checked={draft.level.includes(level)} onChange={e=>set("level",e.target.checked?[...draft.level,level]:draft.level.filter(x=>x!==level))}/>{level}</label>)}</div></fieldset></div>
+        <Multi title="Ketentuan asal institusi" value={draft.institutionRules} onChange={v=>set("institutionRules",v)} rows={2} placeholder="Misal: seluruh anggota satu perguruan tinggi" hint="Gunakan kalimat yang sama di butir syarat jika fakta ini perlu bukti. Jangan mengulang jumlah tim atau jenjang."/>
+        <Multi title="Ketentuan wilayah atau kewarganegaraan" value={draft.regionRules} onChange={v=>set("regionRules",v)} rows={2} hint="Hanya batas wilayah atau kewarganegaraan yang dinyatakan. Kosongkan bila tidak ada informasi."/>
         <Select title="Bentuk partisipasi" value={draft.participation} onChange={v=>set("participation",v as OpportunityDraft["participation"])} options={["Individu","Tim","Individu atau Tim"]} labels={fieldCatalog.registry.labels?.participation}/>
         <Input title="Minimum orang dalam tim" type="number" value={integerInput(draft.minTeamSize)} onChange={v=>set("minTeamSize",interpretInteger(v))} disabled={draft.participation==="Individu"} hint="Kosongkan jika belum disebut"/>
         <Input title="Maksimum orang dalam tim" type="number" disabled={draft.participation==="Individu"} value={integerInput(draft.maxTeamSize)} onChange={v=>set("maxTeamSize",interpretInteger(v))}/>
@@ -219,7 +222,7 @@ export function OpportunityEditor({row,publicEnabled,fieldCatalog}:{row:Opportun
         <Input title="Tenggat pendaftaran" type="date" value={draft.deadline} onChange={v=>set("deadline",v)} required hint="Setelah tanggal ini berakhir, informasi otomatis disembunyikan mulai 00.00 WIB pada hari berikutnya. Jam resmi tetap dicatat di kolom terpisah."/>
         <Input title="Jam tenggat (jika disebut)" type="time" value={draft.deadlineTime} onChange={v=>set("deadlineTime",v)}/>
         <Select title="Zona waktu sumber" value={draft.timezone} onChange={v=>set("timezone",v as OpportunityDraft["timezone"])} options={["Belum disebutkan","WIB","WITA","WIT","UTC","Lainnya"]}/>
-        <Input title="Tenggat pengumpulan karya (jika berbeda)" type="date" value={draft.submissionDeadline} onChange={v=>set("submissionDeadline",v)}/>
+        <Input title="Batas pengumpulan karya (jika benar-benar ada)" type="date" value={draft.submissionDeadline} onChange={v=>set("submissionDeadline",v)} hint="Bukan tanggal penyisihan atau final. Kosongkan jika tidak ada tenggat karya tertentu."/>
         <Input title="Tautan pendaftaran" value={draft.registrationUrl} onChange={v=>set("registrationUrl",v)} placeholder="https://..."/>
         <Input title="Tautan panduan" value={draft.guideUrl} onChange={v=>set("guideUrl",v)} placeholder="https://..."/>
         <div className="red-span"><label>Unggah poster<input type="file" accept="image/jpeg,image/png,image/webp" onChange={async e=>{
@@ -240,8 +243,8 @@ export function OpportunityEditor({row,publicEnabled,fieldCatalog}:{row:Opportun
       </div>)}</div>
     </section>
 
-    <section className="red-panel" id="rules" tabIndex={-1}><div className="red-section-heading"><div><h2>Pemeriksaan persyaratan</h2><p>Periksa bukti setiap ketentuan. Aturan manual tetap bisa diverifikasi tanpa menilai profil.</p></div><button type="button" onClick={()=>addRule()}>+ Tambah syarat</button></div>
-      {unrepresentedFields(draft).length>0&&<p className="red-note">Belum memiliki butir pemeriksaan: {unrepresentedFields(draft).map(x=>x.label).join(", ")}. Informasi ini ditampilkan terpisah di halaman publik.</p>}
+    <section className="red-panel" id="rules" tabIndex={-1}><div className="red-section-heading"><div><h2>Pemeriksaan persyaratan</h2><p>Hanya ketentuan yang memengaruhi kelayakan atau keputusan. Rincian prosedur masuk Tersimpan; bukti sumber dapat dibuka di panel persyaratan.</p></div><button type="button" onClick={()=>addRule()}>+ Tambah syarat</button></div>
+      {unrepresentedFields(draft).length>0&&<p className="red-note">Belum memiliki butir pemeriksaan: {unrepresentedFields(draft).map(x=>x.label).join(", ")}. Panel publik menandai aspek yang belum memiliki bukti tanpa mengulang nilai data.</p>}
       {!draft.requirements.length&&<p className="red-empty">Belum ada syarat. Tambahkan jenjang, prodi, ukuran tim, atau ketentuan manual dari panduan.</p>}
       <div className="red-repeat-list">{draft.requirements.map((r,i)=><div className="red-repeat-item" key={r.id}>
         <div className="red-repeat-header"><button type="button" className="red-row-toggle" onClick={()=>setOpenRule(openRule===r.id?null:r.id)}><strong>{i+1}. {r.label||"Persyaratan baru"} · {resolvedRuleValue(r,draft)||"Belum diisi"}</strong><small>{sourceName(r.sourceId)} · {r.review==="verified"?(reviewedEvidence(r,draft).status==="verified"?"Sudah diperiksa":"Bukti belum lengkap"):r.review==="ambiguous"?"Perlu klarifikasi":"Belum diperiksa"}</small></button><button type="button" className="red-danger" onClick={()=>set("requirements",draft.requirements.filter(x=>x.id!==r.id))}>Hapus</button></div>
@@ -261,14 +264,14 @@ export function OpportunityEditor({row,publicEnabled,fieldCatalog}:{row:Opportun
       </div>)}</div>
     </section>
 
-    <section className="red-panel" id="steps" tabIndex={-1}><div className="red-section-heading"><div><h2>Apa yang perlu disiapkan?</h2><p>Setiap langkah memiliki ID tetap. Urutan dan koreksi ejaan tidak mereset centang peserta.</p></div><button type="button" onClick={addStep}>+ Tambah langkah</button></div>
+    <section className="red-panel" id="steps" tabIndex={-1}><div className="red-section-heading"><div><h2>Apa yang perlu disiapkan?</h2><p>Langkah ini hanya tampil di Tersimpan setelah lomba disimpan. ID tetap menjaga progres peserta saat urutan atau ejaan diperbaiki.</p></div><button type="button" onClick={addStep}>+ Tambah langkah</button></div>
       {!draft.preparation.length&&<p className="red-empty">Belum ada langkah. Masukkan tindakan ringkas yang benar-benar dibutuhkan peserta.</p>}
       <div className="red-repeat-list">{draft.preparation.map((s,i)=><div className="red-repeat-item" key={s.id}>
         <div className="red-repeat-header"><button type="button" className="red-row-toggle" onClick={()=>setOpenStep(openStep===s.id?null:s.id)}><strong>{i+1}. {s.title||"Langkah baru"}</strong><small>{prepareLabel(s)}</small></button><div className="red-step-actions"><button type="button" onClick={()=>moveStep(i,-1)} disabled={i===0} aria-label="Pindah ke atas">↑</button><button type="button" onClick={()=>moveStep(i,1)} disabled={i===draft.preparation.length-1} aria-label="Pindah ke bawah">↓</button><button type="button" className="red-danger" onClick={()=>set("preparation",draft.preparation.filter(x=>x.id!==s.id))}>Hapus</button></div></div>
         {openStep===s.id&&<div className="red-fields">
           <div className="red-span"><Input title="Tindakan peserta" value={s.title} onChange={v=>editStep(s.id,"title",v)} placeholder="Unggah esai dalam format PDF"/></div>
           <div className="red-span"><Multi title="Keterangan tambahan (opsional)" value={s.detail} onChange={v=>editStep(s.id,"detail",v)} rows={2}/></div>
-          <label className="red-check red-span"><input type="checkbox" checked={s.mandatory} onChange={e=>editStep(s.id,"mandatory",e.target.checked)}/>Wajib untuk semua peserta menurut sumber (jika bersyarat, tulis kondisinya dengan jelas)</label>
+          <label className="red-check red-span"><input type="checkbox" checked={s.mandatory} onChange={e=>editStep(s.id,"mandatory",e.target.checked)}/>Wajib menurut sumber (termasuk kewajiban bersyarat; tulis kondisinya dengan jelas)</label>
           <div className="red-span"><Select title="Sumber langkah wajib (bisa sama dengan sumber persyaratan)" value={s.sourceId} onChange={v=>editStep(s.id,"sourceId",v)} options={["",...sources.map(x=>x.id)]} labels={Object.fromEntries(sources.map(s=>[s.id,s.title||"Sumber tanpa nama"]))}/>{s.sourceId&&<small>{sourceName(s.sourceId)}</small>}</div>
         </div>}
       </div>)}</div>
@@ -277,10 +280,11 @@ export function OpportunityEditor({row,publicEnabled,fieldCatalog}:{row:Opportun
     <section className="red-panel" id="publication" tabIndex={-1}><div className="red-section-heading"><div><h2>Pratinjau & publikasi</h2><p>Pratinjau ini memakai draf yang sedang Anda tulis. Katalog publik hanya berubah setelah diterbitkan.</p></div></div>
       <div className="red-preview-columns"><div className="red-preview-opportunity"><span className="red-kicker">Pratinjau kartu lomba</span><strong>{preview.title||"Nama lomba belum diisi"}</strong><span>{preview.organizer||"Penyelenggara"}</span><p>{preview.summary||"Ringkasan kartu akan terlihat di sini."}</p><div><span>DAFTAR {preview.deadline||"Belum diisi"}</span><span>{preview.feeStatus==="Gratis"?"Gratis":preview.feeStatus==="Berbayar"?preview.feeAmount===null?"Berbayar · nominal belum diumumkan":preview.feeCurrency==="IDR"?formatCurrency(preview.feeAmount):`${preview.feeCurrency} ${preview.feeAmount}`:"Belum diketahui"}</span><span>{preview.participation}</span></div></div>
         <div className="red-preview-opportunity"><span className="red-kicker">Detail dan perbandingan</span><dl><dt>Jenjang</dt><dd>{preview.level.join(", ")||"Belum disebutkan"}</dd><dt>Jumlah anggota</dt><dd>{formatTeam(preview)}</dd><dt>Tema</dt><dd>{preview.theme||"Belum diumumkan"}</dd><dt>Persyaratan</dt><dd>{preview.requirements.length} butir · {preview.requirements.filter(r=>r.evidence.status!=="verified").length} perlu perhatian</dd><dt>Persiapan</dt><dd>{preview.checklistItems?.length||0} langkah</dd></dl></div></div>
-      <details className="red-preview-opportunity red-detail-preview"><summary>Pratinjau isi Tentang lomba</summary><OpportunityAboutContent competition={preview}/></details>
-      {!!preview.eventStages?.length&&<details className="red-preview-opportunity red-detail-preview"><summary>Pratinjau jadwal · {preview.eventStages.length} tahap</summary><OpportunitySchedule competition={preview} preview/></details>}
+      <details className="red-preview-opportunity red-detail-preview"><summary>Pratinjau Detail Lomba</summary><CompetitionBrief competition={preview} preview posterOverride={draft.posterUpload||draft.posterUrl||undefined}/></details>
+      <details className="red-preview-opportunity red-detail-preview"><summary>Pratinjau Tersimpan · {preview.checklistItems?.length||0} langkah</summary>{preview.checklistItems?.map(step=><div key={step.id} style={{padding:"8px 0",borderBottom:"1px solid #d9e0d6"}}><strong>{step.title}</strong>{step.mandatory&&<small style={{display:"block"}}>Wajib menurut panduan</small>}{step.detail&&<p style={{whiteSpace:"pre-line"}}>{step.detail}</p>}</div>)}</details>
+      {!!presentationNotes.length&&<div className="red-note"><strong>Catatan penyajian (tidak menghalangi publikasi)</strong>{presentationNotes.map(note=><p key={note}>{note}</p>)}</div>}
       <EditorIssueList id="opportunity-issue-summary" blocking={displayedBlocking} warnings={issues.warnings} sections={opportunitySections} clearMessage="Kolom inti lengkap dan tidak ada peringatan editorial yang terdeteksi."/>
-      <Multi title="Catatan kondisi pemeriksaan untuk publik" value={draft.verificationNote} onChange={v=>set("verificationNote",v)} rows={2} placeholder="Sebutkan informasi yang masih menunggu klarifikasi."/>
+      <Multi title="Catatan pemeriksaan untuk publik (dibuka melalui sumber informasi)" value={draft.verificationNote} onChange={v=>set("verificationNote",v)} rows={2} placeholder="Sebutkan informasi yang masih menunggu klarifikasi."/>
       <div className="red-publication-actions"><button type="button" onClick={()=>commit("save")} disabled={busy}>Simpan draf</button><button type="button" className="red-primary" onClick={()=>commit("publish")} disabled={busy}>{live?"Terbitkan revisi":"Terbitkan"}</button>{live&&<button type="button" className="red-danger" onClick={()=>commit("withdraw")} disabled={busy}>Tarik terbitan</button>}{(deadlineExpired||!live&&!everPublished)&&<button type="button" className="red-danger" onClick={()=>commit("delete")} disabled={busy}>{deadlineExpired?"Hapus permanen":"Hapus draf"}</button>}</div>
       {live&&!deadlineExpired&&publicEnabled&&<p className="red-public-link">Tautan versi terakhir: <Link href={`/opportunities/${live.slug}`} target="_blank">/opportunities/{live.slug} ↗</Link></p>}
       <p className="red-note">Tautan tidak berubah saat judul direvisi. Menarik terbitan tidak menghapus isi draf. {publicEnabled?"Katalog publik sudah terhubung ke redaksi.":"Katalog publik masih menampilkan contoh. Versi terbit ini dapat diperiksa di redaksi sebelum katalog diaktifkan."}</p>

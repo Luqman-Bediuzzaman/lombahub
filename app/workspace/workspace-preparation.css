@@ -1,0 +1,11 @@
+.workspace-page .task-grid {grid-template-columns:1fr;gap:0;}
+.workspace-page .workspace-task-row {min-width:0;padding:5px 0;border-bottom:1px solid var(--line,#dce1d6);}
+.workspace-page .workspace-task-row:last-child {border:0;}
+.workspace-page .workspace-task-row .task-check {min-height:36px;overflow-wrap:anywhere;}
+.workspace-page .workspace-task-details {margin-left:24px;font-size:13px;line-height:1.55;color:#52634f;overflow-wrap:anywhere;}
+.workspace-page .workspace-task-details summary {cursor:pointer;display:flex;align-items:center;gap:5px;width:fit-content;min-height:44px;font-weight:600;color:#526747;list-style:none;}
+.workspace-page .workspace-task-details summary::-webkit-details-marker {display:none;}
+.workspace-page .workspace-task-details[open] summary svg {transform:rotate(180deg);}
+.workspace-page .workspace-task-details p {white-space:pre-line;margin:0 0 7px;}
+.workspace-page .workspace-task-details small {display:block;margin-bottom:7px;}
+.workspace-page .workspace-task-details a {display:inline-flex;gap:4px;text-decoration:underline;align-items:center;min-height:44px;}

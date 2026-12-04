@@ -9,10 +9,12 @@ const hasText = (value?: string) => Boolean(value?.trim());
 const usableUrl = (url?: string): url is string => Boolean(url && /^https?:\/\//i.test(url.trim()) && !isPlaceholderSource(url));
 
 /** Display-only: do not rewrite a published record or infer missing facts. */
-export function OpportunityAboutContent({ competition: c }: { competition: Competition }) {
+export function OpportunityAboutContent({ competition: c, compact=false }: { competition: Competition; compact?:boolean }) {
   const description = hasText(c.description) && normalized(c.description) !== normalized(c.summary) ? c.description : "";
+  const long=compact && (description||c.summary||"").trim().length>650;
+  const shortSummary=hasText(c.summary)&&c.summary.trim().length<=300&&normalized(c.summary)!==normalized(description);
   return <div className="detail-about-content">
-    {description ? <OpportunityDescription text={description}/> : c.summary ? <p className="detail-long-copy">{c.summary}</p> : <p>Deskripsi belum tersedia.</p>}
+    {long ? <>{shortSummary&&<p className="detail-long-copy">{c.summary}</p>}<details className="jk-brief-about-more"><summary>Baca penjelasan lengkap <Icon name="chevron" size={15}/></summary><OpportunityDescription text={description||c.summary}/></details></> : description ? <OpportunityDescription text={description}/> : c.summary ? <p className="detail-long-copy">{c.summary}</p> : null}
     {hasText(c.theme)&&<div className="theme-callout"><span>Tema lomba</span><strong>{c.theme}</strong></div>}
     {hasText(c.prize)&&<div className="detail-about-fact"><h3>Hadiah</h3><p>{c.prize}</p></div>}
   </div>;
