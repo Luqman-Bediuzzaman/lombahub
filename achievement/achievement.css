@@ -3,3 +3,14 @@
 .ach-dialog{position:fixed;inset:0;margin:auto;max-width:none}.ach-dialog-inner{overflow-wrap:anywhere}.ach-dialog[open]{animation:none;opacity:1;transform:none}.ach-dialog{opacity:0;transform:translateY(14px) scale(.99);transition:opacity .28s ease,transform .32s cubic-bezier(.2,.8,.2,1),display .32s allow-discrete,overlay .32s allow-discrete}.ach-dialog::backdrop{animation:none;opacity:0;transition:opacity .25s ease,display .32s allow-discrete,overlay .32s allow-discrete}.ach-dialog[open]::backdrop{opacity:1}@starting-style{.ach-dialog[open]{opacity:0;transform:translateY(14px) scale(.99)}.ach-dialog[open]::backdrop{opacity:0}}.ach-step-shell{overflow:hidden;transition:height .38s cubic-bezier(.2,.8,.2,1)}.ach-step{padding:3px 2px}.ach-upload:has(+input:focus-visible){outline:2px solid #52674a;outline-offset:2px}@media(max-width:620px){.ach-dialog{margin:auto auto 8px}}@media(prefers-reduced-motion:reduce){.ach-dialog,.ach-dialog::backdrop,.ach-step-shell{transition:none!important}}
 
 .ach-history{display:grid;gap:6px;max-height:240px;overflow:auto;padding:10px;border:1px solid var(--ach-border,#cbd8c1);border-radius:8px;background:var(--ach-surface,#fff);color:var(--ach-ink,#29382f)}
+
+/* V5.1.1: aligned public actions, uncluttered dialog heading. */
+.ach-option .ach-primary{flex-shrink:0}
+.ach-dialog-inner{position:relative;padding:clamp(20px,4vw,28px);gap:12px}
+.ach-dialog-close{position:absolute;top:12px;right:12px;display:grid;place-items:center;border-radius:7px;line-height:1}
+.ach-dialog-close:hover{background:#e5ebdc}
+.ach-dialog-inner>h2,.ach-dialog-inner>.ach-success>h2{padding-right:38px}
+.ach-whatsapp{justify-self:start;background:#176b43;border-color:#176b43;color:#fff;gap:9px}
+.ach-whatsapp:hover{background:#125535;border-color:#125535;color:#fff}
+.ach-whatsapp svg{flex-shrink:0}
+@media(max-width:620px){.ach-dialog-inner{padding:20px 16px}.ach-dialog-close{top:8px;right:8px}.ach-whatsapp{width:100%}}
