@@ -14,7 +14,7 @@ type PartnerRow = { id:string; name:string; active:boolean; session_days:number|
 type InviteRow = { id:string; partner_id:string; token_hash:string; expires_at:Timestamp; max_uses:number|null; uses:number; revoked:boolean; created_at:Timestamp };
 type SessionRow = { id:string; partner_id:string; token_hash:string; expires_at:Timestamp; revoked:boolean; agent:string; created_at:Timestamp; last_seen:Timestamp };
 type VersionRow = { id:string; kind:Kind; form:Form; created_at:Timestamp };
-type SubmissionRow = { id:string; kind:Kind; partner_id:string|null; session_id:string|null; owner_hash:string; partner_name:string|null; version_id:string; form:Form; answers:Answers; consent:string; ip:string|null; agent:string|null; created_at:Timestamp; read_at:Timestamp; status:string; notes:string; search_text:string|null };
+type SubmissionRow = { id:string; reference_code:string; kind:Kind; partner_id:string|null; session_id:string|null; owner_hash:string; partner_name:string|null; version_id:string; form:Form; answers:Answers; consent:string; ip:string|null; agent:string|null; created_at:Timestamp; read_at:Timestamp; status:string; notes:string; search_text:string|null };
 type FileRow = { id:string; draft_id:string; owner_hash:string; kind:string; version_id:string; field_id:string; path:string; name:string; ext:string; mime:string; bytes:number; submission_id:string|null; created_at:Timestamp };
 type RPC<Args, Returns> = { Args: Args; Returns: Returns };
 
@@ -28,7 +28,7 @@ export type AchievementDatabase = {
       jk_achievement_versions: Table<VersionRow, 'id'|'kind'|'form'>;
       jk_achievement_forms: Table<{kind:Kind;version_id:string}, 'kind'|'version_id'>;
       jk_achievement_form_drafts: Table<{kind:Kind;form:Form;updated_at:string}, 'kind'|'form'>;
-      jk_achievement_submissions: Table<SubmissionRow, 'id'|'kind'|'owner_hash'|'version_id'|'form'|'answers'|'consent', 'search_text'>;
+      jk_achievement_submissions: Table<SubmissionRow, 'id'|'kind'|'owner_hash'|'version_id'|'form'|'answers'|'consent', 'search_text'|'reference_code'>;
       jk_achievement_files: Table<FileRow, 'id'|'draft_id'|'owner_hash'|'kind'|'version_id'|'field_id'|'path'|'name'|'ext'|'mime'|'bytes'>;
       jk_achievement_limits: Table<{key:string;n:number;expires_at:string}, 'key'|'n'|'expires_at'>;
       jk_achievement_logs: Table<{id:number;submission_id:string|null;action:string;created_at:Timestamp}, 'action', 'id'>;

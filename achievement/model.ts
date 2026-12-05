@@ -20,3 +20,10 @@ export const consentText='Saya mengizinkan Jejakarsa menggunakan informasi ini u
 export const mimeTypes:Record<string,string>={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',csv:'text/csv'};
 export function fileInfo(name:string,kind:Kind){const clean=text(name,180).replace(/[\\/\x00-\x1f\x7f]/g,'_');const ext=clean.split('.').pop()?.toLowerCase()||'';if(!Object.hasOwn(mimeTypes,ext)||(kind==='individual'&&['xlsx','csv'].includes(ext)))throw Error('Format lampiran tidak diizinkan.');return {name:clean,ext,mime:mimeTypes[ext]};}
 export function fileSignature(ext:string,b:Uint8Array){if(ext==='pdf')return String.fromCharCode(...b.slice(0,5))==='%PDF-';if(ext==='png')return [137,80,78,71,13,10,26,10].every((x,i)=>b[i]===x);if(ext==='jpg'||ext==='jpeg')return b[0]===255&&b[1]===216&&b[2]===255;if(ext==='xlsx')return b[0]===80&&b[1]===75&&b[2]===3&&b[3]===4;if(ext==='csv'){try{return !new TextDecoder('utf-8',{fatal:true}).decode(b).includes('\0')}catch{return false}}return false;}
+
+// Human-readable reference, never an authentication credential.
+export function normalizeReference(value:unknown):string|null {
+  if(typeof value!=='string')return null;
+  const compact=value.trim().toUpperCase().replace(/[\s-]/g,'');
+  return /^JP[A-HJ-NP-Z2-9]{8}$/.test(compact)?`JP-${compact.slice(2,6)}-${compact.slice(6)}`:null;
+}

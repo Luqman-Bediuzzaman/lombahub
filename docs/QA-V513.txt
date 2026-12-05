@@ -1,0 +1,111 @@
+PASS All V5.1 TS/TSX parse
+PASS Both default forms and settings validate
+PASS Editable fields have stable unique IDs, no prototype IDs
+PASS Conditional required fields apply only when visible
+PASS Required attachment, optional attachment, hidden attachment
+PASS Validation rejects invalid date and URL scheme
+PASS Upload extension and signatures, organization formats only
+PASS Durations include 360, custom, and no server expiry
+PASS Settings validate contact and configurable storage limits
+PASS Mahasiswa discovery expands safely without inventing D3/S1
+PASS AI suggestions stay separate; unique source link and one-click approval
+PASS Future date, missing evidence and conflicting requirement stay unverified/ambiguous
+PASS No auto-link if more than one source; explicit empty stays empty
+PASS Mock route rejects cross-origin and missing consent before submission
+PASS Mock route denies revoked/missing partner scope and closed forms
+PASS Mock submit validates, calls atomic RPC, and retries same owner idempotently
+PASS Mock admin endpoints require existing owner authorization
+PASS Invite refuses inactive partner and stores token_hash field for active partner (mock hash)
+PASS SQL contract includes RLS, private storage, atomic activation, reservation, submission and service-role-only RPCs (static)
+PASS History requires partner session; draft isolated from published form (static)
+[achievement] Public GET failed: Error
+PASS Unpublished form is a healthy response; database failure is not disguised as a closed form
+PASS Reference normalization accepts copied codes, rejects UUID and ambiguous characters
+PASS Reference migration preserves existing IDs and enforces unique, non-null formatted codes (static)
+PASS 23 achievement/editorial groups. Mocked route + real validators; SQL assertions static; no real Next.js, Supabase or browser test.
+PASS Feedback: syntax, module imports and minimal integration
+PASS Feedback: question contract, required, exclusive, unknown, oversize and N/A
+PASS Feedback: inactive by default, admin auth, revision and isolated SQLite
+PASS Feedback: same-origin, request validation and body bound
+PASS Feedback: two concurrent offers, cooldown, defer and bounded repetitions
+PASS Feedback: simultaneous submits, retry after lost reply, immutable answers
+PASS Feedback: decline respected, manual opt-in, no phantom invitation response
+PASS Feedback: private admin export, correct denominators, no browser identifiers and print safety
+PASS Feedback: pause while editing, existing retry accepted, new independent period
+PASS Feedback: rate bound, no new row beyond burst limit, existing status available
+PASS Feedback: browser ID persistence, local state, clock and storage failures
+PASS Feedback: Supabase RPC contract and fail-closed behavior
+PASS Feedback: emergency switch prevents public reads and writes without altering survey data
+PASS Feedback: malformed remote operation and management results never confirm success
+PASS Feedback: survey isolated at shell, report failure does not remove pause controls
+PASS Feedback: custom configuration validation and timer modes
+PASS Feedback: custom draft edits, immutable published contract, custom submit and legacy results
+PASS Feedback: five-minute visible timer, idle reading and bounded delayed ticks
+PASS Feedback: automatic gate: previous attempted marker never blocks, retries bounded, terminal and cooldown honored
+PASS Feedback: allocated invitation waits for safe presentation without a second server allocation
+PASS Feedback: question JSON: six types, default and sample roundtrip, rejects malformed or unrelated data
+PASS Feedback: question JSON import uses existing draft save, preserves timing and prior responses, rejects locked edits
+PASS Feedback: thank-you fallback, validation and compatibility with stored scale styles
+PASS Feedback: thank-you settings on locked active campaign preserve questions, participation, timing and revision
+PASS Feedback: remote thank-you settings send only allowed presentation fields
+PASS 25 feedback groups. SQLite and request handlers tested; no real Supabase or React browser runtime.
+(node:3019) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Monitoring: module syntax and local imports; four admin routes; isolated integration
+PASS Monitoring: disabled by default, separate SQLite, no unauthorized admin export or mutation
+PASS Monitoring: consent before ID, random persistent browser, new session after timeout, revoke identity
+PASS Monitoring: strict public pages, bounded body, same origin, event schemas and no private fields
+PASS Monitoring: duplicate event retry and overlapping active slots across tabs/sessions
+PASS Monitoring: known statistics: unique range, median, distinct feature reach and competition clicks
+PASS Monitoring: WIB day boundaries, no history outside retention, future dates excluded
+PASS Monitoring: owner exclusion and owner-only aggregate JSON/PDF; no identifiers in exports
+PASS Monitoring: pause, revision invalidation, emergency switch and preview isolation
+PASS Monitoring: rate limit counts only fresh events, repeated submissions remain idempotent
+PASS Monitoring: capacity stops new rows and purge releases old rows without deleting current data
+PASS Monitoring: remote contract, capped pagination, malformed cursor, outage, local remote isolation
+PASS Monitoring: dashboard still exposes pause when report fails; no raw identity listing
+PASS 13 monitoring groups. SQLite and API tested; no actual React browser or Supabase runtime.
+(node:3026) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS Motion: SSR safe without window
+PASS Motion: search animates count only; filter animation capped at six
+PASS Motion: rapid intent coalesces; detached root or hidden tab does not animate
+PASS Motion: reduced motion prevents new animations including after scheduling
+PASS Motion: confirmation reflects committed selection, not focus, duplicate click or failure
+PASS Motion: animation failures do not throw or block UI
+PASS Motion: journey only main same-origin chapters; excludes admin, same route, detail and hash
+PASS Motion: fast route: a full second before reveal, and clean fade-out
+PASS Motion: pathname alone is not readiness; slow route and refresh can exceed old 1900ms limit
+PASS Motion: readiness lost during minimum cancels reveal and waits again
+PASS Motion: stale, wrong-route or pre-commit readiness cannot reveal
+PASS Motion: watchdog is an emergency abort, not a readiness success
+PASS Motion: all nine chapters mark actual content; refresh and hydration are separate readiness gates
+PASS Motion: stage integration: visible route content, hydration, refresh and two frames must all settle
+PASS Motion: rapid transition, unexpected route, input abort and reduced motion clear timers
+PASS Motion: checklist milestone requires a real final step, not empty or already complete
+PASS Motion: four real route waypoints match three cubic endpoints
+PASS Motion: release never appends a falling duplicate; grouping and native profile controls stay intact
+PASS Motion: mobile notices track separate selections and undo without clearing another selection
+PASS Motion: mobile notice follows committed action even with reduced motion; disabled or unchanged does not notify
+PASS 20 motion groups. DOM and frame scheduling simulated; browser runtime not covered by this audit.
+PASS Detail: all stage IDs and values remain in display order; long schedules expand without losing rows
+PASS Detail: about includes theme and prize but no duplicate organizer
+PASS Detail: sources merge matching destinations, retain named references and monitor actions
+PASS Detail: institution and regional restrictions stay visible; no duplicate literal rules; non-affirmative citizenship preserved
+PASS Detail: no mutation and critical deadline/fee/team controls remain
+PASS Detail: poster validates URL and supports existing local upload route
+PASS Detail: legacy overlapping facts are kept unless literally identical; coverage gaps do not erase real facts
+PASS Detail: compact checks suppress repeated synthetic text, not actual restrictions or evidence
+PASS Detail: long description is recoverable through a disclosure; short content remains visible
+PASS Detail: editorial checks warn without rewriting facts or changing publication
+PASS Detail: missing profile never produces a default team/budget conflict
+PASS Detail: workspace preserves checklist IDs, controls, milestone and detail source
+PASS 12 detail presentation groups (mock JSX; no Next/React runtime).
+
+PASS CSS/JSX fixture 280 px: settings, editor, choices, receipt
+PASS CSS/JSX fixture 329 px: settings, editor, choices, receipt
+PASS CSS/JSX fixture 412 px: settings, editor, choices, receipt
+PASS CSS/JSX fixture 768 px: settings, editor, choices, receipt
+PASS CSS/JSX fixture 1440 px: settings, editor, choices, receipt
+
+Full build and SQL runtime not tested.
