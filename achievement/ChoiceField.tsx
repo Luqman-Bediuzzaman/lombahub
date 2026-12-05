@@ -1,29 +1,26 @@
 'use client';
-import {useState} from 'react';
 import {Icon} from '@/components/icons';
 import type {Field} from './model';
 
-// Native radio/checkbox semantics; cards share the Profile choice language.
+// Single-choice uses the same native picker pattern as Profile.
+// The browser handles keyboard navigation, dismissal and mobile fallback.
 export default function ChoiceField({field,value,onChange}:{field:Field;value:string|string[];onChange:(v:string|string[])=>void}){
-  const [open,setOpen]=useState(false);
-  const multiple=field.type==='multiple', compact=!multiple&&field.options.length>4;
+  const labelId='ach-label-'+field.id;
+  if(field.type==='select'){
+    const selected=typeof value==='string'&&field.options.includes(value)?value:'';
+    return <select className="ach-profile-select" id={'ach-'+field.id} aria-labelledby={labelId} aria-required={field.required} value={selected} onChange={e=>onChange(e.target.value)}>
+      <option value="" disabled={field.required}>Pilih jawaban</option>
+      {field.options.map(option=><option key={option} value={option}>{option}</option>)}
+    </select>;
+  }
   const selected=Array.isArray(value)?value:[];
-  const name='ach-choice-'+field.id;
-  const choices=<div className="ach-choice-list" role={multiple?'group':'radiogroup'} aria-labelledby={'ach-label-'+field.id}>
+  return <div className="ach-choice-list" role="group" aria-labelledby={labelId}>
     {field.options.map(option=>{
-      const checked=multiple?selected.includes(option):value===option;
+      const checked=selected.includes(option);
       return <label key={option} className={'ach-choice-card'+(checked?' selected':'')}>
-        <input type={multiple?'checkbox':'radio'} name={name} value={option} checked={checked} onChange={e=>{
-          if(multiple)onChange(e.target.checked?[...selected,option]:selected.filter(v=>v!==option));
-          else onChange(option);
-        }}/><span>{option}</span><span className="ach-choice-mark" aria-hidden="true">{checked&&<Icon name="check" size={14}/>}</span>
+        <input type="checkbox" name={'ach-choice-'+field.id} value={option} checked={checked} onChange={e=>onChange(e.target.checked?[...selected,option]:selected.filter(v=>v!==option))}/>
+        <span>{option}</span><span className="ach-choice-mark" aria-hidden="true">{checked&&<Icon name="check" size={14}/>}</span>
       </label>;
     })}
-    {!multiple&&!field.required&&value!==''&&<button className="ach-text ach-clear-choice" type="button" onClick={()=>onChange('')}>Hapus pilihan</button>}
-  </div>;
-  if(!compact)return choices;
-  return <div className="ach-choice-dropdown" onKeyDown={e=>{if(e.key==='Escape'&&open){e.stopPropagation();e.preventDefault();setOpen(false);document.getElementById(name+'-trigger')?.focus();}}}>
-    <button id={name+'-trigger'} type="button" className="ach-choice-trigger" aria-labelledby={'ach-label-'+field.id+' '+name+'-value'} aria-expanded={open} aria-controls={name+'-options'} onClick={()=>setOpen(v=>!v)}><span id={name+'-value'}>{typeof value==='string'&&value?value:'Pilih jawaban'}</span><Icon name="chevron" size={18}/></button>
-    <div className={'ach-choice-disclosure'+(open?' open':'')} id={name+'-options'} inert={!open}><div className="ach-choice-disclosure-inner">{choices}<button className="ach-text ach-dropdown-done" type="button" onClick={()=>{setOpen(false);document.getElementById(name+'-trigger')?.focus();}}>Tutup pilihan</button></div></div>
   </div>;
 }
