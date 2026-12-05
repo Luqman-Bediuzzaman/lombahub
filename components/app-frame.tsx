@@ -1,4 +1,5 @@
 "use client";
+import { BrandMark } from "@/brand/BrandMark";
 
 import PartnerIndicator from "@/achievement/PartnerIndicator";
 
@@ -13,6 +14,7 @@ import { PendingCue, LinkPendingCue } from "@/motion/PendingCue";
 import { Icon } from "@/components/icons";
 import { useApp } from "@/components/app-provider";
 import Monitor from "@/monitoring/Monitor";
+import PrivacyControls from "@/privacy/PrivacyControls";
 import FeedbackWidget from "@/questionnaire/FeedbackBoundary";
 import { publicPath as feedbackPublicPath } from "@/questionnaire/policy";
 import { CatalogRefresh } from "@/components/catalog-refresh";
@@ -74,7 +76,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   const sidebar = (
     <>
       <div className="brand-lockup">
-        <Link href="/" className="brand-mark" aria-label="Beranda Jejakarsa"><span>j.</span></Link>
+        <Link href="/" className="brand-mark" aria-label="Beranda Jejakarsa"><BrandMark tile/></Link>
         <div><div className="brand-name">jejakarsa<span>.</span></div><div className="brand-caption">Informasi lomba mahasiswa</div></div>
       </div>
       {[{label:"Menu utama",items:navigation},{label:"Ruang kerja",items:workspaceNavigation},{label:"Berbagi",items:sharing},{label:"Panduan dan profil",items:knowledge}].map((group,index)=><div className="jk-nav-section" key={group.label}>
@@ -127,7 +129,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
         <main className="main-content">
           {catalogMode !== "live" && <div className="demo-ribbon"><span><Icon name="info" size={13}/>{catalogMode === "unavailable" ? " Katalog tidak tersedia" : " Data contoh"}</span><p>{catalogMode === "unavailable" ? "Katalog lomba sementara tidak dapat dimuat. Coba muat ulang halaman." : "Data lomba yang ditampilkan masih berupa contoh."}</p><Link href="/about">Tentang</Link></div>}
           {children}
-          <footer className={pathname.startsWith("/admin") ? "site-footer" : "jk-site-footer"}><div className="jk-footer-meta"><span>© 2026 Jejakarsa</span><Link href="/about">Tentang Jejakarsa</Link></div><div className="jk-footer-tools">{feedbackPublicPath(pathname) && <FeedbackWidget blocked={mobileOpen}/>}<Monitor detailAllowed={catalogMode!=="unavailable"&&competitions.some(c=>pathname===`/opportunities/${c.slug}`)}/></div></footer>
+          <footer className={pathname.startsWith("/admin") ? "site-footer" : "jk-site-footer"}><div className="jk-footer-meta"><span>© 2026 Jejakarsa</span><Link href="/about">Tentang Jejakarsa</Link></div><div className="jk-footer-tools">{feedbackPublicPath(pathname) && <FeedbackWidget blocked={mobileOpen}/>}{!pathname.startsWith("/admin")&&!pathname.startsWith("/mitra")&&<><Link href="/privacy">Kebijakan Privasi</Link><PrivacyControls blocked={mobileOpen}/></>}<Monitor detailAllowed={catalogMode!=="unavailable"&&competitions.some(c=>pathname===`/opportunities/${c.slug}`)}/></div></footer>
         </main>
       </div>
     </div>
@@ -150,5 +152,6 @@ function getPageLabel(pathname: string) {
   if (pathname.startsWith("/admin/review/monitoring")) return "Monitoring Pengguna";
   if (pathname.startsWith("/admin")) return "Ruang Pengelola";
   if (pathname.startsWith("/about")) return "Tentang";
+  if (pathname === "/privacy") return "Kebijakan Privasi";
   return "Tersimpan";
 }

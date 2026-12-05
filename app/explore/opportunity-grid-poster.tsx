@@ -1,4 +1,5 @@
 "use client";
+import { BrandMark } from "@/brand/BrandMark";
 
 import { useState } from "react";
 import type { Competition } from "@/lib/types";
@@ -42,7 +43,7 @@ export function OpportunityGridPoster({ competition }: { competition: Competitio
         ) : (
           <div className={`explore-grid-generated ${lengthClass}`} aria-hidden="true">
             <div className="explore-grid-generated-decor"/>
-            <div className="explore-grid-generated-head"><span>J.</span><span>Jejakarsa</span></div>
+            <div className="explore-grid-generated-head"><span><BrandMark/></span><span>Jejakarsa</span></div>
             <div className="explore-grid-generated-center">
               <span className="explore-grid-generated-category">{competition.category}</span>
               <strong>{competition.title}</strong>

@@ -11,7 +11,6 @@
 .jk-motion-pending { display:none; }
 /* Resting states work even with CSS animations disabled. */
 .public-interface .jk-motion-trace { position:absolute; right:0; bottom:0; width:min(43%,340px); height:100%; color:#b4c99e; opacity:.54; pointer-events:none; user-select:none; z-index:1; }
-.public-interface .jk-motion-contours { opacity:.25; }
 .public-interface .jk-motion-trail-base { opacity:.28; }
 .public-interface .jk-motion-trace-points { opacity:.85; }
 .public-interface .jk-motion-pending { display:block; position:absolute; inset:auto 9px 2px; height:2px; border-radius:99px; overflow:hidden; pointer-events:none; opacity:0; color:var(--jk-accent); }
@@ -119,8 +118,11 @@
 .jk-journey-mark { width:104px;height:104px; overflow:visible; }
 .jk-j-paper-back { fill:#dfe8d8; stroke:#9bab91; stroke-width:1; transform-origin:61px 55px; animation:jk-folio-back 440ms cubic-bezier(.22,1,.36,1) both; }
 .jk-j-paper { fill:#29382f; stroke:#29382f;stroke-width:1; transform-origin:54px 57px; animation:jk-folio-front 400ms cubic-bezier(.22,1,.36,1) both; }
-.jk-j-route { stroke:#e1ecd4; stroke-width:6; stroke-dasharray:1; stroke-dashoffset:0; animation:jk-j-draw 560ms cubic-bezier(.22,1,.36,1) both; }
-.jk-j-point { fill:#c0d4ac; }
+/* Draw the SAME continuous brand path, not separate strokes. Its vertical part
+   is 39 of ~88.45 SVG units (44.09% of the normalized path).
+   0–180ms: round-cap seed; 180–480ms: stem; 480–680ms: hook. */
+.jk-j-route { stroke-dasharray:1; stroke-dashoffset:0; animation:jk-j-draw 680ms linear both; }
+.jk-j-point { opacity:1; }
 .jk-j-orbit { stroke:#8ca27a; stroke-width:1.2; stroke-dasharray:.15 .85; animation:jk-orbit 1.15s linear infinite; }
 .jk-journey-word { font-size:23px; font-weight:750; letter-spacing:-1.4px; line-height:1; }
 .jk-journey-word span { color:#8ca27a; }
@@ -132,7 +134,11 @@
 @keyframes jk-shadow-sweep { from{transform:translateX(-110%)}to{transform:translateX(110%)} }
 @keyframes jk-folio-back { from{opacity:0; transform:translate(-7px,4px) rotate(-12deg)}to{opacity:1; transform:rotate(12deg)} }
 @keyframes jk-folio-front { from{opacity:.5;transform:scale(.78) rotate(-7deg)}to{opacity:1;transform:scale(1) rotate(0)} }
-@keyframes jk-j-draw { from{stroke-dashoffset:1}to{stroke-dashoffset:0} }
+@keyframes jk-j-draw {
+  0%, 26.470588% { stroke-dashoffset:.999; animation-timing-function:cubic-bezier(.42,0,.58,1); }
+  70.588235% { stroke-dashoffset:.559096; animation-timing-function:cubic-bezier(.35,0,.25,1); }
+  100% { stroke-dashoffset:0; }
+}
 @keyframes jk-orbit { from{stroke-dashoffset:1}to{stroke-dashoffset:0} }
 /* State confirmation tokens; their fixed coordinates do not alter layout. */
 .jk-action-token { position:fixed; z-index:2147481000; display:grid;place-items:center; width:36px;height:36px;border-radius:10px;background:#e8efe1;color:#405a37; border:1px solid #a7b99b; box-shadow:0 4px 15px #29382f26; pointer-events:none; }

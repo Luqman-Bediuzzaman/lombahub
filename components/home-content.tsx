@@ -1,4 +1,5 @@
 "use client";
+import { BrandMark } from "@/brand/BrandMark";
 
 import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { HeroTrace } from "@/motion/hero-trace";
@@ -41,7 +42,7 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
           <h1>Informasi lomba<br/><em>mahasiswa</em></h1>
           <div className="hero-actions"><LinkButton href="/explore" size="lg">Cari Lomba</LinkButton><Link href="/playbook" className="hero-text-link">Baca Panduan <Icon name="chevronRight" size={14}/></Link></div>
         </div>
-        <span className="hero-watermark" aria-hidden="true">j.</span>
+        <span className="hero-watermark" aria-hidden="true"><BrandMark/></span>
         <HeroTrace/>
       </section>
 
@@ -79,7 +80,7 @@ export default function HomeContent({stories, storiesUnavailable = false}: {stor
       <Link href={`/playbook/${playbooks[0].slug}`} className="home-guide-panel">
         <div className="home-guide-art" aria-hidden="true">
           <div className="home-guide-book">
-            <div className="home-guide-book-head"><span>j.</span></div>
+            <div className="home-guide-book-head"><span><BrandMark/></span></div>
             <div className="home-guide-book-content"><strong>PANDUAN<br/>LOMBA</strong></div>
             <div className="home-guide-book-foot">Jejakarsa</div>
           </div>

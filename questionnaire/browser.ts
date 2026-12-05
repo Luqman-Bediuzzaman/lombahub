@@ -9,6 +9,7 @@ function getOrCreate():BrowserIdentity {
  ephemeral??=newId();return {id:ephemeral,persistent:false};
 }
 export async function identity():Promise<BrowserIdentity>{try{if(navigator.locks)return await navigator.locks.request('jejakarsa-feedback-identity-v1',getOrCreate);}catch{/* fallback */}return getOrCreate();}
+export async function identityIfAllowed(allowed:()=>boolean):Promise<BrowserIdentity|null>{const create=()=>allowed()?getOrCreate():null;try{if(navigator.locks)return await navigator.locks.request('jejakarsa-feedback-identity-v1',create);}catch{/* fallback */}return create();}
 export const campaignKey=(id:string)=>'jejakarsa.feedback.campaign.v1.'+id;
 export function readState(id:string){try{return storageState(localStorage.getItem(campaignKey(id)));}catch{return null;}}
 export function remember(id:string,state:'submitted'|'declined'|'later'|'offered',until:number){try{const old=readState(id);if(old?.state==='submitted'&&state!=='submitted')return;if(old?.state==='declined'&&state!=='submitted'&&state!=='declined')return;localStorage.setItem(campaignKey(id),JSON.stringify({state,until}));}catch{/* server remains authoritative */}}

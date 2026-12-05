@@ -1,3 +1,5 @@
+import {cache} from "react";
+import {pageMetadata,isPublicStory} from "@/lib/seo";
 import {publicFieldRegistry} from "@/lib/editorial/field-store";
 import { publicStories } from "@/lib/editorial/store";
 import { JourneyLink as Link } from "@/motion/JourneyLink";
@@ -8,15 +10,12 @@ import { StoryArchive } from "@/components/stories/story-archive";
 import { getFeaturedStory, isSampleCollection } from "@/lib/stories";
 import styles from "./kisah-juara.module.css";
 
-export const metadata: Metadata = {
-  title: "Kisah Juara — Jejakarsa",
-  description: "Cerita pengalaman mahasiswa mengikuti lomba.",
-};
+const loadStories=cache(publicStories);
+export async function generateMetadata():Promise<Metadata>{const stories=await loadStories();return pageMetadata('/kisah-juara','Kisah Juara Mahasiswa — Jejakarsa','Cerita pengalaman mahasiswa mengikuti lomba.',{index:!stories.some(s=>s.status==='sample')||stories.some(isPublicStory)});}
 
 export const dynamic="force-dynamic";
 export default async function KisahJuaraPage() {
-  const stories = await publicStories().catch(() => null);
-  if (!stories) return <div data-jk-journey-ready="/kisah-juara" className="page-stack page-compact kj-page"><header className="kj-page-heading"><h1>Kisah Juara</h1></header><div className="kj-empty panel" role="status"><Icon name="info" size={25}/><h3>Kisah belum dapat dimuat</h3><p>Coba muat ulang halaman ini.</p></div></div>;
+  const stories = await loadStories();
   const featured = getFeaturedStory(stories);
   return <div data-jk-journey-ready="/kisah-juara" className="page-stack page-compact kj-page">
     <header className="kj-page-heading">

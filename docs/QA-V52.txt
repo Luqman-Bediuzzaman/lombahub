@@ -1,0 +1,202 @@
+JEJAKARSA V5.2 — QA report
+Node v22.16.0 / system TypeScript. No real production credentials used.
+Audit frameworks mocked; no full build/SDK. npm registry EAI_AGAIN.
+Chromium fixture used actual JSX markup and CSS with mock hooks; checks 280/329/412/768/1440px: panel bounds, page overflow, button height, path/dot/orbit/rail and reduced motion PASS.
+Syntax: 186 TS/TSX parsed, 0 syntax failures.
+
+=== achievement-audit.cjs.log ===
+PASS All V5.1 TS/TSX parse
+PASS Both default forms and settings validate
+PASS Editable fields have stable unique IDs, no prototype IDs
+PASS Conditional required fields apply only when visible
+PASS Required attachment, optional attachment, hidden attachment
+PASS Validation rejects invalid date and URL scheme
+PASS Upload extension and signatures, organization formats only
+PASS Durations include 360, custom, and no server expiry
+PASS Settings validate contact and configurable storage limits
+PASS Mahasiswa discovery expands safely without inventing D3/S1
+PASS AI suggestions stay separate; unique source link and one-click approval
+PASS Future date, missing evidence and conflicting requirement stay unverified/ambiguous
+PASS No auto-link if more than one source; explicit empty stays empty
+PASS Mock route rejects cross-origin and missing consent before submission
+PASS Mock route denies revoked/missing partner scope and closed forms
+PASS Mock submit validates, calls atomic RPC, and retries same owner idempotently
+[achievement] Reference readback failed after submit
+PASS Committed submit with missing, malformed or failed reference readback does not report success; retry returns persisted reference
+PASS Mock admin endpoints require existing owner authorization
+PASS Invite refuses inactive partner and stores token_hash field for active partner (mock hash)
+PASS SQL contract includes RLS, private storage, atomic activation, reservation, submission and service-role-only RPCs (static)
+PASS History requires partner session; draft isolated from published form (static)
+[achievement] Public GET failed: Error
+PASS Unpublished form is a healthy response; database failure is not disguised as a closed form
+PASS Reference normalization accepts copied codes, rejects UUID and ambiguous characters
+PASS Reference migration preserves existing IDs and enforces unique, non-null formatted codes (static)
+PASS 24 achievement/editorial groups. Mocked route + real validators; SQL assertions static; no real Next.js, Supabase or browser test.
+
+=== monitoring-audit.cjs.log ===
+PASS Monitoring: module syntax and local imports; four admin routes; isolated integration
+PASS Monitoring: disabled by default, separate SQLite, no unauthorized admin export or mutation
+PASS Monitoring: consent before ID, random persistent browser, new session after timeout, revoke identity
+PASS Monitoring: strict public pages, bounded body, same origin, event schemas and no private fields
+PASS Monitoring: duplicate event retry and overlapping active slots across tabs/sessions
+PASS Monitoring: known statistics: unique range, median, distinct feature reach and competition clicks
+PASS Monitoring: WIB day boundaries, no history outside retention, future dates excluded
+PASS Monitoring: owner exclusion and owner-only aggregate JSON/PDF; no identifiers in exports
+PASS Monitoring: pause, revision invalidation, emergency switch and preview isolation
+PASS Monitoring: rate limit counts only fresh events, repeated submissions remain idempotent
+PASS Monitoring: capacity stops new rows and purge releases old rows without deleting current data
+PASS Monitoring: remote contract, capped pagination, malformed cursor, outage, local remote isolation
+PASS Monitoring: dashboard still exposes pause when report fails; no raw identity listing
+PASS 13 monitoring groups. SQLite and API tested; no actual React browser or Supabase runtime.
+(node:3000) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== motion-audit.cjs.log ===
+PASS Motion: SSR safe without window
+PASS Motion: search animates count only; filter animation capped at six
+PASS Motion: rapid intent coalesces; detached root or hidden tab does not animate
+PASS Motion: reduced motion prevents new animations including after scheduling
+PASS Motion: confirmation reflects committed selection, not focus, duplicate click or failure
+PASS Motion: animation failures do not throw or block UI
+PASS Motion: journey only main same-origin chapters; excludes admin, same route, detail and hash
+PASS Motion: fast route: a full second before reveal, and clean fade-out
+PASS Motion: pathname alone is not readiness; slow route and refresh can exceed old 1900ms limit
+PASS Motion: readiness lost during minimum cancels reveal and waits again
+PASS Motion: stale, wrong-route or pre-commit readiness cannot reveal
+PASS Motion: watchdog is an emergency abort, not a readiness success
+PASS Motion: all nine chapters mark actual content; refresh and hydration are separate readiness gates
+PASS Motion: stage integration: visible route content, hydration, refresh and two frames must all settle
+PASS Motion: rapid transition, unexpected route, input abort and reduced motion clear timers
+PASS Motion: checklist milestone requires a real final step, not empty or already complete
+PASS Motion: four real route waypoints match three cubic endpoints
+PASS Motion: release never appends a falling duplicate; grouping and native profile controls stay intact
+PASS Motion: mobile notices track separate selections and undo without clearing another selection
+PASS Motion: mobile notice follows committed action even with reduced motion; disabled or unchanged does not notify
+PASS 20 motion groups. DOM and frame scheduling simulated; browser runtime not covered by this audit.
+
+=== questionnaire-audit.cjs.log ===
+PASS Feedback: syntax, module imports and minimal integration
+PASS Feedback: question contract, required, exclusive, unknown, oversize and N/A
+PASS Feedback: inactive by default, admin auth, revision and isolated SQLite
+PASS Feedback: same-origin, request validation and body bound
+PASS Feedback: two concurrent offers, cooldown, defer and bounded repetitions
+PASS Feedback: simultaneous submits, retry after lost reply, immutable answers
+PASS Feedback: decline respected, manual opt-in, no phantom invitation response
+PASS Feedback: private admin export, correct denominators, no browser identifiers and print safety
+PASS Feedback: pause while editing, existing retry accepted, new independent period
+PASS Feedback: rate bound, no new row beyond burst limit, existing status available
+PASS Feedback: browser ID persistence, local state, clock and storage failures
+PASS Feedback: Supabase RPC contract and fail-closed behavior
+PASS Feedback: emergency switch prevents public reads and writes without altering survey data
+PASS Feedback: malformed remote operation and management results never confirm success
+PASS Feedback: survey isolated at shell, report failure does not remove pause controls
+PASS Feedback: custom configuration validation and timer modes
+PASS Feedback: custom draft edits, immutable published contract, custom submit and legacy results
+PASS Feedback: five-minute visible timer, idle reading and bounded delayed ticks
+PASS Feedback: automatic gate: previous attempted marker never blocks, retries bounded, terminal and cooldown honored
+PASS Feedback: allocated invitation waits for safe presentation without a second server allocation
+PASS Feedback: question JSON: six types, default and sample roundtrip, rejects malformed or unrelated data
+PASS Feedback: question JSON import uses existing draft save, preserves timing and prior responses, rejects locked edits
+PASS Feedback: thank-you fallback, validation and compatibility with stored scale styles
+PASS Feedback: thank-you settings on locked active campaign preserve questions, participation, timing and revision
+PASS Feedback: remote thank-you settings send only allowed presentation fields
+PASS 25 feedback groups. SQLite and request handlers tested; no real Supabase or React browser runtime.
+(node:2988) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== scripts-audit-detail-presentation.cjs.log ===
+PASS Detail: all stage IDs and values remain in display order; long schedules expand without losing rows
+PASS Detail: about includes theme and prize but no duplicate organizer
+PASS Detail: sources merge matching destinations, retain named references and monitor actions
+PASS Detail: institution and regional restrictions stay visible; no duplicate literal rules; non-affirmative citizenship preserved
+PASS Detail: no mutation and critical deadline/fee/team controls remain
+PASS Detail: poster validates URL and supports existing local upload route
+PASS Detail: legacy overlapping facts are kept unless literally identical; coverage gaps do not erase real facts
+PASS Detail: compact checks suppress repeated synthetic text, not actual restrictions or evidence
+PASS Detail: long description is recoverable through a disclosure; short content remains visible
+PASS Detail: editorial checks warn without rewriting facts or changing publication
+PASS Detail: missing profile never produces a default team/budget conflict
+PASS Detail: workspace preserves checklist IDs, controls, milestone and detail source
+PASS 12 detail presentation groups (mock JSX; no Next/React runtime).
+
+=== scripts-audit-regression.cjs.log ===
+  files: 145 local imports: 443
+PASS Syntax TS/TSX + local imports
+PASS SQLite shared connection, HMR reuse, safe path and remote guard
+PASS WIB boundary and invalid dates
+PASS Recommendation policy, 21 days and unknown profile
+PASS Kisah archive search, combined filter, reset and featured story
+PASS Public navigation routes, safe Back origin and session expiry
+PASS Scroll restoration uses card anchor, pixel fallback and document bounds
+PASS Navigation storage isolates new visits, view keys, reset and idle expiration
+PASS Cron rejects missing/wrong secret
+PASS Admin rejects unauthenticated actions and bad owner key
+PASS Demo before first publication
+PASS Opportunity validation and publication gate
+PASS Opportunity draft, publish, stale version, draft/live separation
+PASS Opportunity withdraw, republish permalink, expire and delete
+PASS Story validation and photo access before/after publish
+PASS Partial team bounds are displayed and checked independently
+PASS Field management: add, case and alias normalization, collision, version checks
+PASS Field import is draft-only; saved unknown field is shared and survives deletion
+PASS Shared fields, rename, merge and archive preserve published snapshots
+PASS Controlled filter labels/aliases preserve canonical rules and reject unknown values
+PASS Filter JSON: read-only preview, batch commit, shared labels and idempotence
+PASS Filter JSON: explicit removal, rename alias, reset label and preserve omitted data
+PASS Filter JSON: invalid enum, collision, unknown keys and stale writes are atomic
+PASS Manual verified evidence is not an automated match or an unverified source
+PASS D4 supported and legacy missing D4 cannot produce an automatic rejection
+PASS Compound team condition remains uncertain; fee note and source gating
+PASS Partial JSON keeps reviewed evidence; changed dependencies revoke only affected checks
+PASS Full JSON retains exact evidence only; changed quote, missing source and fake review
+PASS Kisah Markdown preserves supported blocks and rejects malformed table
+PASS Kisah semantic table styling is opt-in; Cari Lomba renderer unchanged
+PASS Kisah publication rejects impossible year or missing level
+PASS Kisah approved draft changes require fresh confirmation, keep old live
+PASS Editor issue navigation maps real blocks and keeps publication rules
+PASS Compare selection cleanup preserves valid IDs and tolerates catalog failure
+PASS Catalog fields and profile preferences share published labels, aliases and dormant values
+PASS AppProvider cleans browser storage and shared count on catalog changes
+PASS Workspace reconciliation: malformed entries, legacy checks, invalid IDs and valid notes
+PASS Catalog refresh is event-driven, coalesces focus and never loops on same-path renders
+PASS Compact deadline keeps full distant dates and rejects invalid calendar days
+PASS Editorial recap: all statuses, separate live/draft, taxonomy, safe projection and WIB boundary
+PASS Recap pagination follows all remote rows and refuses malformed or failed reads
+Unduh rekap redaksi: Basis data lomba tidak dapat diakses (503). Pastikan migrasi editorial/cari-lomba.sql telah dijalankan.
+PASS Owner-only JSON download reads actual SQLite, includes all records and does not mutate data
+PASS Recap formats: full JSON, print safety, private access and rejected formats
+PASS Recap A4 print index: bounded rows, all records, explicit revisions and fee notes
+PASS Recap JSON: unknown legacy fees stay null, fallback categories deduplicate without aliases
+PASS Shared remote pagination: capped pages, repeated cursor and public stores
+PASS Profile recovery validates JSON values and preserves explicit zero budget
+PASS Profile draft survives catalog refresh; saves and resets deliberately
+PASS Public dates and 21-day discovery use WIB at midnight, reject malformed legacy dates
+PASS Shared catalog query prioritizes title, searches theme and edition; public API agrees
+PASS Remote empty catalog distinguishes launched, demo and missing launch state
+PASS Card actions protect hydration, outage and comparison capacity
+PASS Optimized fit ordering preserves original eligibility priorities and stable ties
+PASS Logout revokes local session
+PASS 54 groups. Framework stubs used; no browser/Supabase/Vercel tests.
+(node:2976) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== scripts-audit-search-privacy.cjs.log ===
+PASS V5.2: canonical defaults to production; invalid env falls back; alternate origin controlled
+PASS V5.2: unique per-page canonical, title, description and fallback image
+PASS V5.2: image metadata excludes data, private relative attachment and unsafe protocol
+PASS V5.2: structured data safely escapes script injection and only reports known dates
+PASS V5.2: sitemap only published real content, no private routes, no duplicates, truthful lastmod
+PASS V5.2: demo catalogue and sample-only story collection not indexed in sitemap
+Sitemap: sumber publik sementara tidak tersedia.
+PASS V5.2: sitemap route 200 valid XML, 503 on upstream failure without empty sitemap
+PASS V5.2: robots leaves pages crawlable to expose noindex; protected surfaces excluded by headers
+PASS V5.2: new visitor defaults off; legacy opt-in retained without granting survey
+PASS V5.2: independent choices, same-tab notifications and consent version
+PASS V5.2: revocation clears analytics IDs and survey clock, keeps functional data
+PASS V5.2: blocked local storage fails closed
+PASS V5.2: survey identity gate checks permission inside delayed browser lock
+PASS V5.2: all brand assets use identical J path, stroke and dot; original motion timing unchanged
+PASS V5.2: manual feedback preserved; optional automatic scheduling and API gated
+PASS V5.2: achievement GET does not create visitor cookie; reserve/submit still initialize identity
+PASS V5.2: verification HTML retained, no sample structured data and actual detail titles
+PASS 17 V5.2 groups (real helper code, mocked HTTP stores, simulated browser storage; no full Next runtime).

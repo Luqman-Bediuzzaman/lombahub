@@ -1,3 +1,5 @@
+import {pageMetadata,guidePath,breadcrumbs,canonical} from "@/lib/seo";
+import {JsonLd} from "@/components/json-ld";
 import { notFound } from "next/navigation";
 import { JourneyLink as Link } from "@/motion/JourneyLink";
 import { playbooks } from "@/lib/demo-data";
@@ -33,6 +35,7 @@ const articles: Partial<Record<string, { lead: string; sections: { title: string
   },
 };
 
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}){const {slug}=await params;const item=playbooks.find(p=>p.slug===slug);return item?pageMetadata(guidePath(item.slug),`${item.title} — Jejakarsa`,item.excerpt,{article:true}):{title:"Panduan tidak ditemukan — Jejakarsa",robots:{index:false,follow:true}};}
 export function generateStaticParams() { return playbooks.map((item) => ({ slug: item.slug })); }
 
 export default async function PlaybookDetailPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -42,6 +45,7 @@ export default async function PlaybookDetailPage({ params }: { params: Promise<{
   const article = articles[item.slug];
   if (!article && item.slug !== "membaca-brief-kompetisi") notFound();
   return <div className="page-stack page-compact playbook-detail-page">
+    <JsonLd data={breadcrumbs([{name:"Beranda",path:"/"},{name:"Panduan",path:"/playbook"},{name:item.title,path:guidePath(item.slug)}])}/><JsonLd data={{"@context":"https://schema.org","@type":"Article",headline:item.title,description:item.excerpt,mainEntityOfPage:canonical(guidePath(item.slug)),author:{"@type":"Organization",name:"Redaksi Jejakarsa"},publisher:{"@type":"Organization",name:"Jejakarsa",url:canonical("/")}}}/>
     <BackLink href="/playbook" destination="Panduan"/>
     <article className="article-layout">
       <header className="article-header"><Badge tone="blue">{item.category}</Badge><h1>{item.title}</h1><div className="article-meta"><span>Redaksi Jejakarsa</span><span>·</span><span>{item.readTime} baca</span></div></header>

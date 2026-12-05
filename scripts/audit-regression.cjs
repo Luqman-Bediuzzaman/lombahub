@@ -23,10 +23,11 @@ Module._resolveFilename=function(name,...args){return oldResolve.call(this,name.
 // Only external framework calls are mocked. Actual stores, validators and SQLite run below.
 Module._load=function(name,...args){
  if(name==='server-only') return {};
- if(name.endsWith('.module.css')) return new Proxy({},{get:(_target,key)=>key==='__esModule'?false:String(key)});
+ if(name.endsWith('.css')) return new Proxy({},{get:(_target,key)=>key==='__esModule'?false:String(key)});
  if(name==='node:sqlite'){const sqlite=oldLoad.call(this,name,...args);return {...sqlite,DatabaseSync:class extends sqlite.DatabaseSync{constructor(...params){super(...params);openDatabases.add(this);}close(){openDatabases.delete(this);return super.close();}}};}
  if(name==='react'&&providerHooks) return Object.assign(providerHooks,{useTransition:()=>[false,fn=>fn()],Component:class AuditComponent{constructor(props){this.props=props;}}});
  if(name==='react') return {Component:class AuditComponent{constructor(props){this.props=props;}},cache:fn=>fn,useMemo:fn=>fn(),useLayoutEffect:()=>{},useState:init=>{const i=hookIndex++;if(!(i in hookValues))hookValues[i]=init;return [hookValues[i],v=>{hookValues[i]=typeof v==='function'?v(hookValues[i]):v;}];}};
+ if(name==='react-dom')return {createPortal:(node)=>node}; // Framework-only fixture
  if(name==='react/jsx-runtime') return {jsx,jsxs:jsx,Fragment:Symbol.for('audit.fragment')};
  if(name==='next/link') return Object.assign(()=>null,{useLinkStatus:()=>({pending:false})});
  if(name==='next/image') return ()=>null;
